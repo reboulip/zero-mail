@@ -1,0 +1,22 @@
+# Base SQLite et données personnelles : jamais commitées
+app/data/*.db
+app/data/*.db-wal
+app/data/*.db-shm
+
+# Staging JSON (exports temporaires)
+app/data/export-*.json
+
+# Logs techniques
+logs/
+
+# Secrets (ne devraient jamais exister ici, filet de sécurité)
+.env
+*.pem
+*.key
+credentials*.json
+token*.json
+
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+*.log
