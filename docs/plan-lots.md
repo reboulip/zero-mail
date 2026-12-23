@@ -18,29 +18,37 @@ puis développement en TDD.
 
 - **Objectif** : la base locale est prête, peuplée de données de démo, vérifiable
   en SQL pur. Aucun serveur web à ce stade.
-- Livrables : `scripts/db.mjs` (init, schéma D6, seed de démo, reset), base
-  `app/data/zero-mail.db` générée, requêtes SQL de contrôle documentées.
+- Livrables : `scripts/db.mjs` (init, schéma physique initial du lot 1, seed de
+  démo, reset), base `app/data/zero-mail.db` générée, requêtes SQL de contrôle
+  documentées.
 - Dépendances : phase 0.
 - Critère d'acceptation : `node scripts/db.mjs init` crée la base avec le schéma
-  D6 et le jeu de démo ; les requêtes de contrôle retournent les résultats
-  attendus.
+  physique initial et le jeu de démo ; les requêtes de contrôle retournent les
+  résultats attendus.
 
 ## Lot 2 — Spécifications fonctionnelles de l'app
 
+**Statut : terminé — acceptation globale de l'utilisateur obtenue après revues de cohérence.**
+
 - **Objectif** : transformer les intentions détaillées de l'utilisateur en
   spécifications fonctionnelles **co-construites**, avec des critères
-  **cochables et vérifiables** qui serviront de référentiel aux lots 3 et 4.
+  **cochables et vérifiables** qui serviront de référentiel aux lots 3 à 7.
 - Déroulement : l'utilisateur écrit ses intentions détaillées ; nous rédigeons
   ensemble `docs/specs-fonctionnelles.md` ; chaque spécification porte un
   critère de vérification à cocher ; chaque section est validée explicitement
   avant de passer à la suivante.
 - Livrables : `docs/specs-fonctionnelles.md` (écrans, parcours utilisateurs,
-  règles de validation D2 intégrées, critères cochables).
+  règles de validation D2 intégrées, critères cochables, mapping de migration en
+  annexe A et répartition des preuves en annexe B).
 - Dépendances : phase 0 (indépendant du lot 1, peut être mené en parallèle).
 - Critère d'acceptation : toutes les spécifications sont validées par
   l'utilisateur ; chaque critère est formulé de façon testable.
 
 ## Lot 3 — Design graphique général
+
+**Statut : terminé — validé utilisateur le 2026-12-23.** Prototypes 00→07 validés
+écran par écran, `docs/design.md` finalisé (décisions D-01→D-13), specs SF-098→101
+amendées (agenda personnel : durées larges, lieu, chevauchements signalés).
 
 - **Objectif** : fixer le style visuel et prototyper les écrans **avant** le
   développement.
@@ -51,48 +59,73 @@ puis développement en TDD.
 - Critère d'acceptation : chaque écran des spécifications a un prototype validé ;
   le style est documenté et directement réutilisable par le lot 4.
 
-## Lot 4 — Développement de l'app (TDD)
+## Lot 4 — Développement de l'app et migration D6 (TDD)
 
 - **Objectif** : implémenter l'app selon les spécifications (lot 2) et le design
-  (lot 3), **en TDD** : les tests sont écrits avant le code.
+  (lot 3), **en TDD**, et migrer le socle initial vers le contrat logique D6 sans
+  réinitialisation.
 - Livrables : `scripts/serve.mjs`, frontend (`app/public/`, `app/src/`), tests
-  automatisés, lecture des données depuis la base du lot 1.
+  automatisés, migration versionnée de `scripts/db.mjs` avec sauvegarde locale,
+  rapport et mapping de l'annexe A des spécifications, lecture de la base migrée.
 - Dépendances : lots 1, 2 et 3.
-- Critère d'acceptation : chaque critère cochable des spécifications est coché,
-  adossé à un test automatisé ou à une vérification manuelle documentée ; tous
-  les tests sont verts.
+- Critère d'acceptation : les critères côté app sont cochés avec test automatisé ou
+  vérification manuelle documentée ; SF-066 et les tests de migration, y compris
+  conflits, sauvegarde et absence de rejeu distant, sont verts. `sync_requested`
+  est préservé sans activer de demande d'application sortante. Les critères qui
+  dépendent du skill ou d'actions distantes restent ouverts pour les lots 5 et 6.
 
-## Lot 5 — Ingestion par le skill
+## Lot 5 — Ingestion, traitements IA et lectures Calendar par le skill
 
-- **Objectif** : le skill Vibe alimente la base avec les données réelles.
-- Livrables : SKILL.md aligné sur D1–D6 (ingestion SQLite au lieu des exports
-  JSON finaux), `scripts/ingest.mjs`, assainissement des données avant écriture.
+- **Objectif** : le skill Vibe alimente la base migrée avec les données réelles et
+  exécute les traitements locaux et lectures ciblées spécifiés.
+- Livrables : SKILL.md aligné sur D1–D6 et les spécifications (SQLite au lieu des
+  exports JSON finaux), `scripts/ingest.mjs`, cache versionné, classification et
+  thèmes, collecte REX avec rapport et propositions appliquées uniquement après
+  validation explicite et avec annulation possible, assainissement, aperçu ciblé de
+  pièces jointes, calcul déterministe de disponibilités Calendar et demandes D4 de
+  lecture ou traitements locaux. Le trigger sortant legacy reste inchangé à ce lot.
 - Dépendances : lots 1 et 4.
-- Critère d'acceptation : sur demande « rafraîchis le dashboard », le skill met
-  à jour `mails` / `calendar_events` / `proposed_slots` et l'app les affiche.
+- Critère d'acceptation : sur « Actualiser les mails », « Réanalyser », aperçu
+  autorisé ou « Proposer des créneaux », le skill met à jour les entités logiques et
+  l'app les affiche ; un cache inchangé ne déclenche aucun LLM ; les critères du lot
+  5 sont cochés avec preuve. Aucune ingestion ou lecture ne pose de label, n'archive,
+  ne crée de brouillon ou d'événement, et aucune proposition REX n'est appliquée
+  sans validation explicite.
 
 ## Lot 6 — Registre des décisions & boucle de validation
 
-- **Objectif** : les actions du dashboard sont tracées et exécutées côté
-  Gmail/Calendar sur demande explicite.
-- Livrables : boutons d'action dans l'app avec niveaux de validation (D2),
-  écriture dans `decisions`, bouton « Synchroniser » + drapeau `sync_requested`,
-  loop planifiée de surveillance (D4), consommation des décisions `pending` par
-  le skill avec whitelist de sécurité (D5), statuts visibles dans l'app.
+- **Objectif** : les actions du dashboard sont tracées puis exécutées côté Gmail
+  sur demande explicite, après revue ; Calendar reste en lecture seule.
+- Livrables : boutons d'action avec niveaux de validation (D2), opérations typées
+  dans `decisions`, « Appliquer les décisions » avec revue SF-082, demandes D4 et
+  loop planifiée, bascule explicite de `sync_requested` vers les `requests`
+  d'application avec revue du legacy et test d'absence de double mécanisme,
+  consommation des décisions `pending` avec whitelist D5, reprise idempotente,
+  actions inverses, `projection_gaps`, historique et statuts visibles.
 - Dépendances : lots 4 et 5.
-- Critère d'acceptation : une décision prise dans le dashboard est tracée,
-  exécutée uniquement sur trigger explicite, et son résultat (id distant Gmail)
-  est visible dans l'app. **Aucun envoi de mail possible.**
+- Critère d'acceptation : une décision est tracée, revue et confirmée avant
+  exécution sur trigger explicite ; les résultats et ids distants sont visibles par
+  opération et une reprise ne duplique rien. La bascule ne laisse aucun double
+  trigger actif et un gap de label reste distinct d'un échec et d'un rejeu
+  automatique ; l'unicité décision + mapping est testée, y compris après nouvel
+  essai. Les critères du lot 6 sont cochés avec preuve. **Aucun envoi de mail
+  ni modification Calendar n'est possible.**
 
 ## Lot 7 — Durcissement
 
 - **Objectif** : robustesse, sécurité et documentation finale.
-- Livrables : `docs/test-plan.md`, tests d'idempotence et de reprise après crash,
-  purge/rotation des logs (D3), assainissement vérifié, README finalisé,
-  toutes les cases des spécifications cochées.
+- Livrables : `docs/test-plan.md`, tests d'idempotence, reprise après crash et
+  migration, tests d'injection/XSS/pièces jointes, purges du cache et du REX,
+  purge/rotation des logs (D3), tests d'annulation des changements de skill,
+  assainissement vérifié, README finalisé et vérifications de toutes les cases des
+  spécifications.
 - Dépendances : lot 6.
-- Critère d'acceptation : tous les tests du plan passent ; les logs sont purgés
-  automatiquement ; aucune donnée personnelle n'est commitable.
+- Critère d'acceptation : tous les tests du plan passent ; les rotations et purges
+  produisent les rapports attendus ; aucune donnée personnelle n'est commitable ;
+  les 103 cases sont cochées avec une preuve automatisée ou manuelle documentée.
+
+La répartition détaillée des preuves est donnée en annexe B des spécifications. Un
+prototype du lot 3 ne coche à lui seul aucun critère fonctionnel.
 
 ## Vision long terme (hors prototype, non codée)
 

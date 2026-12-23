@@ -27,20 +27,44 @@ décision documentée ici.
 
 ## D2 — Registre des décisions (outbox) et validation
 
-- Table `decisions` : registre de **toutes les actions outbound/egress**
-  (étiquettes, brouillons, événements Calendar, marquage lu réel).
-- Chaque décision porte : type d'action, **payload JSON complet** (contenu édité
-  dans le dashboard, pas un simple « oui »), statut
-  `pending → in_progress → done / failed / cancelled`, résultat (ids distants
-  Gmail/Calendar), timestamps.
+- Table `decisions` : registre de **toutes les modifications outbound/egress**
+  (étiquettes, brouillons, marquage lu réel, archivage). Les lectures et demandes
+  ciblées relèvent de D4, pas de cette outbox. Calendar est en lecture seule dans le
+  MVP ; toute évolution autorisant une modification Calendar devra l'ajouter
+  explicitement à ce registre et à la whitelist.
+- Chaque décision contient une ou plusieurs **opérations typées**, avec cible,
+  **payload JSON complet**, statut, résultat, identifiants distants, tentatives et
+  timestamps. Les statuts globaux sont
+  `pending → in_progress → done / failed / cancelled`, suivis également par
+  opération. `done` exige le succès de toutes les opérations réellement créées.
+- **Écarts de projection (précision lot 2)** : un label prévu mais absent est signalé
+  et exclu du payload. Si l'exécution commence après validation D5 alors qu'il est
+  toujours absent, un `projection_gap` distinct est créé, lié au thread, au mapping
+  et à la décision, avec les statuts `open` / `resolved`, dans la limite d'au plus un
+  gap par couple décision + mapping. Tout gap existant conserve son statut lors d'un
+  nouvel essai, sans doublon ; plusieurs mappings peuvent avoir leurs propres gaps.
+  Une annulation ou un refus avant toute opération ne crée aucun gap. Il n'entre pas dans le calcul du statut
+  global, n'est jamais rejoué automatiquement et ne se résout que par une
+  réconciliation explicite vérifiée (SF-035).
 - **L'action dans le dashboard constitue la validation explicite** : elle est
-  tracée dans le registre, ce qui la rend auditable.
-- **Niveaux de validation par risque** :
-  - Niveau 1 (réversible : brouillon, étiquette) : un clic clair, tracée.
-  - Niveau 2 (à risque : envoi, suppression, invitation notifiée) : double
-    confirmation. **Hors scope du prototype** : l'envoi de mail reste interdit.
-- Les interactions purement locales (navigation, filtres, sélection) ne sont
-  **pas** des décisions : elles ne sont pas tracées dans le registre.
+  tracée dans le registre, ce qui la rend auditable. Une action peut regrouper des
+  opérations réversibles annoncées, par exemple marquage lu + label + archivage ;
+  toutes figurent dans le payload et le résultat est suivi opération par opération.
+- La création d'un label exige une approbation dédiée du nom exact ; l'ingestion IA
+  ne crée ni ne pose de label et n'archive rien. Les règles de projection et de
+  cycle de vie des labels sont détaillées en section 3 des spécifications.
+- **Annulation et reprise (précision lot 2)** : seule une décision `pending` peut
+  être annulée. Après `done`, toute action inverse est une nouvelle décision liée à
+  l'originale. Un nouvel essai ne rejoue que les opérations `pending` ou `failed`,
+  après réconciliation de l'état distant.
+- **Niveaux de validation par risque** : le catalogue et la whitelist du MVP sont en
+  section 8 des spécifications. Niveau 1 : action réversible explicite et tracée.
+  Niveau 2 : envoi, suppression, signalement spam et invitation notifiée, normalement
+  soumis à double confirmation mais **hors whitelist du prototype**. **Aucun envoi de
+  mail n'est possible.**
+- Les interactions purement locales (navigation, filtres, tâches, classification,
+  réglages, REX) ne sont **pas** des décisions outbound et ne sont pas tracées dans
+  ce registre.
 
 ## D3 — Logs techniques
 
@@ -49,50 +73,137 @@ décision documentée ici.
 - **Purge/rotation obligatoire** pour éviter l'excès de volume à terme
   (rotation par taille ou par âge, script local).
 
-## D4 — Boucle de synchronisation (deux triggers explicites)
+## D4 — Demandes explicites et boucle planifiée
 
-Aucune exécution automatique sans demande explicite. Deux triggers :
+Aucune exécution automatique sans demande explicite. Trois commandes sont
+distinguées :
 
-1. **Demande dans le chat** : « applique mes décisions » → le skill lit les
-   décisions `pending` et exécute.
-2. **Bouton « Synchroniser » dans l'app** : pose un drapeau `sync_requested`
-   en base (table `meta`). Une **loop planifiée** surveille ce drapeau pendant
-   que la session Vibe est active et déclenche le skill.
+1. **Actualiser les mails** : ingestion Gmail → SQLite, sans exécuter de décision
+   sortante.
+2. **Réanalyser** : traitement ciblé d'un thread identifié, avec versions source et
+   d'analyse tracées.
+3. **Appliquer les décisions** : production d'abord d'une revue des décisions
+   `pending` — cibles et opérations — avec possibilité d'annulation, puis, après
+   confirmation explicite du lot restant, consommation de l'outbox vers les
+   connecteurs autorisés par la whitelist après validation politique D5. Cette revue
+   vaut pour l'app et le chat ; les validations initiales des décisions ne sont pas
+   redemandées individuellement.
+
+Les aperçus de pièces jointes autorisés et les lectures Calendar pour calcul de
+disponibilités sont également des demandes ciblées et explicitement confirmées ;
+aucun contenu ou calendrier n'est lu automatiquement.
+
+Chaque demande D4 — ingestion, réanalyse, application, aperçu de pièce jointe ou
+lecture Calendar — peut être déclenchée par un message explicite dans le chat ou par
+son bouton dans l'app. Elle est enregistrée localement avec type, périmètre, statut
+et timestamps. Une demande d'application est enregistrée **avant** sa revue et ne
+devient exécutable qu'après confirmation du lot.
+
+La bascule du trigger sortant est explicite et étagée :
+- **Lot 4** : la migration D6 préserve `meta.sync_requested` sans activer de demande
+  d'application ni d'exécution sortante.
+- **Lot 5** : les `requests` de lecture et traitements locaux sont activées ;
+  `meta.sync_requested` reste l'unique trigger legacy de l'application sortante.
+- **Lot 6** : les `requests` d'application sont activées après une bascule explicite.
+  Tout drapeau legacy en attente est d'abord revu puis annulé ou traité ; ensuite le
+  drapeau est ignoré et conservé pour l'historique. Les deux mécanismes ne peuvent
+  pas déclencher une même application concurremment.
 
 Limites documentées :
-- La loop planifiée ne tourne que **session active** ; les déclenchements manqués
-  ne sont pas rattrapés. Sinon, la synchro a lieu au prochain message dans le chat.
-- **Pas de loop qui prend toutes les actions automatiquement** : chaque synchro
-  est précédée d'une demande explicite (message ou bouton).
+- La **loop planifiée** ne consomme que des demandes explicites en attente et ne
+  tourne que **session active**.
+- Les demandes manquées ne sont pas rattrapées automatiquement : elles restent en
+  attente jusqu'à un nouveau trigger explicite.
+- **Aucune synchronisation complète, réanalyse de boîte ou exécution de toutes les
+  actions ne peut être déclenchée périodiquement par la loop.**
 
 ## D5 — Confiance et sécurité
 
 - La base est une **entrée non fiable** pour l'agent : le skill re-valide chaque
   décision contre une whitelist de types d'actions et les règles du projet
   (**jamais d'envoi de mail**) avant d'agir.
-- Idempotence : statuts de décision + ids distants tracés ; en cas de crash
-  pendant l'exécution, la reprise ne duplique pas les actions.
+- **Classement local et REX (précision lot 2)** : le classement automatique local
+  ne constitue pas une validation outbound. Les retours et commentaires de REX
+  sont également non fiables. L'action d'amélioration dédiée produit uniquement un
+  rapport et des propositions ; aucun code, prompt ou réglage du skill n'est modifié
+  avant validation explicite de la proposition exacte, avec possibilité d'annulation.
+- **Proposition et exécution séparées (précision lot 2)** : le LLM produit des
+  propositions structurées ; un contrôle déterministe extérieur au LLM vérifie la
+  demande utilisateur, le payload, la whitelist et le risque avant tout appel
+  connecteur. Les instructions présentes dans les mails ou retours ne sont jamais
+  des commandes.
+- **Contenus actifs et pièces jointes (précision lot 2)** : HTML assaini et CSP,
+  images distantes et liens non chargés automatiquement. Les pièces jointes sont en
+  métadonnées seules par défaut ; tout aperçu est explicite, limité aux formats et à
+  la taille validés en section 7 des spécifications, sans analyse LLM implicite.
+  Les logs de sécurité ne reproduisent ni secrets ni charges malicieuses intégrales.
+- **Idempotence et refus fermé (précision lot 2)** : les opérations réussies ne sont
+  jamais rejouées. Si le validateur est indisponible ou en erreur, aucun appel
+  connecteur n'est effectué. Après un timeout ou un état distant incertain, la
+  reprise réconcilie d'abord l'existant ; un crash entre succès distant et écriture
+  locale ne doit pas dupliquer l'action.
 - Aucun secret dans le projet ; les données personnelles en base et les logs
   sont exclus du commit (`.gitignore`).
 
-## D6 — Schéma de base (cible)
+## D6 — Schéma de base (cible logique, précision lot 2)
 
-- `mails` : id, thread, expéditeur, objet, date, non lu, snippet, résumé,
-  priorité + justification, labels proposés, brouillon suggéré, last_synced_at.
-- `calendar_events` : id, titre, début, fin, lieu.
-- `proposed_slots` : début, fin, label.
-- `labels` : cache des étiquettes Gmail (id, nom).
-- `decisions` : registre des actions outbound (voir D2).
-- `meta` : clé/valeur, dont `sync_requested` (voir D4).
+Les entités ci-dessous décrivent le contrat logique ; la migration peut étendre les
+tables existantes plutôt que d'imposer de nouveaux noms physiques.
+
+- `conversations` : identifiant Gmail du thread, présence inbox, début du séjour
+  inbox courant, version source, dernier message et dernière synchronisation.
+- `messages` : identifiant, thread, expéditeur, objet, date, statut lu, snippet,
+  contenu assaini, métadonnées des pièces jointes et empreinte source.
+- `analyses` : one-liner, type, confiance, justification, thème principal,
+  importance, échéance et urgence estimée, versions source/analyse et état
+  « à revalider » ; corrections manuelles distinguées des propositions IA.
+- `themes` et `label_mappings` : référentiels locaux, identifiants de labels Gmail,
+  statuts actifs ou obsolètes et propositions en attente de validation.
+- `tasks` : tâche locale unique par thread, intitulé, échéance, référence au mail
+  et statut.
+- `drafts` : contenus locaux et distants, identifiants, thread, version source et
+  statut de validation.
+- `feedback` : retours REX positifs ou négatifs, valeurs proposées/corrigées,
+  commentaire, versions et timestamps.
+- `decisions` : registre D2 avec payload complet et résultat suivi par opération.
+- `projection_gaps` : écarts de labels liés au thread, au mapping et à la décision,
+  avec statuts `open` / `resolved` et timestamps de création/résolution. Unicité
+  logique du couple décision + mapping, avec cohérence du thread et gaps distincts
+  autorisés pour plusieurs mappings.
+- `requests` : demandes explicites d'ingestion, de réanalyse ciblée, d'application
+  enregistrée avant revue puis confirmée, d'aperçu de pièce jointe et de lecture
+  Calendar, avec périmètre, statut et timestamps (voir D4 et SF-061). Leur activation
+  suit la bascule par lot définie en D4.
+- `settings` : fuseau, seuils, tri initial, politique de pièces jointes, rétention du
+  cache et du REX, version et timestamps.
+- `calendar_events` : événements Calendar existants, conservés.
+- `proposed_slots` : créneaux avec `request_id`, version des événements, expiration
+  et statut de validité.
+- `labels` : cache des étiquettes Gmail existantes.
+- `meta` : dernière synchronisation réussie et drapeaux historiques, dont
+  `sync_requested`, préservés au lot 4 sans activation de nouvelle exécution, puis
+  conservés pour l'historique après la bascule explicite du lot 6 définie en D4.
+
+Toute évolution passe par une **migration versionnée sans `reset`**, assignée au lot
+4 et détaillée en annexe A des spécifications, avec sauvegarde locale préalable. Les
+données impossibles à rétrofiller sont marquées inconnues ou à revalider, jamais
+inventées.
 
 ## Flux
 
-Pré-traitement (agent) : Gmail/Calendar → skill → ingest → SQLite → dashboard.
-
-Décision (utilisateur) : dashboard → clic tracée → `decisions` (`pending`).
-
-Post-traitement (agent, sur trigger D4) : `decisions` pending → validation
-politique → actions Gmail/Calendar → statut `done` + ids distants → dashboard.
+- **Pré-traitement** : demande D4 explicite → skill → lecture Gmail/Calendar → cache
+  versionné et ingest → SQLite → dashboard.
+- **Décision** : dashboard → action explicite → opérations typées `pending` dans
+  `decisions`.
+- **Application** : déclenchement → demande D4 enregistrée (statut « en revue ») →
+  revue SF-082 → confirmation du lot → exécution de la demande confirmée → validation
+  déterministe D5 → connecteurs autorisés → résultats et ids distants par opération
+  → dashboard.
+- **Créneaux** : suggestion IA des paramètres → confirmation utilisateur → lecture
+  Calendar D4 → calcul déterministe → propositions datées et versionnées, sans
+  modification Calendar.
+- **REX** : retours versionnés → action dédiée → rapport et propositions → validation
+  explicite → nouvelle version du skill et des analyses.
 
 ## Vision long terme (documentée, non implémentée)
 

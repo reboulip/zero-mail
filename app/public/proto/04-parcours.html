@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>zero-mail — Prototype 04 · Parcours par type (4 variantes)</title>
+<style>
+  :root {
+    --bg-base: #0F0D13; --bg-raised: #1A1622; --bg-subtle: #252030;
+    --border: #332C40; --border-strong: #4A4160;
+    --text-primary: #EDEAF2; --text-secondary: #A39DB0; --text-tertiary: #6E6880;
+    --rose: #F472B6; --violet: #A78BFA; --violet-clair: #C4B5FD; --bleu: #60A5FA;
+    --link: #60A5FA; --focus-ring: #60A5FA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg-base); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.5; padding: 28px 32px 60px; max-width: 900px; margin: 0 auto; }
+  button, select, input, textarea { font-family: inherit; font-size: 14px; }
+  button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { color: var(--text-secondary); font-size: 13px; margin-bottom: 20px; }
+
+  /* Sélecteur de parcours */
+  .switch { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; padding: 6px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; }
+  .switch button { flex: 1; min-width: 150px; background: none; border: 1px solid transparent; color: var(--text-secondary); border-radius: 8px; padding: 10px 12px; cursor: pointer; font-size: 14px; font-weight: 500; }
+  .switch button:hover { color: var(--text-primary); background: var(--bg-subtle); }
+  .switch button.active { background: var(--bg-subtle); color: var(--text-primary); border-color: var(--border-strong); font-weight: 600; }
+  .switch button .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+
+  .panel { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; }
+  .panel h2 { font-size: 17px; font-weight: 600; line-height: 1.3; margin-bottom: 4px; }
+  .participants { color: var(--text-secondary); font-size: 13px; margin-bottom: 12px; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 500; line-height: 20px; border: 1px solid; white-space: nowrap; }
+  .b-rose { color: var(--rose); border-color: #F472B666; background: #F472B614; }
+  .b-rose-fort { color: var(--rose); border-color: var(--rose); background: #F472B633; }
+  .b-violet { color: var(--violet); border-color: #A78BFA66; background: #A78BFA14; }
+  .b-violet-clair { color: var(--violet-clair); border-color: #C4B5FD66; background: #C4B5FD0D; border-style: dashed; }
+  .b-bleu { color: var(--bleu); border-color: #60A5FA66; background: #60A5FA14; }
+  .b-neutre { color: var(--text-secondary); border-color: #A39DB066; background: #A39DB014; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .one-liner { font-size: 14px; margin: 12px 0 8px; color: var(--text-primary); }
+  .signals { font-size: 13px; color: var(--text-secondary); display: flex; gap: 16px; flex-wrap: wrap; }
+  .signals .rose { color: var(--rose); } .signals .violet { color: var(--violet); } .signals .bleu { color: var(--bleu); }
+
+  .btn { border-radius: 6px; cursor: pointer; padding: 0 14px; height: 36px; font-weight: 600; font-size: 13px; }
+  .btn-primary { background: var(--text-primary); color: var(--bg-base); border: 1px solid var(--text-primary); }
+  .btn-primary:hover { background: #FFF; }
+  .btn-secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); font-weight: 500; }
+  .btn-secondary:hover { background: var(--bg-subtle); }
+  .btn-tertiary { background: none; border: none; color: var(--link); font-weight: 500; padding: 0 6px; height: 30px; font-size: 13px; cursor: pointer; }
+  .btn-tertiary:hover { text-decoration: underline; }
+
+  .actionbar { position: sticky; top: 0; z-index: 10; background: #1A1622F5; border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; backdrop-filter: blur(6px); }
+  .actionbar .inner { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .actionbar .spacer { flex: 1; }
+  .ops-hint { font-size: 12px; color: var(--text-tertiary); cursor: help; white-space: nowrap; }
+  .ops-line { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+  .ops-line strong { color: var(--text-primary); font-weight: 600; }
+
+  details { margin-bottom: 12px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+  details[open] { border-color: var(--border-strong); }
+  summary { cursor: pointer; font-size: 14px; color: var(--text-primary); font-weight: 500; list-style: none; display: flex; gap: 8px; align-items: center; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; font-size: 11px; color: var(--link); }
+  details[open] summary::before { content: "▾"; }
+  summary .hint { color: var(--text-tertiary); font-size: 12px; font-weight: 400; margin-left: auto; }
+  .details-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .field input[type=text], .field input[type=datetime-local], .field textarea, .field select {
+    width: 100%; background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary); border-radius: 6px; padding: 8px 10px; font-size: 14px;
+  }
+  .field textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+  .field .hint { font-size: 12px; color: var(--text-tertiary); margin-top: 4px; }
+  .ai-prefill { color: var(--violet-clair); font-size: 12px; }
+  .radio-row { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0; }
+  .radio-row label { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--text-primary); cursor: pointer; }
+  .radio-row input { accent-color: var(--rose); }
+
+  .reason { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--text-secondary); margin-top: 10px; }
+  .reason strong { color: var(--text-primary); }
+  /* Messages (détail des mails, gabarit du 03 validé) */
+  .section-label { font-size: 12px; font-weight: 600; color: var(--text-tertiary); margin: 18px 0 10px; }
+  .message { border: 1px solid var(--border); border-radius: 10px; background: var(--bg-raised); padding: 16px 20px; margin-bottom: 12px; }
+  .message.latest { border-color: var(--border-strong); box-shadow: inset 3px 0 0 var(--bleu); }
+  .msg-head { display: flex; gap: 10px; align-items: baseline; margin-bottom: 10px; flex-wrap: wrap; }
+  .msg-head .author { font-weight: 600; }
+  .msg-head .addr { color: var(--text-tertiary); font-size: 12px; }
+  .msg-head .when { margin-left: auto; color: var(--text-tertiary); font-size: 12px; }
+  .msg-head .latest-tag { font-size: 12px; color: var(--bleu); font-weight: 500; }
+  .msg-body { color: var(--text-secondary); font-size: 14px; line-height: 1.65; white-space: pre-line; }
+  .msg-body a { color: var(--link); text-decoration: none; }
+  .link-real { display: block; font-size: 12px; color: var(--text-tertiary); margin-top: 4px; }
+  .link-real .domain { color: var(--violet); }
+  .security-note { font-size: 12px; color: var(--text-tertiary); margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .attachment { display: flex; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 13px; flex-wrap: wrap; }
+  .attachment .fname { font-weight: 600; }
+  .attachment .fmeta { color: var(--text-tertiary); font-size: 12px; }
+  .attachment .actions { margin-left: auto; display: flex; gap: 8px; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv dt { color: var(--text-tertiary); }
+  .kv dd { color: var(--text-secondary); }
+  .note { font-size: 12px; color: var(--text-tertiary); line-height: 1.7; max-width: 80ch; margin: 10px 0 24px; }
+  .note strong { color: var(--text-secondary); }
+  .mono { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 12px; }
+  .hidden { display: none !important; }
+  .parcours { animation: none; }
+
+  /* ===== Menus déroulants dans le thème (composant custom, design.md §4.5) ===== */
+  .dz { position: relative; display: inline-block; min-width: 170px; }
+  .dz-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; background: var(--bg-raised); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; height: 36px; padding: 0 12px; font-size: 13px; cursor: pointer; text-align: left; }
+  .dz-btn:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
+  .dz.open .dz-btn { border-color: var(--border-strong); background: var(--bg-subtle); }
+  .dz.active .dz-btn { border-color: var(--link); }
+  .dz-chev { color: var(--text-tertiary); font-size: 10px; transition: transform .15s; }
+  .dz.open .dz-chev { transform: rotate(180deg); }
+  .dz-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 10px; padding: 6px; margin: 0; list-style: none; z-index: 50; box-shadow: 0 14px 34px #00000070; max-height: 264px; overflow-y: auto; }
+  .dz-menu li { padding: 8px 10px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+  .dz-menu li:hover, .dz-menu li.hl { background: var(--bg-subtle); color: var(--text-primary); }
+  .dz-menu li.sel { color: var(--text-primary); font-weight: 600; }
+  .dz-menu li.sel::after { content: "✓"; float: right; margin-left: 16px; color: var(--bleu); }
+  .filters .dz-btn, .field .dz-btn { height: 32px; }
+</style>
+</head>
+<body>
+
+<h1>Parcours par type — 4 variantes</h1>
+<p class="subtitle">Prototype 04 · Lot 3 · Gabarit compact validé (03 v6) : en-tête essentiel, actions sticky, formulaires repliés. Jetable, ne coche aucun critère fonctionnel.</p>
+
+<div class="switch" role="tablist" aria-label="Choix du parcours">
+  <button role="tab" data-target="p-alire" class="active"><span class="dot" style="background:var(--bleu)"></span>○ À lire</button>
+  <button role="tab" data-target="p-action"><span class="dot" style="background:var(--rose)"></span>◆ Action à faire</button>
+  <button role="tab" data-target="p-reponse"><span class="dot" style="background:var(--violet)"></span>◉ Réponse attendue</button>
+  <button role="tab" data-target="p-inclassable"><span class="dot" style="background:var(--rose)"></span>? Inclassable</button>
+</div>
+
+<!-- ============ À LIRE ============ -->
+<section class="parcours" id="p-alire">
+  <div class="panel">
+    <h2>Compte rendu de réunion — relecture</h2>
+    <p class="participants">Équipe Produit · 1 message · hier</p>
+    <div class="row">
+      <span class="badge b-bleu">○ À lire</span>
+      <span class="badge b-neutre">Produit</span>
+      <span class="badge b-violet">◐ Échéance proche</span>
+    </div>
+    <p class="one-liner">Relecture demandée avant jeudi ; échéance déclarée dans le seuil de 7 jours.</p>
+    <p class="signals"><span>📅 <strong>jeu. 19 mars</strong> · déclarée, <span class="violet">à confirmer</span></span><span>🕐 <span class="bleu">1 j</span> dans l'inbox</span></p>
+  </div>
+
+  <div class="actionbar">
+    <div class="inner">
+      <button class="btn btn-primary" title="Décision à opérations multiples : marquer lu + archiver + labels annoncés (SF-005, SF-036)">✓ Marquer comme lu</button>
+      <span class="spacer"></span>
+      <span class="ops-hint" title="Détail : opération mark_read + archive_thread + apply_label ZeroMail/À lire et ZeroMail/Produit si ces labels existent. Un label absent est signalé et exclu du payload (SF-035).">ⓘ opérations tracées</span>
+    </div>
+    <p class="ops-line"><strong>Marquer comme lu</strong> tracera : lu + archivage + 2 labels · <strong>aucun effet sur Gmail</strong> avant « Appliquer les décisions »</p>
+  </div>
+
+  <p class="section-label">Détail des mails — du plus ancien au plus récent</p>
+  <article class="message latest">
+    <div class="msg-head">
+      <span class="author">Équipe Produit</span><span class="addr">&lt;produit@exemple.fr&gt;</span>
+      <span class="latest-tag">● Dernier message</span>
+      <span class="when" title="16 mars 2026, 11:20">hier</span>
+    </div>
+    <div class="msg-body">Bonjour à tous,
+
+Voici le compte rendu de la réunion de mardi. Merci de le relire avant jeudi pour validation en séance.
+
+Bien à vous,
+L'équipe Produit</div>
+    <details>
+      <summary>Métadonnées du message</summary>
+      <div class="details-body">
+        <dl class="kv">
+          <dt>Date exacte</dt><dd>16 mars 2026, 11:20 (Europe/Paris)</dd>
+          <dt>Identifiant</dt><dd><span class="mono">msg_18f7c02_001 · thread_18f7c02</span></dd>
+          <dt>Statut</dt><dd>Lu · texte brut assaini, aucune image distante</dd>
+        </dl>
+      </div>
+    </details>
+  </article>
+
+  <p class="note">
+    <strong>Spécificités du parcours « À lire » :</strong> la consultation du détail ne change rien à Gmail (SF-004) —
+    <strong>seul ce clic</strong> crée la décision (SF-036). Une consultation avec classement visible compte comme retour positif implicite REX,
+    une fois par conversation et par version (SF-033). Après application réussie : conversation lue, archivée, hors de la vue « À traiter » ;
+    après échec : elle y reste avec le statut d'erreur visible et réessayable.
+  </p>
+</section>
+
+<!-- ============ ACTION À FAIRE ============ -->
+<section class="parcours hidden" id="p-action">
+  <div class="panel">
+    <h2>Notes de frais — validation</h2>
+    <p class="participants">Admin · 1 message · il y a 6 h · 📎 1</p>
+    <div class="row">
+      <span class="badge b-rose">◆ Action à faire</span>
+      <span class="badge b-neutre">Sans thème</span>
+    </div>
+    <p class="one-liner">Validation demandée de deux notes de frais ; aucune échéance détectée.</p>
+    <p class="signals"><span>🕐 <span class="bleu">6 h</span> dans l'inbox</span></p>
+  </div>
+
+  <div class="actionbar">
+    <div class="inner">
+      <button class="btn btn-primary" title="Termine la tâche liée le cas échéant + décision d'archivage (SF-007, SF-038)">✓ Action faite</button>
+      <button class="btn btn-secondary" data-open="d-tache">☑ Créer une tâche</button>
+      <button class="btn btn-secondary" data-open="d-ignorer">Ignorer et archiver</button>
+      <span class="spacer"></span>
+      <span class="ops-hint" title="Détail de « Action faite » : terminaison de la tâche locale si elle existe, archive_thread, apply_label des labels existants. Sans tâche préalable : seule la décision d'archivage est créée (SF-038).">ⓘ opérations tracées</span>
+    </div>
+    <p class="ops-line"><strong>Action faite</strong> tracera : fin de tâche + archivage + labels · <strong>aucun effet sur Gmail</strong> avant « Appliquer les décisions »</p>
+  </div>
+
+  <p class="section-label">Détail des mails — du plus ancien au plus récent</p>
+  <article class="message latest">
+    <div class="msg-head">
+      <span class="author">Admin</span><span class="addr">&lt;admin@exemple.fr&gt;</span>
+      <span class="latest-tag">● Dernier message</span>
+      <span class="when" title="17 mars 2026, 10:05">il y a 6 h</span>
+    </div>
+    <div class="msg-body">Bonjour,
+
+Deux notes de frais sont en attente de ta validation (déplacements des 10 et 12 mars). Merci de les valider cette semaine pour la clôture comptable.
+
+Admin</div>
+    <div class="attachment">
+      <span>📎</span>
+      <span class="fname">notes-frais-mars.pdf</span>
+      <span class="fmeta">PDF · 240 Ko · métadonnées seules (SF-075)</span>
+      <span class="actions">
+        <button class="btn-tertiary" disabled title="Aperçu désactivé par défaut : option dans les réglages, puis demande D4 explicite (SF-076)">Aperçu</button>
+        <button class="btn-tertiary" title="Ouverture externe explicite, hors de l'app">Ouvrir dans Gmail ↗</button>
+      </span>
+    </div>
+    <details>
+      <summary>Métadonnées du message</summary>
+      <div class="details-body">
+        <dl class="kv">
+          <dt>Date exacte</dt><dd>17 mars 2026, 10:05 (Europe/Paris)</dd>
+          <dt>Identifiant</dt><dd><span class="mono">msg_18f9c11_001 · thread_18f9c11</span></dd>
+          <dt>Statut</dt><dd>Non lu · 1 pièce jointe en métadonnées seules, aucun contenu transféré au LLM (SF-078)</dd>
+        </dl>
+      </div>
+    </details>
+  </article>
+
+  <details id="d-tache">
+    <summary>☑ Créer une tâche locale <span class="hint">100 % locale · ne modifie ni Gmail ni l'archivage (SF-006)</span></summary>
+    <div class="details-body">
+      <div class="field">
+        <label for="t1">Intitulé <span class="ai-prefill">· prérempli par l'IA, modifiable</span></label>
+        <input type="text" id="t1" value="Valider les deux notes de frais et confirmer à Admin">
+      </div>
+      <div class="field">
+        <label for="t2">Échéance <span class="ai-prefill">· proposée par l'IA, à vérifier</span></label>
+        <input type="datetime-local" id="t2" value="2026-03-24T18:00">
+        <p class="hint">Aucune échéance déclarée dans le mail : toute date ici est une estimation, jamais « en retard » tant qu'elle n'est pas confirmée (SF-049)</p>
+      </div>
+      <div class="field">
+        <label>Référence</label>
+        <p class="hint mono">thread_18f9c11 · <strong>au maximum une tâche par conversation</strong> : une tâche existante se modifie ici sans doublon (SF-037)</p>
+      </div>
+      <div class="row"><button class="btn btn-primary">Créer la tâche</button><span class="hint" style="font-size:12px;color:var(--text-tertiary)">Toast local de confirmation · aucune décision outbound créée (SF-079)</span></div>
+    </div>
+  </details>
+
+  <details id="d-ignorer">
+    <summary>Ignorer et archiver <span class="hint">motif optionnel · annule la tâche liée (SF-039)</span></summary>
+    <div class="details-body">
+      <div class="field">
+        <label for="t3">Motif (optionnel, conservé localement)</label>
+        <textarea id="t3" placeholder="Ex. : doublon d'une demande déjà traitée…" style="min-height:60px"></textarea>
+        <p class="hint">Aucun signalement spam ou phishing n'est déduit de cette action. Un retour REX éventuel passe par le bouton de signalement dédié.</p>
+      </div>
+      <div class="row"><button class="btn btn-primary">Confirmer l'archivage</button><span class="hint" style="font-size:12px;color:var(--text-tertiary)">Créée : décision d'archivage + labels annoncés · tâche liée passée à « annulée » si elle existe</span></div>
+    </div>
+  </details>
+
+  <p class="note">
+    <strong>Spécificités « Action à faire » :</strong> la tâche est <strong>locale et unique</strong> par thread (SF-037) ;
+    « Action faite » est disponible <strong>avec ou sans tâche</strong> (SF-038) ; si l'archivage échoue, la tâche reste terminée et la conversation
+    reste à traiter avec une décision en échec réessayable — <strong>statut local et statut distant restent distincts</strong>.
+  </p>
+</section>
+
+<!-- ============ RÉPONSE ATTENDUE ============ -->
+<section class="parcours hidden" id="p-reponse">
+  <div class="panel">
+    <h2>Question sur la facture de mars</h2>
+    <p class="participants">Karim B. · 2 messages · dernier il y a 8 h</p>
+    <div class="row">
+      <span class="badge b-violet">◉ Réponse attendue</span>
+      <span class="badge b-neutre">Facturation</span>
+      <span class="badge b-rose">● Urgent</span>
+      <span class="badge b-bleu">✎ Brouillon prêt</span>
+    </div>
+    <p class="one-liner">Le client demande un détail sur une ligne de facturation avant règlement sous 48 h.</p>
+    <p class="signals"><span>📅 <strong>sous 48 h</strong> · <span class="rose">urgent</span></span><span>🕐 <span class="bleu">8 h</span> dans l'inbox</span></p>
+  </div>
+
+  <div class="actionbar">
+    <div class="inner">
+      <button class="btn btn-primary" data-open="d-brouillon">✎ Mettre à jour le brouillon</button>
+      <button class="btn btn-secondary" title="Applique le label dédié ZeroMail/Réponse dans Gmail via une décision tracée — la conversation RESTE dans l'inbox (SF-009, SF-042)">↗ Je réponds dans Gmail</button>
+      <button class="btn btn-secondary" title="Proposé uniquement après détection d'un envoi manuel dans Gmail — jamais déclenché automatiquement (SF-010, SF-042, SF-103)">✓ Envoyé et archiver</button>
+      <span class="spacer"></span>
+      <span class="ops-hint" title="« Je réponds dans Gmail » : apply_label ZeroMail/Réponse dans Gmail, sans seconde approbation si le label existe ; sinon approbation dédiée du nom exact d'abord (SF-029).">ⓘ opérations tracées</span>
+    </div>
+    <p class="ops-line"><strong>Brouillon</strong> : seule la validation du contenu exact crée la décision · <strong>jamais d'envoi</strong> · la conversation reste dans l'inbox</p>
+  </div>
+
+  <p class="section-label">Détail des mails — du plus ancien au plus récent</p>
+  <article class="message">
+    <div class="msg-head">
+      <span class="author">Karim B.</span><span class="addr">&lt;karim.b@client-exemple.fr&gt;</span>
+      <span class="when" title="16 mars 2026, 09:40">16 mars, 09:40</span>
+    </div>
+    <div class="msg-body">Bonjour,
+
+Sur la facture de mars, pouvez-vous me détailler la ligne « frais de dossier » ? Je dois la justifier à ma compta avant règlement.
+
+Merci,
+Karim</div>
+    <details>
+      <summary>Métadonnées du message</summary>
+      <div class="details-body">
+        <dl class="kv">
+          <dt>Date exacte</dt><dd>16 mars 2026, 09:40 (Europe/Paris)</dd>
+          <dt>Identifiant</dt><dd><span class="mono">msg_18f6a20_001 · thread_18f6a20</span></dd>
+          <dt>Statut</dt><dd>Lu</dd>
+        </dl>
+      </div>
+    </details>
+  </article>
+  <article class="message latest">
+    <div class="msg-head">
+      <span class="author">Karim B.</span><span class="addr">&lt;karim.b@client-exemple.fr&gt;</span>
+      <span class="latest-tag">● Dernier message</span>
+      <span class="when" title="17 mars 2026, 08:03">il y a 8 h</span>
+    </div>
+    <div class="msg-body">Petit rappel : ma compta boucle vendredi. Une réponse sous 48 h m'aiderait beaucoup.
+
+Karim</div>
+    <details>
+      <summary>Métadonnées du message</summary>
+      <div class="details-body">
+        <dl class="kv">
+          <dt>Date exacte</dt><dd>17 mars 2026, 08:03 (Europe/Paris)</dd>
+          <dt>Identifiant</dt><dd><span class="mono">msg_18f6a20_002 · thread_18f6a20</span></dd>
+          <dt>Statut</dt><dd>Non lu · <strong>ce nouveau message invalide les analyses de la conversation</strong> (one-liner, type, brouillon…) qui passent « à revalider » — les corrections manuelles sont préservées (SF-002, SF-041)</dd>
+        </dl>
+      </div>
+    </details>
+  </article>
+
+  <details id="d-brouillon" open>
+    <summary>✎ Brouillon de réponse <span class="hint">existant : la validation met à jour LE MÊME brouillon, sans doublon (SF-040)</span></summary>
+    <div class="details-body">
+      <div class="field">
+        <label for="r1">Instruction courte <span class="ai-prefill">· guide la proposition IA</span></label>
+        <input type="text" id="r1" value="Répondre avec le détail de la ligne « frais de dossier » et confirmer la réception">
+      </div>
+      <div class="field">
+        <label for="r2">Contenu proposé <span class="ai-prefill">· modifiable localement avant toute création distante</span></label>
+        <textarea id="r2">Bonjour Karim,
+
+La ligne « frais de dossier » correspond aux frais bancaires facturés par notre prestataire de paiement pour le mois de mars (3,5 % du montant). Je vous joins le détail dans le tableau ci-dessous.
+
+Le règlement peut donc être effectué sur la base de ce montant. Je reste à votre disposition pour tout complément.
+
+Bien cordialement</textarea>
+        <p class="hint">Aucun brouillon distant n'existe avant validation du contenu exact (SF-008). Après création : état « brouillon prêt », l'app ne l'envoie jamais et ne l'archive pas.</p>
+      </div>
+      <div class="row"><button class="btn btn-primary">Valider ce contenu exact</button><span class="hint" style="font-size:12px;color:var(--text-tertiary)">Crée la décision <span class="mono">update_draft</span> avec l'identifiant du brouillon et le contenu complet · chaque version validée est traçable</span></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>⟳ Cas « nouveau message reçu » <span class="hint">état « à revalider » (SF-041)</span></summary>
+    <div class="details-body">
+      <p class="hint" style="font-size:13px;color:var(--text-secondary);line-height:1.7">
+        Si un nouveau message arrive dans la conversation, le brouillon local <strong>et</strong> distant est marqué
+        <strong>« à revalider »</strong> — visible ici en badge — sans modifier automatiquement le brouillon distant.
+        Tu peux alors le réviser (ci-dessus), le mettre à jour, ou choisir le parcours externe « Je réponds dans Gmail ».
+        Le contenu distant reste inchangé tant qu'aucune décision de mise à jour n'a été validée et appliquée.
+      </p>
+    </div>
+  </details>
+
+  <p class="note">
+    <strong>Spécificités « Réponse attendue » :</strong> « Je réponds dans Gmail » pose le label dédié et
+    <strong>laisse la conversation dans l'inbox</strong> (SF-042) ; « Envoyé et archiver » n'apparaît qu'après détection d'un envoi manuel,
+    et <strong>seul un clic explicite</strong> crée la décision d'archivage (SF-010, SF-103).
+  </p>
+</section>
+
+<!-- ============ INCLASSABLE ============ -->
+<section class="parcours hidden" id="p-inclassable">
+  <div class="panel">
+    <h2>Invitation : déjeuner équipe jeudi</h2>
+    <p class="participants">Rh · 1 message · 12 mars</p>
+    <div class="row">
+      <span class="badge b-rose">? Inclassable</span>
+      <span class="badge b-neutre">Sans thème</span>
+    </div>
+    <div class="reason">
+      <strong>Pourquoi inclassable :</strong> confiance insuffisante — invitation sans action explicite attendue du destinataire,
+      impossible de distinguer « à lire » de « réponse attendue ». <span style="color:var(--text-tertiary)">Justification complète dans « Détails de l'analyse » du détail (SF-025).</span>
+    </div>
+  </div>
+
+  <div class="actionbar">
+    <div class="inner">
+      <button class="btn btn-primary" data-open="d-ventiler">⑂ Ventiler manuellement</button>
+      <button class="btn btn-secondary" title="Demande D4 ciblée : nouvelle analyse de CE thread, versions tracées">⟳ Réanalyser</button>
+      <span class="spacer"></span>
+      <span class="ops-hint" title="Aucune décision sortante tant que la conversation n'est pas classée : pas d'archivage direct sans classification dans le MVP (SF-043).">ⓘ aucune décision sortante</span>
+    </div>
+    <p class="ops-line"><strong>Inclassable</strong> : pas d'archivage direct sans classification · le choix manuel est <strong>local</strong>, sans effet Gmail</p>
+  </div>
+
+  <p class="section-label">Détail des mails — du plus ancien au plus récent</p>
+  <article class="message latest">
+    <div class="msg-head">
+      <span class="author">Rh</span><span class="addr">&lt;rh@exemple.fr&gt;</span>
+      <span class="latest-tag">● Dernier message</span>
+      <span class="when" title="12 mars 2026, 12:02">12 mars</span>
+    </div>
+    <div class="msg-body">Bonjour,
+
+On se fait un déjeuner d'équipe jeudi midi ? Dites-moi si vous êtes partant ?
+
+Rh</div>
+    <details>
+      <summary>Métadonnées du message</summary>
+      <div class="details-body">
+        <dl class="kv">
+          <dt>Date exacte</dt><dd>12 mars 2026, 12:02 (Europe/Paris)</dd>
+          <dt>Identifiant</dt><dd><span class="mono">msg_18e4b77_001 · thread_18e4b77</span></dd>
+          <dt>Statut</dt><dd>Lu · contenu ambigu pour l'IA : d'où le classement Inclassable, jamais une décision automatique (SF-025)</dd>
+        </dl>
+      </div>
+    </details>
+  </article>
+
+  <details id="d-ventiler">
+    <summary>⑂ Ventiler manuellement <span class="hint">choix du type et, si pertinent, du thème (SF-043)</span></summary>
+    <div class="details-body">
+      <div class="field">
+        <label>Type retenu <span class="ai-prefill">· ta correction est prioritaire sur les classifications automatiques suivantes (SF-024)</span></label>
+        <div class="radio-row">
+          <label><input type="radio" name="vent-type" value="alire"> ○ À lire</label>
+          <label><input type="radio" name="vent-type" value="action"> ◆ Action à faire</label>
+          <label><input type="radio" name="vent-type" value="reponse"> ◉ Réponse attendue</label>
+          <label><input type="radio" name="vent-type" value="inclassable"> ? rester Inclassable</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="v-theme">Thème principal (optionnel · un seul par conversation, SF-026)</label>
+        <select id="v-theme" class="dz">
+          <option>Sans thème</option>
+          <option>Client</option>
+          <option>Facturation</option>
+          <option>Produit</option>
+          <option>Équipe</option>
+        </select>
+      </div>
+      <div class="row"><button class="btn btn-primary">Valider la ventilation</button><span class="hint" style="font-size:12px;color:var(--text-tertiary)">La conversation rejoint la vue du type choisi · le retour REX conserve les valeurs initiales et corrigées</span></div>
+    </div>
+  </details>
+
+  <p class="note">
+    <strong>Spécificités « Inclassable » :</strong> la <strong>raison est affichée</strong> et les deux issues sont proposées (SF-025, SF-043) ;
+    tant qu'aucun type n'est choisi, la conversation <strong>reste dans la vue Inclassable</strong> ;
+    après ventilation, elle suit le parcours du type attribué. Aucune décision sortante automatique ne découle d'un classement Inclassable.
+  </p>
+</section>
+
+<p class="note" style="margin-top:8px">
+  <strong>Prototype 04 — jetable.</strong> Chaque parcours est désormais <strong>autonome et complet</strong> : en-tête compact,
+  barre d'actions sticky, <strong>détail des mails</strong> (messages chronologiques, dernier en évidence, métadonnées repliées, pièces jointes en fiche),
+  puis formulaires en divulgation progressive. Démo interactive : le sélecteur bascule entre les 4 parcours ;
+  les boutons « Créer une tâche », « Ignorer et archiver », « Mettre à jour le brouillon » et « Ventiler manuellement » ouvrent leur formulaire replié.
+  Le prototype 03 reste la référence pour le détail enrichi (détails de l'analyse, sécurité des liens et images).
+</p>
+
+<script>
+  // Bascule entre les 4 parcours
+  document.querySelectorAll('.switch button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.switch button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('.parcours').forEach(p => p.classList.add('hidden'));
+    document.getElementById(b.dataset.target).classList.remove('hidden');
+    window.scrollTo({ top: 0 });
+  }));
+  // Les boutons d'action ouvrent leur formulaire replié (démo)
+  document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
+    const d = document.getElementById(b.dataset.open);
+    if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  }));
+</script>
+<script>
+// Menus déroulants dans le thème (composant custom, design.md §4.5).
+// Sans JavaScript, le <select class="dz"> natif reste visible : repli correct.
+window.dzRefresh = function (sel) {
+  const wrap = sel.nextElementSibling;
+  if (!wrap || !wrap.classList.contains('dz')) return;
+  const items = Array.from(wrap.querySelectorAll('.dz-menu li'));
+  const match = items.find(li => li.dataset.value === sel.value) || items[0];
+  items.forEach(o => { o.classList.remove('sel'); o.setAttribute('aria-selected', 'false'); });
+  if (match) { match.classList.add('sel'); match.setAttribute('aria-selected', 'true'); }
+  const label = wrap.querySelector('.dz-label');
+  if (label && match) label.textContent = match.textContent;
+};
+(function () {
+  const dzWraps = [];
+  document.querySelectorAll('select.dz').forEach(sel => {
+    const wrap = document.createElement('div');
+    wrap.className = 'dz';
+    dzWraps.push(wrap);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dz-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    const labelledby = sel.getAttribute('aria-labelledby');
+    btn.setAttribute('aria-label', sel.getAttribute('aria-label')
+      || (labelledby && document.getElementById(labelledby) ? document.getElementById(labelledby).textContent : '')
+      || 'Liste déroulante');
+    const label = document.createElement('span');
+    label.className = 'dz-label';
+    const chev = document.createElement('span');
+    chev.className = 'dz-chev';
+    chev.textContent = '▾';
+    btn.append(label, chev);
+    const menu = document.createElement('ul');
+    menu.className = 'dz-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.hidden = true;
+    const items = Array.from(sel.options).map(o => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      li.tabIndex = -1;
+      li.dataset.value = o.value;
+      li.textContent = o.textContent;
+      if (o.selected) { li.classList.add('sel'); li.setAttribute('aria-selected', 'true'); }
+      li.addEventListener('click', () => choose(li));
+      li.addEventListener('keydown', e => onKey(e, li));
+      menu.appendChild(li);
+      return li;
+    });
+    const current = () => menu.querySelector('.sel') || items[0];
+    const syncLabel = () => { label.textContent = current().textContent; };
+    function open() {
+      menu.hidden = false;
+      wrap.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      current().focus();
+    }
+    function close(focusBtn) {
+      menu.hidden = true;
+      wrap.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      if (focusBtn) btn.focus();
+    }
+    function choose(li) {
+      items.forEach(o => { o.classList.remove('sel'); o.setAttribute('aria-selected', 'false'); });
+      li.classList.add('sel');
+      li.setAttribute('aria-selected', 'true');
+      sel.value = li.dataset.value;
+      sel.dispatchEvent(new Event('change'));
+      syncLabel();
+      close(true);
+    }
+    function onKey(e, li) {
+      const idx = items.indexOf(li);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (items[idx + 1] || items[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (items[idx - 1] || items[items.length - 1]).focus(); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(li); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      else if (e.key === 'Tab') { close(false); }
+    }
+    btn.addEventListener('click', () => { menu.hidden ? open() : close(false); });
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      else if (e.key === 'Escape') close(false);
+    });
+    syncLabel();
+    sel.style.display = 'none';
+    sel.parentNode.insertBefore(wrap, sel.nextSibling);
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+  });
+  document.addEventListener('click', e => {
+    dzWraps.forEach(w => {
+      if (!w.contains(e.target)) {
+        w.classList.remove('open');
+        const m = w.querySelector('.dz-menu');
+        const b = w.querySelector('.dz-btn');
+        if (m) m.hidden = true;
+        if (b) b.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

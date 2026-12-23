@@ -1,4 +1,10 @@
-# Requêtes de contrôle — lot 1 (socle SQLite)
+# Requêtes de contrôle — lot 1 (socle SQLite initial)
+
+**Périmètre historique :** ce document décrit le schéma physique initial du lot 1,
+sous-ensemble de l'ancienne D6, et non la cible logique D6 précisée au lot 2. Les
+requêtes ci-dessous s'appliquent à `schema_version = 1` avant migration. La cible et
+le mapping de migration sont dans `docs/architecture.md` et l'annexe A de
+`docs/specs-fonctionnelles.md`.
 
 Vérification de la base `app/data/zero-mail.db` après `node scripts/db.mjs init`.
 Deux façons de les exécuter :
@@ -12,7 +18,7 @@ Les résultats attendus ci-dessous correspondent à une base **neuve** (init ou
 reset). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
 chaque réinitialisation, mais les volumes et distributions sont stables.
 
-## Schéma physique (implémentation de D6)
+## Schéma physique initial du lot 1 (sous-ensemble de l'ancienne D6)
 
 - `mails` : `id` (PK), `thread_id`, `sender`, `subject`, `date`, `unread`
   (0/1, CHECK), `snippet`, `summary`, `priority` (CHECK `haute`/`moyenne`/`basse`
@@ -98,7 +104,7 @@ Attendu : `schema_version` = 1, `sync_requested` = 0, `seeded_at` = date du seed
 
 ## Tests automatisés
 
-`node --test tests/` couvre le schéma D6, le seed (volumes, priorités, threads,
+`node --test tests/` couvre le schéma physique initial du lot 1, le seed (volumes, priorités, threads,
 JSON des labels, cohérence des dates), l'idempotence de `init`, le `reset`, les
 contraintes CHECK et la CLI bout en bout. Les tests utilisent des bases
 jetables dans le dossier temporaire : ils ne touchent jamais `app/data/`.

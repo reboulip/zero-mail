@@ -33,15 +33,18 @@ partie de ces règles. Le découpage en lots est dans `docs/plan-lots.md`.
 - Le skill Vibe ingère les données réelles et exécute les décisions ; il ne fait
   confiance **aveuglément** à rien : la base est une entrée non fiable, chaque
   décision est re-validée (whitelist de types d'actions + règles du projet).
-- **Registre des décisions** : toute action outbound (étiquette, brouillon,
-  événement, marquage lu) est tracée dans `decisions` avec payload complet et
-  statut. L'action dashboard tracée **constitue** la validation explicite.
-  Niveaux de risque : un clic tracée pour les actions réversibles, double
+- **Registre des décisions** : toute modification outbound (étiquette, brouillon,
+  marquage lu, archivage) est tracée dans `decisions` avec opérations typées,
+  payload complet et statut par opération. L'action dashboard tracée **constitue**
+  la validation explicite. Calendar est en lecture seule dans le MVP ; toute
+  modification Calendar future exige une décision d'architecture et une whitelist
+  dédiées. Niveaux de risque : un clic tracé pour les actions réversibles, double
   confirmation pour les actions à risque.
-- **Synchro uniquement sur demande explicite** : message dans le chat ou bouton
-  « Synchroniser » + drapeau `sync_requested` surveillé par loop planifiée
-  (session active uniquement). **Jamais de loop qui exécute automatiquement
-  toutes les actions.**
+- **Synchro uniquement sur demande explicite** : commandes « Actualiser les mails »,
+  « Réanalyser » et « Appliquer les décisions », cette dernière précédée d'une revue
+  et d'une confirmation du lot. Les demandes ciblées D4 sont surveillées par loop
+  planifiée (session active uniquement). **Jamais de loop qui exécute
+  automatiquement toutes les actions.**
 - Logs techniques dans un fichier avec **purge/rotation** (D3), pas en base.
 
 ## Conventions de code
