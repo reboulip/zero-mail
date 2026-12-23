@@ -50,7 +50,11 @@ Détail complet : `docs/architecture.md`.
 ```
 zero-mail/
 ├── README.md                  # ce fichier
+├── LICENSE                    # licence Apache 2.0
 ├── AGENTS.md                  # règles du projet pour les agents
+├── .github/
+│   └── workflows/
+│       └── ci.yml             # job test : node --test tests/
 ├── .vibe/
 │   └── skills/
 │       └── mail-assistant/    # skill Vibe : mails/calendar (aligné au lot 5)
@@ -114,6 +118,20 @@ node scripts/serve.mjs
 
 Une fois le serveur du lot 4 créé, ouvrir http://localhost:4319 dans le navigateur
 (ou un onglet Browser de Vibe Desktop).
+
+## Conventions du dépôt
+
+- Dépôt **public**, sous licence **Apache License 2.0** (`LICENSE`). Les données
+  personnelles, les secrets et les fichiers locaux exclus par `.gitignore` ne doivent
+  jamais être publiés.
+- `main` est la branche stable et protégée ; `develop` est la branche d'intégration.
+- Les branches de travail utilisent `feat/`, `fix/`, `hotfix/` ou `maint/` et partent
+  de `develop`. Les changements passent par une PR vers `develop`, puis par une PR de
+  `develop` vers `main` après validation.
+- La CI (`.github/workflows/ci.yml`) exécute `node --test tests/`. La fusion dans
+  `main` exige une PR et le check `test` strict ; force-pushs et suppressions y sont
+  interdits.
+- Le détail des règles pour les agents Vibe est dans `AGENTS.md`.
 
 ## Cas d'usage prioritaires (prototype)
 
