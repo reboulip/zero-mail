@@ -5,7 +5,7 @@ tableau de bord de priorisation, résumés IA, préparation de réponses et prop
 de créneaux de rendez-vous. Développé dans Mistral Vibe Desktop, avec une cible
 d'hébergement sur VPS Docker à plus long terme (non implémentée à ce stade).
 
-Les décisions d'architecture sont dans `docs/architecture.md` (D1 à D6) et le
+Les décisions d'architecture sont dans `docs/architecture.md` (D1 à D7) et le
 découpage en lots dans `docs/plan-lots.md`. Les spécifications fonctionnelles
 co-construites, avec leur statut de validation et leurs critères vérifiables, sont
 dans `docs/specs-fonctionnelles.md` (lot 2).
@@ -64,11 +64,11 @@ zero-mail/
 │           └── export-format.md
 ├── app/                       # mini app web locale
 │   ├── public/                # fichiers statiques servis
-│   │   └── proto/             # prototypes 00→08 (08 = proposition D-15 à valider)
+│   │   └── proto/             # prototypes 00→08 validés (v7 + compléments)
 │   ├── src/                   # code source de l'app (modules JS)
 │   └── data/                  # zero-mail.db (SQLite) + staging JSON jetable
 ├── docs/
-│   ├── architecture.md        # décisions D1–D6 (référence)
+│   ├── architecture.md        # décisions D1–D7 (référence)
 │   ├── plan-lots.md           # lots de développement et critères d'acceptation
 │   ├── requetes-controle.md   # requêtes SQL de contrôle du socle (lot 1)
 │   ├── specs-fonctionnelles.md # specs co-construites à cocher (lot 2)
@@ -83,23 +83,20 @@ zero-mail/
     └── ingest.mjs             # ingestion skill → SQLite (lot 5)
 ```
 
-**État après le lot 3 (2026-12-23) :** les spécifications fonctionnelles sont
-validées (SF-098→101 amendées pour l'usage agenda personnel) et le **design est
-validé** : `docs/design.md` (thème sombre 3 teintes + neutre, composants, ergonomie)
-et les prototypes `app/public/proto/00→07` couvrent tous les écrans, validés un à un.
-Le socle et les tests du lot 1 sont présents ; `scripts/serve.mjs` (lot 4) et
-`scripts/ingest.mjs` (lot 5) ne sont pas encore créés. Le skill existant sera aligné
-au lot 5 et les cases d'implémentation restent décochées : **un prototype ne coche
-aucun critère fonctionnel** (annexe B des specs).
+**État après les validations du lot 3 (2026-12-24) :** les spécifications
+fonctionnelles sont validées (SF-098→101 amendées pour l'usage agenda personnel) et
+le **design est validé de D-01 à D-15** : `docs/design.md`, la révision v7 et les
+prototypes `app/public/proto/00→08` couvrent tous les écrans et compléments. Le
+libellé « Marquer comme phishing manqué — retour local » lève l'ambiguïté avec un
+signalement Gmail. Le socle et les tests du lot 1 sont présents ;
+`scripts/serve.mjs` (lot 4) et `scripts/ingest.mjs` (lot 5) ne sont pas encore créés.
+Les cases d'implémentation restent décochées : **un prototype ne coche aucun critère
+functionnel** (annexe B des specs).
 
-La revue du 2026-12-24 rouvre le critère du lot 3 pour des compléments : la planche
-`08-complements.html` propose les maquettes manquantes sous **D-15, à valider**.
-Elle ne clôt pas le ticket #9 tant que chaque élément n'est pas validé ou reporté.
-
-La sécurité du futur serveur local fait l'objet de **SF-104, proposée à validation**
-(`docs/specs-fonctionnelles.md`) : loopback, `Host`/`Origin`, JSON, racines statiques
-et CSP. Le serveur du lot 4 ne devra pas être implémenté avant cette validation et
-ses tests HTTP associés.
+**SF-104/D7 et l'amendement SF-066 sont validés utilisateur le 2026-12-24.** Le lot 4
+pourra donc implémenter le serveur local restreint (loopback, `Host`/`Origin`, JSON,
+racines statiques et CSP) et la migration avec timestamps UTC normalisés. Leur
+validation porte le référentiel à 104 cases, sans cocher les preuves d'implémentation.
 
 **Voir les prototypes :** ouvrir directement `app/public/proto/*.html` dans un
 navigateur (fonctionne hors ligne). À partir du lot 4, `node scripts/serve.mjs`

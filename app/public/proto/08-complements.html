@@ -8,7 +8,7 @@
 </head>
 <body class="app">
 <div class="protobar">
-  <span>Prototype 08 · proposition D-15 à valider</span>
+  <span>Prototype 08 · compléments D-15 validés</span>
   <nav aria-label="Prototypes">
     <a href="00-palette.html">Style</a>
     <a href="01-dashboard.html">Liste</a>
@@ -40,9 +40,9 @@
   <div class="page-head">
     <div>
       <h1>Compléments de revue</h1>
-      <p class="lead">Proposition D-15 à valider · maquettes statiques, aucun critère fonctionnel coché.</p>
+      <p class="lead">D-15 validée · maquettes statiques, aucun critère fonctionnel coché.</p>
     </div>
-    <span class="badge b-violet"><i class="i i-warn" aria-hidden="true"></i> Validation utilisateur requise</span>
+    <span class="badge b-bleu"><i class="i i-check" aria-hidden="true"></i> D-15 validée</span>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Groupes de compléments" style="margin-bottom:24px">
@@ -65,7 +65,7 @@
         <p class="hint">Aucun lien n'est ouvert et aucun signalement spam, label ou suppression Gmail n'est déduit de ce score.</p>
         <div class="row">
           <button class="btn" type="button" data-dialog-open="phishing-dialog">Contester la suspicion</button>
-          <button class="btn" type="button" data-dialog-open="phishing-dialog">Signaler un phishing manqué</button>
+          <button class="btn" type="button" data-dialog-open="phishing-dialog">Marquer comme phishing manqué — retour local</button>
         </div>
       </div>
       <div class="proposition">
@@ -223,7 +223,7 @@
     </section>
   </section>
 
-  <p class="note"><strong>D-15 à valider :</strong> cette planche propose les maquettes SF-073/074, SF-047/050, SF-029, SF-035, SF-089, SF-057, SF-052, SF-017 et SF-088. Elle ne coche aucun critère et ne vaut pas validation utilisateur.</p>
+  <p class="note"><strong>D-15 validée le 2026-12-24 :</strong> cette planche couvre les maquettes SF-073/074, SF-047/050, SF-029, SF-035, SF-089, SF-057, SF-052, SF-017 et SF-088. Elle ne coche aucun critère fonctionnel.</p>
 </main>
 
 <dialog id="label-dialog" aria-labelledby="label-dialog-title">
@@ -250,7 +250,7 @@
       <span class="label">Type de retour</span>
       <div class="radio-row">
         <label><input type="radio" name="phishing-feedback" value="contest" checked> Contester la suspicion</label>
-        <label><input type="radio" name="phishing-feedback" value="missed"> Signaler un phishing manqué</label>
+        <label><input type="radio" name="phishing-feedback" value="missed"> Marquer comme phishing manqué — retour local</label>
       </div>
     </div>
     <div class="field">

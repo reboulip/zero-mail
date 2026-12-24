@@ -211,15 +211,14 @@ inventées.
 - **REX** : retours versionnés → action dédiée → rapport et propositions → validation
   explicite → nouvelle version du skill et des analyses.
 
-## Proposition D7 — Serveur HTTP local (revue 2026-12-24, à valider)
+## D7 — Serveur HTTP local (validé utilisateur le 2026-12-24)
 
-Le futur `scripts/serve.mjs` devra établir une frontière explicite contre les pages
-web ouvertes dans le navigateur et le DNS rebinding : écoute IPv4 loopback seule,
-allowlist stricte de `Host`, `Origin` et `Content-Type` sur les écritures, racines
-statiques résolues dans `app/public/` et `app/src/` uniquement, et CSP restrictive.
-`app/data/` ne sera jamais une racine servie. Les critères HTTP et le traitement des
-scripts inline sont détaillés dans SF-104 ; aucune implémentation ne précède sa
-validation utilisateur et les tests TDD du lot 4.
+`scripts/serve.mjs` établit une frontière explicite contre les pages web ouvertes
+dans le navigateur et le DNS rebinding : écoute IPv4 loopback seule, allowlist
+stricte de `Host`, `Origin` et `Content-Type` sur les écritures, racines statiques
+résolues dans `app/public/` et `app/src/` uniquement, et CSP restrictive. `app/data/`
+n'est jamais une racine servie. Les critères HTTP et le traitement des scripts inline
+sont détaillés dans SF-104 ; le lot 4 les implémente en TDD avec des tests HTTP réels.
 
 ## Vision long terme (documentée, non implémentée)
 

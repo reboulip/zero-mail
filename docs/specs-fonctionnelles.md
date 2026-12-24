@@ -645,7 +645,7 @@ approbation de création.
   multiples et d'anciens créneaux, la migration préserve identifiants et volumes,
   crée la sauvegarde, conserve les décisions et signale les conflits ou champs non
   renseignables selon l'annexe A.
-  **Amendement proposé le 2026-12-24, à valider :** les timestamps migrés sont
+  **Amendement validé par l'utilisateur le 2026-12-24 :** les timestamps migrés sont
   normalisés en UTC `toISOString()` et les nouvelles colonnes temporelles imposent
   le suffixe `Z` par `CHECK`. Le fuseau IANA reste conservé séparément pour
   l'affichage ; aucun tri lexical ne compare des offsets hétérogènes.
@@ -1049,7 +1049,7 @@ de modifications.
   SF-042 et ne déclenche aucun archivage automatique.
 
 - [ ] **SF-104 — Serveur HTTP local restreint à la machine et à son origine.**
-  **Proposition de revue du 2026-12-24, à valider avant le lot 4.** Le serveur écoute
+  **Spécification validée par l'utilisateur le 2026-12-24.** Le serveur écoute
   uniquement sur `127.0.0.1:4319`, jamais sur toutes les interfaces. Tout en-tête
   `Host` autre que `localhost:4319` ou `127.0.0.1:4319` est refusé avant toute lecture
   ou écriture. Toute requête d'écriture exige une `Origin` exactement égale à
@@ -1065,8 +1065,8 @@ de modifications.
   un `Host` étranger, une `Origin` étrangère ou absente sur une écriture, un
   `Content-Type` non JSON et `GET /../data/zero-mail.db` ; ils vérifient aussi que
   aucun contenu de `app/data/` n'est servi et que la CSP est présente sur les réponses.
-  Tant que cette spécification n'est pas validée, le total de référence reste de
-  103 cases ; son acceptation portera ce total à 104.
+  Sa validation porte le total de référence à 104 cases ; sa case reste décochée
+  jusqu'aux tests HTTP du lot 4.
 
 **Note de mise en œuvre du lot 2 :** ce document spécifie la cible fonctionnelle. Il
 ne modifie ni le code de l'app, ni le schéma physique existant, ni le skill. Les cases
@@ -1107,4 +1107,4 @@ fonctionnel.
 | Lot 4 — App et migration | Critères côté app sur fixtures et données locales, tests TDD et migration de l'annexe A, dont SF-066. `sync_requested` est préservé sans activer de demande d'application. Les critères dépendant du skill ou d'actions distantes restent ouverts. |
 | Lot 5 — Skill et data | Critères d'ingestion, cache, classification, REX, sécurité du skill, aperçu de pièces jointes et lecture Calendar sur la base migrée. Seules les demandes de lecture et traitements locaux sont activées ; le trigger sortant legacy reste inchangé. Toute proposition REX appliquée requiert une validation explicite. |
 | Lot 6 — Décisions sortantes | Critères de revue, application, labels, archivage, brouillons, reprise et actions inverses de bout en bout, avec bascule explicite du trigger legacy vers les `requests` d'application et test d'absence de double mécanisme. |
-| Lot 7 — Durcissement | Tests transverses de sécurité, idempotence, reprise après crash, migration, purges, rotation des logs et annulation des changements de skill ; vérification de tous les critères restants pour que les 103 cases soient enfin cochées avec preuve. |
+| Lot 7 — Durcissement | Tests transverses de sécurité, idempotence, reprise après crash, migration, purges, rotation des logs et annulation des changements de skill ; vérification de tous les critères restants pour que les 104 cases soient enfin cochées avec preuve. |

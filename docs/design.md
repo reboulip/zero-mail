@@ -3,22 +3,22 @@
 Document de référence du style visuel et des prototypes d'écrans (lot 3).
 Réutilisable directement par le lot 4 (développement TDD).
 
-**Statut : LOT 3 VALIDÉ UTILISATEUR le 2026-12-23.** Direction artistique et tous les
-prototypes d'écrans (00 → 07) validés écran par écran. Style documenté et directement
-réutilisable par le lot 4 (développement TDD). Critère d'acceptation du lot 3 atteint :
-chaque écran des spécifications a un prototype validé. Les prototypes ne cochent
-**aucun** critère fonctionnel (annexe B des specs) : les 103 cases restent à prouver
-au fil des lots 4 à 7.
+**Statut : LOT 3 VALIDÉ UTILISATEUR.** D-01→D-13 ont été validées le 2026-12-23,
+puis **D-14 (révision v7)** et **D-15 (neuf compléments)** le 2026-12-24. Direction
+artistique et prototypes d'écrans (00 → 08) validés. Style documenté et directement
+réutilisable par le lot 4 (développement TDD). Les prototypes ne cochent **aucun**
+critère fonctionnel (annexe B des specs) : les 104 cases restent à prouver au fil des
+lots 4 à 7.
 
-**Révision graphique v7 (2026-12-24), à valider par l'utilisateur (D-14).** Elle change
-l'habillage, pas les décisions de fond : thème sombre, trois teintes et leur sens, anatomie
-des lignes, barre de type, colonne « Traitement » et code de confiance sont conservés.
-Source unique des variables et composants : `app/public/proto/proto.css`.
+**Révision graphique v7 validée (D-14).** Elle change l'habillage, pas les décisions
+de fond : thème sombre, trois teintes et leur sens, anatomie des lignes, barre de type,
+colonne « Traitement » et code de confiance sont conservés. Source unique des variables
+et composants : `app/public/proto/proto.css`.
 
-**Revue du 2026-12-24 : critère du lot 3 rouvert pour des compléments.** La planche
-`08-complements.html` propose les maquettes manquantes sous **D-15, à valider**.
-Elle ne vaut ni validation utilisateur ni preuve fonctionnelle et ne clôt pas le
-ticket #9 tant que chaque élément n'est pas validé ou explicitement reporté.
+**Compléments validés (D-15).** La planche `08-complements.html` couvre les neuf
+maquettes du ticket #9. Le libellé « Marquer comme phishing manqué — retour local »
+a été ajusté pendant la validation pour exclure toute confusion avec un signalement
+Gmail. Cette validation ne constitue pas une preuve fonctionnelle.
 
 ---
 
@@ -412,15 +412,15 @@ est validé individuellement. **Un prototype ne coche aucun critère fonctionnel
 
 | # | Écran | Fichier prototype | Statut |
 |---|-------|-------------------|--------|
-| 0 | Planche de style (palette + composants) | `00-palette.html` | ☑ Validée (v3), mise à jour v5 |
-| 1 | Dashboard « À traiter » (liste, filtres, recherche, tri y sont couverts) | `01-dashboard.html` | ☑ Validé (v5) |
+| 0 | Planche de style (palette + composants) | `00-palette.html` | ☑ Validée (v7, D-14) |
+| 1 | Dashboard « À traiter » (liste, filtres, recherche, tri y sont couverts) | `01-dashboard.html` | ☑ Validé (v7, D-14) |
 | 2 | Liste avec filtres/tri | — | ☑ Couvert par 01 (tri/groupement simulés au lot 4) |
-| 3 | Détail conversation | `03-detail.html` | ☑ Validé (v6, compact + replis + actions sticky) |
-| 4 | **Parcours par type, 4 variantes regroupées** (À lire, Action à faire, Réponse attendue, Inclassable) — regroupement décidé avec l'utilisateur | `04-parcours.html` | ☑ Validé (avec détail des mails intégré) |
-| 5 | Vues secondaires regroupées : Thèmes, REX, Historique, Réglages | `05-vues-secondaires.html` | ☑ Validé (v2 allégée + dropdowns custom) |
-| 6 | Créneaux Calendar (paramètres + propositions) | `06-calendar.html` | ☑ Validé (v2, agenda perso) — **amende SF-098/099/100/101** |
-| 7 | Revue « Appliquer les décisions » + états vides | `07-revue-etats.html` | ☑ Validé |
-| 8 | Compléments de revue : phishing, corrections, labels, filtres, rapport et erreurs | `08-complements.html` | ☐ Proposé (D-15, à valider) |
+| 3 | Détail conversation | `03-detail.html` | ☑ Validé (v7, D-14 ; compact + replis + actions sticky) |
+| 4 | **Parcours par type, 4 variantes regroupées** (À lire, Action à faire, Réponse attendue, Inclassable) — regroupement décidé avec l'utilisateur | `04-parcours.html` | ☑ Validé (v7, D-14, avec détail des mails intégré) |
+| 5 | Vues secondaires regroupées : Thèmes, REX, Historique, Réglages | `05-vues-secondaires.html` | ☑ Validé (v7, D-14 ; dropdowns custom) |
+| 6 | Créneaux Calendar (paramètres + propositions) | `06-calendar.html` | ☑ Validé (v7, D-14, agenda perso) — **amende SF-098/099/100/101** |
+| 7 | Revue « Appliquer les décisions » + états vides | `07-revue-etats.html` | ☑ Validé (v7, D-14) |
+| 8 | Compléments de revue : phishing, corrections, labels, filtres, rapport et erreurs | `08-complements.html` | ☑ Validé (D-15, libellé phishing ajusté) |
 
 > **Amendement du référentiel (2026-12-23, validé utilisateur)** : l'usage Calendar
 > est un **agenda personnel** — durées larges et journées entières, **lieu** repris
@@ -439,7 +439,7 @@ filtres préservée via `dispatchEvent('change')` et `dzRefresh` au reset),
 
 ---
 
-## 7. Décisions de design à valider
+## 7. Décisions de design
 
 - [x] **D-01** : Thème sombre, fonds neutres teinte violette (section 2.2) — *validé v3*
 - [x] **D-02** : Palette simplifiée **3 teintes + neutre** — rose = critique,
@@ -475,19 +475,20 @@ filtres préservée via `dispatchEvent('change')` et `dzRefresh` au reset),
   avec mitigations (légende des onglets, infobulle + `aria-label`, libellé dans le
   détail) — *choix utilisateur (v5) ; **point de vigilance** : revue SF-054/SF-015
   au lot 4, réintroduire un libellé discret si la revue conclut à un manquement*
-- [ ] **D-14** : Révision graphique v7 — gris neutres au lieu des fonds violacés (amende la
+- [x] **D-14** : Révision graphique v7 — gris neutres au lieu des fonds violacés (amende la
   teinte de D-01), teintes désaturées à sens constant (D-02 à D-05), signaux sans pastille et
   échec seul plein (amende D-07), traits au lieu de cartes, icônes SVG, lignes sur deux niveaux,
-  motif de barre par type (complète D-13), références SF masquées par défaut — *à valider
-  utilisateur*
-- [ ] **D-15** : Compléments de revue dans `08-complements.html` — suspicion de
+  motif de barre par type (complète D-13), références SF masquées par défaut — *validé
+  utilisateur le 2026-12-24*
+- [x] **D-15** : Compléments de revue dans `08-complements.html` — suspicion de
   phishing avec motifs, état indéterminé et contestation ; confirmation/correction
   de l'importance et de l'échéance ; approbation du nom exact d'un label dans une
   modale ; label absent annoncé avant le clic ; rapport structuré après application ;
   échec d'actualisation avec nouvel essai ; âge estimé ; filtres expéditeur et date
-  dans l'historique — *proposition à valider utilisateur, ticket #9*
+  dans l'historique — *validé utilisateur le 2026-12-24, ticket #9 ; libellé « Marquer
+  comme phishing manqué — retour local » ajusté*
 
-**Clôture du lot 3 (2026-12-23)** : D-01 → D-13 validées. Réutilisation lot 4 :
+**Clôture du lot 3** : D-01 → D-13 validées le 2026-12-23, D-14 et D-15 le 2026-12-24. Réutilisation lot 4 :
 variables CSS `--bg-*`/`--text-*`/`--rose`/`--violet`/`--bleu`, composants §4
 (badges, boutons, onglets, dropdowns `dz`, panels, details), anatomie de ligne §4.3,
 gabarits compacts des prototypes `app/public/proto/`. Depuis la v7, tout est dans `proto.css` et
@@ -507,7 +508,7 @@ retirés des lignes, redondants avec la barre latérale ; mitigations
 accessibilité documentées en section 2.3, revue SF-054/SF-015 au lot 4) → **v6**
 (compact, divulgation progressive, actions sticky, dropdowns custom, code visuel de
 confiance) → **validation finale du lot 3 le 2026-12-23**, avec amendement des specs
-SF-098→101 (agenda personnel) → **v7** (2026-12-24, révision graphique, D-14, à valider) → **planche 08** (compléments de revue, D-15, à valider).*
+SF-098→101 (agenda personnel) → **v7** (2026-12-24, révision graphique, D-14 validée) → **planche 08** (compléments de revue, D-15 validée avec libellé phishing ajusté).*
 
 *Accès aux prototypes : ouverture directe des fichiers `app/public/proto/*.html`
 (fonctionne hors ligne). À partir du lot 4, `node scripts/serve.mjs` les servira
