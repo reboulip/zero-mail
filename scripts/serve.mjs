@@ -1,0 +1,329 @@
+import http from 'node:http';
+import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs';
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { DEFAULT_DB_PATH, SCHEMA_VERSION, openDb } from './db.mjs';
+import { getSchemaVersion } from './migration.mjs';
+import { readSettings, resetSettings, writeSettings } from '../app/src/settings.mjs';
+import { getConversation, healthStats, listConversations, upsertTask } from '../app/src/conversations.mjs';
+
+export const HOST = '127.0.0.1';
+export const PORT = 4319;
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = resolve(SCRIPT_DIR, '..');
+const DEFAULT_PUBLIC_DIR = join(ROOT_DIR, 'app', 'public');
+const DEFAULT_SRC_DIR = join(ROOT_DIR, 'app', 'src');
+const ALLOWED_HOSTS = new Set(['localhost:4319', '127.0.0.1:4319']);
+const ALLOWED_ORIGINS = new Set(['http://localhost:4319', 'http://127.0.0.1:4319']);
+const MAX_BODY_BYTES = 64 * 1024;
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+].join('; ');
+const MIME_TYPES = new Map([
+  ['.html', 'text/html; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.mjs', 'text/javascript; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
+  ['.txt', 'text/plain; charset=utf-8'],
+  ['.svg', 'image/svg+xml'],
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.gif', 'image/gif'],
+  ['.webp', 'image/webp'],
+  ['.ico', 'image/x-icon'],
+]);
+const BLOCKED_EXTENSIONS = new Set(['.db', '.sqlite', '.sqlite3', '.env', '.pem', '.key', '.bak']);
+
+function httpError(statusCode, message) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function setSecurityHeaders(res) {
+  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+}
+
+function send(res, status, payload, headers = {}) {
+  if (res.writableEnded) return;
+  setSecurityHeaders(res);
+  for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
+  if (payload === undefined) {
+    res.writeHead(status);
+    res.end();
+    return;
+  }
+  const json = typeof payload === 'object' && !Buffer.isBuffer(payload);
+  const body = json ? JSON.stringify(payload) : String(payload);
+  res.writeHead(status, {
+    'Content-Type': json ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function sendError(res, error, fallbackStatus = 500) {
+  const status = error.statusCode ?? fallbackStatus;
+  const message = status < 500 ? error.message : 'Erreur interne';
+  send(res, status, { error: message });
+}
+
+function assertCurrentSchema(db) {
+  const version = getSchemaVersion(db);
+  if (version !== SCHEMA_VERSION) {
+    throw httpError(409, `Migration requise : schéma ${version ?? 'absent'} au lieu de ${SCHEMA_VERSION}`);
+  }
+}
+
+function withDb(dbPath, readOnly, callback, checkSchema = true) {
+  const db = openDb(dbPath, { readOnly });
+  try {
+    if (checkSchema) assertCurrentSchema(db);
+    return callback(db);
+  } finally {
+    db.close();
+  }
+}
+
+async function readJson(req) {
+  const chunks = [];
+  let size = 0;
+  let tooLarge = false;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) {
+      tooLarge = true;
+    } else if (!tooLarge) {
+      chunks.push(chunk);
+    }
+  }
+  if (tooLarge) throw httpError(413, 'Corps JSON trop volumineux');
+  const text = Buffer.concat(chunks).toString('utf8');
+  if (!text) throw httpError(400, 'Corps JSON requis');
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw httpError(400, 'JSON invalide');
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw httpError(400, 'Objet JSON requis');
+  }
+  return value;
+}
+
+function decodeSegment(value) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    throw httpError(400, 'Encodage URL invalide');
+  }
+  if (!decoded || decoded.includes('/') || decoded.includes('\\') || decoded.includes('\0') || decoded.startsWith('.')) {
+    throw httpError(400, 'Identifiant invalide');
+  }
+  return decoded;
+}
+
+function inside(root, candidate) {
+  const rel = relative(root, candidate);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+function staticFile(rawPath, publicRoot, srcRoot) {
+  if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) {
+    throw httpError(403, 'Chemin statique refusé');
+  }
+  let decoded;
+  try {
+    decoded = decodeURIComponent(rawPath);
+  } catch {
+    throw httpError(400, 'Encodage URL invalide');
+  }
+  if (decoded.includes('\0') || decoded.includes('\\')) throw httpError(403, 'Chemin statique refusé');
+  const segments = decoded.split('/');
+  if (segments.some(segment => segment === '.' || segment === '..' || segment.startsWith('.'))) {
+    throw httpError(403, 'Chemin statique refusé');
+  }
+  if (decoded !== '/' && segments.slice(1).some(segment => segment === '')) {
+    throw httpError(400, 'Chemin statique invalide');
+  }
+
+  let root;
+  let relativePath;
+  if (decoded === '/') {
+    root = publicRoot;
+    relativePath = 'index.html';
+  } else if (decoded.startsWith('/src/')) {
+    root = srcRoot;
+    relativePath = decoded.slice('/src/'.length);
+  } else {
+    root = publicRoot;
+    relativePath = decoded.slice(1);
+  }
+  const candidate = resolve(root, relativePath);
+  if (!inside(root, candidate)) throw httpError(403, 'Chemin statique refusé');
+  if (BLOCKED_EXTENSIONS.has(extname(candidate).toLowerCase())) {
+    throw httpError(403, 'Type de fichier refusé');
+  }
+
+  let realRoot;
+  let realPath;
+  try {
+    realRoot = realpathSync(root);
+    realPath = realpathSync(candidate);
+  } catch {
+    throw httpError(404, 'Fichier introuvable');
+  }
+  if (!inside(realRoot, realPath)) throw httpError(403, 'Chemin statique refusé');
+  if (BLOCKED_EXTENSIONS.has(extname(realPath).toLowerCase())) {
+    throw httpError(403, 'Type de fichier refusé');
+  }
+  let stat;
+  try {
+    stat = statSync(realPath);
+  } catch {
+    throw httpError(404, 'Fichier introuvable');
+  }
+  if (!stat.isFile()) throw httpError(404, 'Fichier introuvable');
+  return { realPath, stat };
+}
+
+function serveStatic(req, res, rawPath, publicRoot, srcRoot) {
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    send(res, 405, { error: 'Méthode non autorisée' }, { Allow: 'GET, HEAD' });
+    return;
+  }
+  try {
+    const { realPath, stat } = staticFile(rawPath, publicRoot, srcRoot);
+    setSecurityHeaders(res);
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES.get(extname(realPath).toLowerCase()) ?? 'application/octet-stream',
+      'Content-Length': stat.size,
+      'Cache-Control': 'no-cache',
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    const stream = createReadStream(realPath);
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
+  } catch (error) {
+    sendError(res, error, 500);
+  }
+}
+
+async function routeApi(req, res, rawPath, dbPath, now) {
+  if (rawPath === '/api/health' && req.method === 'GET') {
+    const stats = withDb(dbPath, true, db => healthStats(db));
+    send(res, 200, { status: 'ok', schemaVersion: SCHEMA_VERSION, ...stats });
+    return true;
+  }
+  if (rawPath === '/api/settings' && req.method === 'GET') {
+    send(res, 200, withDb(dbPath, true, db => readSettings(db)));
+    return true;
+  }
+  if (rawPath === '/api/settings' && req.method === 'PUT') {
+    const body = await readJson(req);
+    const settings = withDb(dbPath, false, db => writeSettings(db, body, { now: now() }));
+    send(res, 200, settings);
+    return true;
+  }
+  if (rawPath === '/api/settings/reset' && req.method === 'POST') {
+    const body = await readJson(req);
+    const settings = withDb(dbPath, false, db => resetSettings(db, { now: now(), confirm: body.confirm }));
+    send(res, 200, settings);
+    return true;
+  }
+  if (rawPath === '/api/conversations' && req.method === 'GET') {
+    send(res, 200, withDb(dbPath, true, db => listConversations(db)));
+    return true;
+  }
+  const conversationMatch = rawPath.match(/^\/api\/conversations\/([^/]+)$/);
+  if (conversationMatch && req.method === 'GET') {
+    const threadId = decodeSegment(conversationMatch[1]);
+    const detail = withDb(dbPath, true, db => getConversation(db, threadId));
+    if (!detail) throw httpError(404, 'Conversation introuvable');
+    send(res, 200, detail);
+    return true;
+  }
+  const taskMatch = rawPath.match(/^\/api\/tasks\/([^/]+)$/);
+  if (taskMatch && req.method === 'PUT') {
+    const threadId = decodeSegment(taskMatch[1]);
+    const body = await readJson(req);
+    const task = withDb(dbPath, false, db => upsertTask(db, threadId, body, { now: now() }));
+    send(res, 200, { task });
+    return true;
+  }
+  if (rawPath.startsWith('/api/')) {
+    throw httpError(404, 'Route API introuvable');
+  }
+  return false;
+}
+
+export function createAppServer({
+  dbPath = DEFAULT_DB_PATH,
+  publicDir = DEFAULT_PUBLIC_DIR,
+  srcDir = DEFAULT_SRC_DIR,
+  now = () => Date.now(),
+} = {}) {
+  if (!existsSync(dbPath)) throw new Error(`Base introuvable : ${dbPath}`);
+  const publicRoot = resolve(publicDir);
+  const srcRoot = resolve(srcDir);
+  realpathSync(publicRoot);
+  realpathSync(srcRoot);
+  const currentTime = typeof now === 'function' ? now : () => now;
+
+  const server = http.createServer(async (req, res) => {
+    const isWrite = !['GET', 'HEAD'].includes(req.method);
+    try {
+      if (!ALLOWED_HOSTS.has(req.headers.host)) throw httpError(403, 'Host refusé');
+      if (isWrite) {
+        if (!ALLOWED_ORIGINS.has(req.headers.origin)) throw httpError(403, 'Origin refusée');
+        const contentType = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+        if (contentType !== 'application/json') throw httpError(415, 'Content-Type application/json requis');
+      }
+      const rawPath = (req.url || '/').split('?')[0] || '/';
+      if (await routeApi(req, res, rawPath, dbPath, currentTime)) return;
+      serveStatic(req, res, rawPath, publicRoot, srcRoot);
+    } catch (error) {
+      sendError(res, error, isWrite ? 400 : 500);
+    }
+  });
+  server.requestTimeout = 10_000;
+  server.headersTimeout = 5_000;
+  server.on('clientError', (error, socket) => {
+    if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+  });
+  return server;
+}
+
+export function startServer(options = {}) {
+  const server = createAppServer(options);
+  server.listen(PORT, HOST, () => {
+    console.log(`zero-mail disponible sur http://localhost:${PORT} (loopback uniquement)`);
+  });
+  return server;
+}
+
+const invokedAsScript = process.argv[1]
+  && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (invokedAsScript) startServer();

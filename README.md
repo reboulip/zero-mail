@@ -92,8 +92,8 @@ le **design est validé de D-01 à D-15** : `docs/design.md`, la révision v7 et
 prototypes `app/public/proto/00→08` couvrent tous les écrans et compléments. Le
 libellé « Marquer comme phishing manqué — retour local » lève l'ambiguïté avec un
 signalement Gmail. Le socle et les tests du lot 1 sont présents ;
-La migration v2 est implémentée et testée ; `scripts/serve.mjs` et le frontend du
-lot 4 sont en cours d’implémentation, et `scripts/ingest.mjs` (lot 5) n’est pas encore
+La migration v2 et `scripts/serve.mjs` sont implémentés et testés ; le frontend du
+lot 4 est en cours d’implémentation, et `scripts/ingest.mjs` (lot 5) n’est pas encore
 créé. Les cases d’implémentation ne sont cochées qu’avec une preuve : **un prototype
 ne coche aucun critère fonctionnel** (annexe B des specs).
 
@@ -136,7 +136,7 @@ node scripts/version.mjs check
 node --test
 npm test
 
-# Lot 4, fichier pas encore créé : lancer l'app sur http://localhost:4319
+# Lancer le serveur local sur http://localhost:4319 (loopback uniquement)
 node scripts/serve.mjs
 ```
 

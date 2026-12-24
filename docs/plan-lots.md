@@ -64,7 +64,7 @@ phishing manqué — retour local » lève l'ambiguïté avec un signalement Gma
 
 ## Lot 4 — Développement de l'app et migration D6 (TDD)
 
-**Statut : en cours — migration v2, sauvegarde, rapport et tests de conflits implémentés.**
+**Statut : en cours — migration v2 et serveur HTTP sécurisé implémentés et testés ; frontend en cours.**
 
 - **Objectif** : implémenter l'app selon les spécifications (lot 2) et le design
   (lot 3), **en TDD**, et migrer le socle initial vers le contrat logique D6 sans

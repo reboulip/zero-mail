@@ -1,0 +1,318 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { createInitialSchema, initDb, openDb } from '../scripts/db.mjs';
+import { HOST, PORT, createAppServer } from '../scripts/serve.mjs';
+
+const NOW = Date.parse('2026-03-17T12:00:00.000Z');
+const WRITE_HEADERS = {
+  Origin: 'http://localhost:4319',
+  'Content-Type': 'application/json',
+};
+
+async function fixture(t, { legacy = false } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'zero-mail-server-'));
+  const publicDir = join(dir, 'public');
+  const srcDir = join(dir, 'src');
+  const dataDir = join(dir, 'data');
+  mkdirSync(publicDir, { recursive: true });
+  mkdirSync(srcDir, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+  writeFileSync(join(publicDir, 'index.html'), '<!doctype html><title>Fixture</title><script src="/src/app.js"></script>');
+  writeFileSync(join(srcDir, 'app.js'), 'export const fixture = true;\n');
+  writeFileSync(join(srcDir, '.hidden'), 'hidden');
+  writeFileSync(join(dir, 'secret.txt'), 'NE PAS SERVIR');
+  writeFileSync(join(dataDir, 'secret.txt'), 'NE PAS SERVIR');
+  symlinkSync(join(dir, 'secret.txt'), join(publicDir, 'leak.txt'));
+
+  const dbPath = join(dataDir, 'zero-mail.db');
+  if (legacy) {
+    const db = openDb(dbPath);
+    createInitialSchema(db);
+    db.close();
+  } else {
+    initDb(dbPath, { now: NOW, demo: true });
+  }
+
+  const server = createAppServer({ dbPath, publicDir, srcDir, now: () => NOW });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, HOST, resolve);
+  });
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const { port } = server.address();
+
+  function request(path, { method = 'GET', headers = {}, body } = {}) {
+    return new Promise((resolve, reject) => {
+      const payload = body === undefined
+        ? null
+        : typeof body === 'string' || Buffer.isBuffer(body)
+          ? body
+          : JSON.stringify(body);
+      const req = http.request({
+        agent: false,
+        host: HOST,
+        port,
+        path,
+        method,
+        headers: {
+          Host: 'localhost:4319',
+          ...headers,
+          ...(payload ? { 'Content-Length': Buffer.byteLength(payload) } : {}),
+        },
+      }, res => {
+        const chunks = [];
+        res.on('data', chunk => chunks.push(chunk));
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          let json = null;
+          if ((res.headers['content-type'] || '').includes('application/json') && text) {
+            try { json = JSON.parse(text); } catch {}
+          }
+          resolve({ status: res.statusCode, headers: res.headers, text, json });
+        });
+      });
+      req.on('error', reject);
+      if (payload) req.write(payload);
+      req.end();
+    });
+  }
+
+  return { dir, dbPath, server, port, request };
+}
+
+test('le serveur écoute en loopback et sert les racines autorisées avec une CSP', async (t) => {
+  const { server, request } = await fixture(t);
+  assert.equal(HOST, '127.0.0.1');
+  assert.equal(PORT, 4319);
+  assert.equal(server.address().address, '127.0.0.1');
+
+  const page = await request('/');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /\/src\/app\.js/);
+  const csp = page.headers['content-security-policy'];
+  for (const directive of [
+    "default-src 'self'",
+    "img-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+    "script-src 'self'",
+  ]) assert.match(csp, new RegExp(directive.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/);
+  assert.equal(page.headers['x-content-type-options'], 'nosniff');
+
+  const script = await request('/src/app.js');
+  assert.equal(script.status, 200);
+  assert.match(script.text, /fixture/);
+
+  const health = await request('/api/health');
+  assert.equal(health.status, 200);
+  assert.equal(health.json.schemaVersion, '2');
+});
+
+test('tout Host étranger est refusé avant le service des fichiers', async (t) => {
+  const { request } = await fixture(t);
+  for (const host of ['evil.example', 'localhost:4319.evil.example', '127.0.0.1:9999']) {
+    const response = await request('/', { headers: { Host: host } });
+    assert.equal(response.status, 403);
+    assert.doesNotMatch(response.text, /Fixture/);
+    assert.match(response.headers['content-security-policy'], /default-src 'self'/);
+  }
+});
+
+test('les écritures exigent Origin et JSON, puis valident le corps', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  let response = await request('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: { urgency_hours: 24 },
+  });
+  assert.equal(response.status, 403);
+
+  response = await request('/api/settings', {
+    method: 'PUT',
+    headers: { ...WRITE_HEADERS, Origin: 'https://evil.example' },
+    body: { urgency_hours: 24 },
+  });
+  assert.equal(response.status, 403);
+
+  response = await request('/api/settings', {
+    method: 'PUT',
+    headers: { Origin: 'http://localhost:4319', 'Content-Type': 'text/plain' },
+    body: '{"urgency_hours":24}',
+  });
+  assert.equal(response.status, 415);
+
+  response = await request('/api/settings', {
+    method: 'PUT',
+    headers: WRITE_HEADERS,
+    body: '{invalid',
+  });
+  assert.equal(response.status, 400);
+
+  response = await request('/api/settings', {
+    method: 'PUT',
+    headers: WRITE_HEADERS,
+    body: { urgency_hours: 24 },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.urgency_hours, 24);
+
+  const db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  db.close();
+});
+
+test('la traversal, les fichiers cachés, data et les symlinks sortants ne sont jamais servis', async (t) => {
+  const { request } = await fixture(t);
+  for (const path of [
+    '/../data/secret.txt',
+    '/../data/zero-mail.db',
+    '/%2e%2e/data/secret.txt',
+    '/..%2fdata%2fsecret.txt',
+    '/src/../data/secret.txt',
+    '/src/%2e%2e/%2e%2e/data/secret.txt',
+    '/src/.hidden',
+    '/src/%00',
+    '/data/zero-mail.db',
+    '/leak.txt',
+  ]) {
+    const response = await request(path);
+    assert.notEqual(response.status, 200, path);
+    assert.doesNotMatch(response.text, /NE PAS SERVIR|hidden/, path);
+  }
+});
+
+test('les réglages HTTP sont persistants, validés et réinitialisables sans effet métier', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  let response = await request('/api/settings');
+  assert.equal(response.status, 200);
+  assert.equal(response.json.urgency_hours, 48);
+
+  response = await request('/api/settings', {
+    method: 'PUT', headers: WRITE_HEADERS, body: { urgency_hours: 24, attachment_preview: true },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.version, 2);
+
+  response = await request('/api/settings', {
+    method: 'PUT', headers: WRITE_HEADERS, body: { urgency_hours: 0 },
+  });
+  assert.equal(response.status, 400);
+  response = await request('/api/settings');
+  assert.equal(response.json.urgency_hours, 24);
+  assert.equal(response.json.version, 2);
+
+  response = await request('/api/settings', {
+    method: 'PUT', headers: WRITE_HEADERS, body: { attachment_max_bytes: 10 },
+  });
+  assert.equal(response.status, 400);
+
+  response = await request('/api/settings/reset', {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: false },
+  });
+  assert.equal(response.status, 400);
+  response = await request('/api/settings/reset', {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: true },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.urgency_hours, 48);
+  assert.equal(response.json.version, 3);
+
+  const db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 7);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  db.close();
+});
+
+test('une tâche locale est unique par thread et ne crée aucune décision', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  let response = await request('/api/tasks/thread-001', {
+    method: 'PUT',
+    headers: WRITE_HEADERS,
+    body: { title: 'Relancer Alice', due_at: '2026-03-20T18:00:00.000Z' },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.task.thread_id, 'thread-001');
+
+  response = await request('/api/tasks/thread-001', {
+    method: 'PUT',
+    headers: WRITE_HEADERS,
+    body: { title: 'Relancer Alice demain', due_at: null },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.task.title, 'Relancer Alice demain');
+
+  response = await request('/api/tasks/thread-001', {
+    method: 'PUT',
+    headers: WRITE_HEADERS,
+    body: { title: 'Date invalide', due_at: '2026-03-20T18:00:00+01:00' },
+  });
+  assert.equal(response.status, 400);
+
+  response = await request('/api/tasks/thread-inconnu', {
+    method: 'PUT', headers: WRITE_HEADERS, body: { title: 'Inconnu' },
+  });
+  assert.equal(response.status, 404);
+
+  const db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM tasks').get().n, 1);
+  assert.equal(db.prepare('SELECT title FROM tasks').get().title, 'Relancer Alice demain');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  db.close();
+});
+
+test('les conversations et leur détail sont lus dans le contrat migré', async (t) => {
+  const { request } = await fixture(t);
+  const list = await request('/api/conversations');
+  assert.equal(list.status, 200);
+  assert.equal(list.json.conversations.length, 6);
+  assert.equal(list.json.counts.total, 6);
+  assert.ok(list.json.conversations.every(row => row.thread_id && row.subject && row.sender));
+  assert.ok(list.json.conversations.every(row => Object.hasOwn(row, 'analysis_state')));
+
+  const detail = await request('/api/conversations/thread-001');
+  assert.equal(detail.status, 200);
+  assert.equal(detail.json.conversation.thread_id, 'thread-001');
+  assert.equal(detail.json.messages.length, 2);
+  assert.ok(Date.parse(detail.json.messages[0].date) <= Date.parse(detail.json.messages[1].date));
+  assert.equal(detail.json.analyses.length, 2);
+  assert.equal(detail.json.drafts.length, 1);
+  assert.ok(detail.json.messages.every(message => !Object.hasOwn(message, 'content_html_sanitized')));
+
+  const missing = await request('/api/conversations/thread-inconnu');
+  assert.equal(missing.status, 404);
+});
+
+test('les méthodes statiques interdites et les corps trop grands sont refusés', async (t) => {
+  const { request } = await fixture(t);
+  const post = await request('/', { method: 'POST', headers: WRITE_HEADERS, body: {} });
+  assert.equal(post.status, 405);
+
+  const large = await request('/api/settings', {
+    method: 'PUT',
+    headers: WRITE_HEADERS,
+    body: `{"time_zone":"${'x'.repeat(70000)}"}`,
+  });
+  assert.equal(large.status, 413);
+
+  const get = await request('/api/settings', { headers: { Origin: 'https://evil.example' } });
+  assert.equal(get.status, 200);
+});
+
+test('une base v1 est refusée par l’API sans migration explicite', async (t) => {
+  const { request } = await fixture(t, { legacy: true });
+  const response = await request('/api/health');
+  assert.equal(response.status, 409);
+  assert.match(response.json.error, /migration/i);
+  const page = await request('/');
+  assert.equal(page.status, 200);
+});

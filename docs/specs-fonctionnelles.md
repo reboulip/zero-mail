@@ -900,7 +900,7 @@ de modifications.
 | Retour REX | 90 jours | Modifiable |
 | Décisions | Conservation jusqu'à purge manuelle | Pas de purge automatique |
 
-- [ ] **SF-091 — Validation des valeurs.** Le fuseau doit être une zone IANA valide ;
+- [x] **SF-091 — Validation des valeurs.** Le fuseau doit être une zone IANA valide ;
   les seuils temporels doivent être positifs et cohérents (`urgence ≤ échéance
   proche`, `surveillance ≤ ancienneté forte`) ; les durées de rétention du cache et
   du REX doivent être **strictement positives**. Zéro et les valeurs négatives sont
@@ -909,6 +909,9 @@ de modifications.
   **Critère :** chaque règle invalide de test, y compris une durée nulle ou
   négative, est rejetée avec un message explicite et les anciennes valeurs restent
   actives.
+  **Preuve lot 4 :** `tests/settings.test.mjs` et `tests/server.test.mjs` couvrent
+  les fuseaux, seuils, cohérences, rétentions, tris et valeurs invalides, avec
+  preservation de la configuration précédente.
 
 - [ ] **SF-092 — Effet des modifications.** Les changements de seuils recalculent
   urgence, ancienneté et tri sans appel LLM. Les changements de rétention
@@ -920,13 +923,16 @@ de modifications.
 
 ### 9.2 Verrous de sécurité
 
-- [ ] **SF-093 — Politique de pièces jointes non extensible silencieusement.**
+- [x] **SF-093 — Politique de pièces jointes non extensible silencieusement.**
   L'utilisateur peut activer ou désactiver les aperçus, mais ne peut pas ajouter
   d'exécutables, scripts, archives, HTML, SVG, XML, macros ou formats inconnus, ni
   dépasser 5 Mo dans le MVP. Les images distantes ne peuvent pas être autorisées
   globalement.
   **Critère :** une tentative de modification de la whitelist ou de la taille
   maximale est refusée ; option désactivée, aucune récupération n'est possible.
+  **Preuve lot 4 :** `tests/settings.test.mjs` refuse les formats, la taille maximale
+  et les images distantes globales ; `tests/server.test.mjs` vérifie le refus HTTP et
+  l'absence de route de récupération tant que l'option est désactivée.
 
 ### 9.3 Purge et réinitialisation
 
@@ -1053,7 +1059,7 @@ de modifications.
   **Critère :** un envoi manuel détecté propose seulement « Envoyé et archiver » selon
   SF-042 et ne déclenche aucun archivage automatique.
 
-- [ ] **SF-104 — Serveur HTTP local restreint à la machine et à son origine.**
+- [x] **SF-104 — Serveur HTTP local restreint à la machine et à son origine.**
   **Spécification validée par l'utilisateur le 2026-12-24.** Le serveur écoute
   uniquement sur `127.0.0.1:4319`, jamais sur toutes les interfaces. Tout en-tête
   `Host` autre que `localhost:4319` ou `127.0.0.1:4319` est refusé avant toute lecture
@@ -1070,8 +1076,10 @@ de modifications.
   un `Host` étranger, une `Origin` étrangère ou absente sur une écriture, un
   `Content-Type` non JSON et `GET /../data/zero-mail.db` ; ils vérifient aussi que
   aucun contenu de `app/data/` n'est servi et que la CSP est présente sur les réponses.
-  Sa validation porte le total de référence à 104 cases ; sa case reste décochée
-  jusqu'aux tests HTTP du lot 4.
+  Sa validation porte le total de référence à 104 cases.
+  **Preuve lot 4 :** `tests/server.test.mjs` vérifie l'écoute loopback, les refus de
+  `Host`/`Origin`, le JSON obligatoire, `GET /../data/zero-mail.db`, les symlinks
+  sortants, l'absence de contenu de `app/data/` et la CSP sur les réponses.
 
 **Note de mise en œuvre du lot 2 :** ce document spécifie la cible fonctionnelle. Il
 ne modifie ni le code de l'app, ni le schéma physique existant, ni le skill. Les cases

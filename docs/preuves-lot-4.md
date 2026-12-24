@@ -22,7 +22,18 @@ node --test
 node scripts/version.mjs check
 ```
 
-## Serveur HTTP et application locale
+## Serveur HTTP et réglages
 
-En cours. SF-104 et les critères côté app seront cochés uniquement après leurs tests
-HTTP, fonctionnels et de sécurité.
+- **SF-091 — cochée.** `node --test tests/settings.test.mjs tests/server.test.mjs` :
+  valeurs invalides refusées avec message et configuration précédente preservée.
+- **SF-093 — cochée.** Mêmes commandes : whitelist, taille maximale et images
+  distantes globales non modifiables ; aucune route de récupération par défaut.
+- **SF-104 — cochée.** `node --test tests/server.test.mjs` : vraies requêtes HTTP sur
+  une adresse loopback, refus de `Host` et `Origin` étrangers, Origin absente, contenu
+  non JSON, traversal dont `GET /../data/zero-mail.db`, fichiers cachés, symlinks
+  sortants et CSP sur les réponses.
+
+## Application locale
+
+En cours. Les critères qui exigent l’interface ou le recalcul fonctionnel resteront
+ouverts jusqu’à leurs preuves frontend et métier.
