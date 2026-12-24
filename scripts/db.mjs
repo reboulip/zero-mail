@@ -21,6 +21,20 @@ const H = 3600 * 1000;
 const J = 24 * H;
 const MIN = 60 * 1000;
 
+export function toUtcIso(value) {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) throw new Error('Date ISO 8601 invalide');
+    return value.toISOString();
+  }
+  if (typeof value !== 'string'
+    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+    throw new Error('Date ISO 8601 avec fuseau explicite requise');
+  }
+  const timestamp = Date.parse(value);
+  if (Number.isNaN(timestamp)) throw new Error(`Date ISO 8601 invalide : ${value}`);
+  return new Date(timestamp).toISOString();
+}
+
 // ---------------------------------------------------------------------------
 // Connexion (D1 : WAL + busy_timeout, deux writers : skill + serveur de l'app)
 // ---------------------------------------------------------------------------
@@ -47,7 +61,7 @@ export function openDb(dbPath = DEFAULT_DB_PATH, { readOnly = false } = {}) {
 
 // ---------------------------------------------------------------------------
 // Schéma D6 (docs/architecture.md). Choix physiques :
-// - dates en TEXT ISO 8601 avec fuseau explicite (comparables par tri lexical) ;
+// - dates en TEXT ISO 8601 UTC produites par toUtcIso (tri lexical chronologique) ;
 // - unread en INTEGER 0/1 (node:sqlite n'accepte pas les booléens) ;
 // - proposed_labels, payload et result en TEXT contenant du JSON ;
 // - la whitelist des action_type est appliquée par le skill (D5), pas en base.
@@ -132,7 +146,7 @@ export function createSchema(db) {
 // ---------------------------------------------------------------------------
 
 export function seedDemo(db, now = Date.now()) {
-  const iso = (offsetMs) => new Date(now + offsetMs).toISOString();
+  const iso = (offsetMs) => toUtcIso(new Date(now + offsetMs));
 
   const insLabel = db.prepare('INSERT OR REPLACE INTO labels (id, name) VALUES (?, ?)');
   for (const [id, name] of [

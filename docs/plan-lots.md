@@ -80,8 +80,8 @@ amendées (agenda personnel : durées larges, lieu, chevauchements signalés).
 - **Objectif** : le skill Vibe alimente la base migrée avec les données réelles et
   exécute les traitements locaux et lectures ciblées spécifiés.
 - Livrables : SKILL.md aligné sur D1–D6 et les spécifications (SQLite au lieu des
-  exports JSON finaux), `scripts/ingest.mjs`, cache versionné, classification et
-  thèmes, collecte REX avec rapport et propositions appliquées uniquement après
+  exports JSON finaux), `scripts/ingest.mjs` avec normalisation UTC via `toUtcIso()`,
+  cache versionné, classification et thèmes, collecte REX avec rapport et propositions appliquées uniquement après
   validation explicite et avec annulation possible, assainissement, aperçu ciblé de
   pièces jointes, calcul déterministe de disponibilités Calendar et demandes D4 de
   lecture ou traitements locaux. Le trigger sortant legacy reste inchangé à ce lot.

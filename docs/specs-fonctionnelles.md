@@ -645,6 +645,10 @@ approbation de création.
   multiples et d'anciens créneaux, la migration préserve identifiants et volumes,
   crée la sauvegarde, conserve les décisions et signale les conflits ou champs non
   renseignables selon l'annexe A.
+  **Amendement proposé le 2026-12-24, à valider :** les timestamps migrés sont
+  normalisés en UTC `toISOString()` et les nouvelles colonnes temporelles imposent
+  le suffixe `Z` par `CHECK`. Le fuseau IANA reste conservé séparément pour
+  l'affichage ; aucun tri lexical ne compare des offsets hétérogènes.
 
 ## Section 7 — Sécurité fonctionnelle
 

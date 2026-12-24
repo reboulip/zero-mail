@@ -60,7 +60,7 @@ test('init refuse une version de schéma inconnue sans la rétrograder ni seed',
 
 test('une démo interrompue est rollbackée et le init suivant la répare', (t) => {
   const dbPath = tempPath(t);
-  assert.throws(() => initDb(dbPath, { now: Number.NaN, demo: true }), /Invalid time value/);
+  assert.throws(() => initDb(dbPath, { now: Number.NaN, demo: true }), /Invalid time value|Date ISO 8601 invalide/);
 
   const partial = openDb(dbPath, { readOnly: true });
   assert.equal(partial.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table'").get().n, 0);

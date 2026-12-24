@@ -184,6 +184,12 @@ tables existantes plutôt que d'imposer de nouveaux noms physiques.
   `sync_requested`, préservés au lot 4 sans activation de nouvelle exécution, puis
   conservés pour l'historique après la bascule explicite du lot 6 définie en D4.
 
+Tous les timestamps persistés sont normalisés en UTC avec `toUtcIso()` dès le
+stockage ou l'ingestion. Le fuseau IANA est conservé séparément pour l'affichage.
+La migration du lot 4 convertit les valeurs existantes et ajoute les contraintes
+`CHECK` de format UTC aux nouvelles colonnes temporelles, sans tri lexical sur des
+offsets hétérogènes.
+
 Toute évolution passe par une **migration versionnée sans `reset`**, assignée au lot
 4 et détaillée en annexe A des spécifications, avec sauvegarde locale préalable. Les
 données impossibles à rétrofiller sont marquées inconnues ou à revalider, jamais

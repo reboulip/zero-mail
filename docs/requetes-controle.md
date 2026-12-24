@@ -32,8 +32,9 @@ chaque réinitialisation, mais les volumes et distributions sont stables.
   `pending`), `result` (JSON : ids distants), `created_at`, `updated_at`.
 - `meta` : `key` (PK), `value` — dont `sync_requested` (D4) et `schema_version`.
 
-Choix physiques : dates en TEXT ISO 8601 à fuseau explicite (tri lexical = tri
-chronologique) ; JSON stocké en TEXT ; la whitelist des `action_type` est
+Choix physiques : dates en TEXT ISO 8601 UTC normalisées par `toUtcIso()`
+(tri lexical = tri chronologique), avec le fuseau IANA conservé séparément pour
+l'affichage ; JSON stocké en TEXT ; la whitelist des `action_type` est
 appliquée par le skill (D5), pas par une contrainte SQL. Index sur
 `mails(unread)`, `mails(priority)`, `decisions(status)`.
 
