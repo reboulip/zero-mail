@@ -202,8 +202,8 @@
     "journalBranch": "vibe/journal-harnais-b82a39",
     "branches": [
       { "name": "develop", "role": "Base d’intégration imposée par AGENTS.md", "state": "Identifiée et clonée" },
-      { "name": "vibe/journal-harnais-b82a39", "role": "Artefact de feedback isolé", "state": "Livraison par PR draft vers develop" },
-      { "name": "vibe/review-fixes-b82a39", "role": "Correctifs des tickets de revue", "state": "8 commits focalisés ; livraison par PR draft vers develop" }
+      { "name": "vibe/journal-harnais-b82a39", "role": "Artefact de feedback isolé", "state": "PR draft #12 ouverte vers develop" },
+      { "name": "vibe/review-fixes-b82a39", "role": "Correctifs des tickets de revue", "state": "8 commits focalisés ; PR draft #11 ouverte vers develop" }
     ],
     "tickets": [
       { "id": "#2", "treatment": "Contradictions du skill et YAML corrigés", "state": "Résolu dans 13149fe, 3 tests dédiés ; fermeture proposée" },
@@ -241,7 +241,9 @@
       { "id": "e23", "at": null, "category": "Livrable", "title": "Ticket #9 préparé pour validation", "body": "La planche 08 couvre les neuf manques avec dialogues natifs. D-15 reste décochée. Les contrôles statiques passent sur huit pages ; aucun test navigateur n’est disponible. Commits 65499f3 et f90ea06." },
       { "id": "e24", "at": null, "category": "Humain", "title": "Autorisation d’écriture après refus 403", "body": "Le premier push du journal est refusé avec Permission to reboulip/zero-mail.git denied to reboulip. Le travail s’arrête. Après autorisation de l’utilisateur, le même push aboutit ; aucune route de contournement n’est utilisée." },
       { "id": "e25", "at": "2026-12-24T10:08:33Z", "category": "Test", "title": "Validation finale avant livraison", "body": "47 tests passent, SemVer est valide et les contrôles HTML/JS statiques sont verts. Node 26 et la revue visuelle navigateur restent à faire en CI ou par l’utilisateur." },
-      { "id": "e26", "at": null, "category": "Livrable", "title": "Livraison en cours", "body": "Les branches de correctifs et de journal sont préparées pour des PR draft vers develop. Les tickets #3, #6 et #9 restent ouverts ; #2, #4, #5, #7 et #8 sont proposés à la fermeture." }
+      { "id": "e26", "at": null, "category": "Livrable", "title": "Livraison en cours", "body": "Les branches de correctifs et de journal sont préparées pour des PR draft vers develop. Les tickets #3, #6 et #9 restent ouverts ; #2, #4, #5, #7 et #8 sont proposés à la fermeture." },
+      { "id": "e27", "at": "2026-12-24T10:10:00Z", "category": "Livrable", "title": "PR draft #11 et #12 ouvertes", "body": "Correctifs : https://github.com/reboulip/zero-mail/pull/11 · Journal : https://github.com/reboulip/zero-mail/pull/12. Les deux ciblent develop et restent à relire avant fusion." },
+      { "id": "e28", "at": "2026-12-24T10:10:10Z", "category": "Test", "title": "CI initiale verte sur Node 26.15.0", "body": "PR #11 : 47/47 tests et GitGuardian verts. PR #12 : 25/25 tests et GitGuardian verts. La mise à jour du journal ci-dessous déclenche une nouvelle exécution à revérifier." }
     ],
     "checks": [
       { "check": "node --version", "result": "v22.24.0" },
@@ -252,7 +254,9 @@
       { "check": "node --test / npm test après correctifs", "result": "47 tests réussis, 0 échec sur Node 22.24.0" },
       { "check": "node scripts/version.mjs check", "result": "Version SemVer 0.1.0 valide" },
       { "check": "Contrôles statiques des prototypes", "result": "8 pages : ids uniques, labels reliés, liens locaux et scripts valides" },
-      { "check": "Revue navigateur et Node 26 local", "result": "Non exécutés ; CI Node 26 et validation visuelle humaines restantes" }
+      { "check": "Revue navigateur", "result": "Non exécutée ; validation visuelle humaine restante" },
+      { "check": "CI initiale PR #11", "result": "Node 26.15.0 : 47/47 tests, GitGuardian vert — run 51562623130" },
+      { "check": "CI initiale PR #12", "result": "Node 26.15.0 : 25/25 tests, GitGuardian vert — run 51562632938" }
     ]
   }
   </script>
