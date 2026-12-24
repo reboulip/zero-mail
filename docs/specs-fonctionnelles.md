@@ -626,7 +626,7 @@ approbation de création.
   **Critère :** chaque valeur IA est reliée à sa version et à sa source ; chaque
   correction manuelle est distinguée de la proposition IA.
 
-- [ ] **SF-065 — Objets métier et suivi.** Le contrat couvre la tâche locale unique
+- [x] **SF-065 — Objets métier et suivi.** Le contrat couvre la tâche locale unique
   par thread, les brouillons locaux/distants, les retours REX, les décisions avec
   résultats par opération, les `projection_gaps` liés aux labels manquants, les
   réglages et toutes les demandes D4 listées en SF-061.
@@ -635,8 +635,10 @@ approbation de création.
   est lié à son thread, son mapping et sa décision d'origine. Une contrainte
   logique garantit l'unicité du couple décision + mapping, tout en autorisant des
   gaps distincts pour plusieurs mappings.
+  **Preuve lot 4 :** `tests/migration.test.mjs`, test « les contraintes métier
+  empêchent les doublons sans fusionner les gaps distincts ».
 
-- [ ] **SF-066 — Migration sans réinitialisation.** La migration D6 est réalisée au
+- [x] **SF-066 — Migration sans réinitialisation.** La migration D6 est réalisée au
   lot 4 selon le mapping de l'annexe A, par migration versionnée à partir de la base
   existante, sans imposer `reset` ni perte des décisions. Une sauvegarde locale
   horodatée, exclue du commit, précède toute migration réelle. Les données
@@ -649,6 +651,9 @@ approbation de création.
   normalisés en UTC `toISOString()` et les nouvelles colonnes temporelles imposent
   le suffixe `Z` par `CHECK`. Le fuseau IANA reste conservé séparément pour
   l'affichage ; aucun tri lexical ne compare des offsets hétérogènes.
+  **Preuve lot 4 :** `tests/migration.test.mjs` couvre la sauvegarde v1, les volumes,
+  les conflits, l'UTC, la préservation de `sync_requested`, l'absence de `requests`
+  et l'absence de rejeu lors d'une seconde migration.
 
 ## Section 7 — Sécurité fonctionnelle
 

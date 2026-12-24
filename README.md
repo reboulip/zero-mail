@@ -64,7 +64,9 @@ zero-mail/
 │           └── export-format.md
 ├── app/                       # mini app web locale
 │   ├── public/                # fichiers statiques servis
-│   │   └── proto/             # prototypes 00→08 validés (v7 + compléments)
+│   │   ├── proto/             # prototypes 00→08 validés (v7 + compléments)
+│   │   ├── index.html         # application locale (lot 4, en cours)
+│   │   └── app.css            # styles de l’application (lot 4, en cours)
 │   ├── src/                   # code source de l'app (modules JS)
 │   └── data/                  # zero-mail.db (SQLite) + staging JSON jetable
 ├── docs/
@@ -79,7 +81,8 @@ zero-mail/
 └── scripts/
     ├── version.mjs            # lecture, contrôle et bump SemVer
     ├── serve.mjs              # serveur local sans dépendances, port 4319 (lot 4)
-    ├── db.mjs                 # init/schéma/seed SQLite (lot 1)
+    ├── db.mjs                 # init/schéma/seed/migration SQLite (lots 1 et 4)
+    ├── migration.mjs          # schéma cible D6 et migration v1 → v2 (lot 4)
     └── ingest.mjs             # ingestion skill → SQLite (lot 5)
 ```
 
@@ -89,9 +92,10 @@ le **design est validé de D-01 à D-15** : `docs/design.md`, la révision v7 et
 prototypes `app/public/proto/00→08` couvrent tous les écrans et compléments. Le
 libellé « Marquer comme phishing manqué — retour local » lève l'ambiguïté avec un
 signalement Gmail. Le socle et les tests du lot 1 sont présents ;
-`scripts/serve.mjs` (lot 4) et `scripts/ingest.mjs` (lot 5) ne sont pas encore créés.
-Les cases d'implémentation restent décochées : **un prototype ne coche aucun critère
-functionnel** (annexe B des specs).
+La migration v2 est implémentée et testée ; `scripts/serve.mjs` et le frontend du
+lot 4 sont en cours d’implémentation, et `scripts/ingest.mjs` (lot 5) n’est pas encore
+créé. Les cases d’implémentation ne sont cochées qu’avec une preuve : **un prototype
+ne coche aucun critère fonctionnel** (annexe B des specs).
 
 **SF-104/D7 et l'amendement SF-066 sont validés utilisateur le 2026-12-24.** Le lot 4
 pourra donc implémenter le serveur local restreint (loopback, `Host`/`Origin`, JSON,
@@ -110,11 +114,14 @@ exécutables. Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI sur v
 Aucune dépendance à installer.
 
 ```bash
-# Initialiser le schéma sans données de démo (lot 1)
+# Initialiser le schéma courant sans données de démo
 node scripts/db.mjs init
 
 # Ajouter le jeu de démo sur une base vide
 node scripts/db.mjs init --demo
+
+# Migrer une base v1 existante, avec sauvegarde et rapport (lot 4)
+node scripts/db.mjs migrate
 
 # Vérifier la base en lecture seule (détail : docs/requetes-controle.md)
 node scripts/db.mjs check
@@ -133,8 +140,10 @@ npm test
 node scripts/serve.mjs
 ```
 
-La démo n’est ajoutée que sur demande explicite avec `--demo`. L’initialisation du
-schéma et de la démo est atomique, et `createSchema` écrit puis contrôle `schema_version`.
+La démo n’est ajoutée que sur demande explicite avec `--demo`. Les bases neuves sont
+créées directement en version 2. Une base v1 existante doit être migrée avec `migrate`,
+qui crée une sauvegarde horodatée et un rapport JSON dans `app/data/`, sans `reset` ni
+appel distant. L’initialisation et la migration sont atomiques.
 `check` ouvre la base en lecture seule et ne crée aucun fichier si le chemin n’existe pas.
 
 Sans `--yes`, `reset` affiche les volumes présents, ne modifie rien et sort en erreur.

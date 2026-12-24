@@ -7,7 +7,7 @@ Réutilisable directement par le lot 4 (développement TDD).
 puis **D-14 (révision v7)** et **D-15 (neuf compléments)** le 2026-12-24. Direction
 artistique et prototypes d'écrans (00 → 08) validés. Style documenté et directement
 réutilisable par le lot 4 (développement TDD). Les prototypes ne cochent **aucun**
-critère fonctionnel (annexe B des specs) : les 104 cases restent à prouver au fil des
+critère fonctionnel (annexe B des specs) : les 104 cases sont à prouver au fil des
 lots 4 à 7.
 
 **Révision graphique v7 validée (D-14).** Elle change l'habillage, pas les décisions
