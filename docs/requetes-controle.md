@@ -105,7 +105,7 @@ Attendu : `schema_version` = 1, `sync_requested` = 0, `seeded_at` = date du seed
 
 ## Tests automatisés
 
-`node --test tests/` couvre le schéma physique initial du lot 1, le seed (volumes, priorités, threads,
+`node --test` couvre le schéma physique initial du lot 1, le seed (volumes, priorités, threads,
 JSON des labels, cohérence des dates), l'idempotence de `init`, le `reset`, les
 contraintes CHECK et la CLI bout en bout. Les tests utilisent des bases
 jetables dans le dossier temporaire : ils ne touchent jamais `app/data/`.

@@ -1,5 +1,5 @@
 // Tests du lot 1 — socle SQLite (schéma D6, seed de démo, init/reset/check).
-// Exécution : node --test tests/
+// Exécution : node --test
 // Zéro dépendance : node:test + node:assert natifs. Bases de test jetables
 // dans le dossier temporaire de l'OS, jamais dans app/data/.
 import { test } from 'node:test';

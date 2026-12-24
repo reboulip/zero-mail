@@ -52,10 +52,11 @@ zero-mail/
 ├── README.md                  # ce fichier
 ├── LICENSE                    # licence Apache 2.0
 ├── VERSION                    # version SemVer courante (0.1.0)
+├── package.json               # script de test, privé et sans dépendances
 ├── AGENTS.md                  # règles du projet pour les agents
 ├── .github/
 │   └── workflows/
-│       └── ci.yml             # job test : node --test tests/
+│       └── ci.yml             # job test : node --test
 ├── .vibe/
 │   └── skills/
 │       └── mail-assistant/    # skill Vibe : mails/calendar (aligné au lot 5)
@@ -99,7 +100,7 @@ projet : « en ligne » signifie ici **localhost** uniquement.
 ## Commandes de lancement
 
 Après le lot 3, seules les commandes du socle lot 1 ci-dessous sont actuellement
-exécutables. Prérequis : Node.js récent avec `node:sqlite` natif (validé sur v26).
+exécutables. Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI sur v26).
 Aucune dépendance à installer.
 
 ```bash
@@ -118,8 +119,9 @@ node scripts/db.mjs reset --yes
 # Vérifier la version SemVer
 node scripts/version.mjs check
 
-# Lancer tous les tests
-node --test tests/
+# Lancer tous les tests, au choix
+node --test
+npm test
 
 # Lot 4, fichier pas encore créé : lancer l'app sur http://localhost:4319
 node scripts/serve.mjs
@@ -148,7 +150,7 @@ Une fois le serveur du lot 4 créé, ouvrir http://localhost:4319 dans le naviga
   de `develop`. Les changements passent par une PR vers `develop`, puis par une PR de
   `develop` vers `main` après validation.
 - La CI (`.github/workflows/ci.yml`) exécute `node scripts/version.mjs check` puis
-  `node --test tests/`. La règle cible pour `main` est une PR avec le check `test`
+  `node --test`. La règle cible pour `main` est une PR avec le check `test`
   strict ; force-pushs et suppressions seront interdits une fois la protection appliquée.
 - Versionnement **SemVer** strict `X.Y.Z` : `VERSION` est la source unique, les tags
   sont `vX.Y.Z` sur `main`, et les bumps sont manuels sur `develop`. Détails :

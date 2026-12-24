@@ -80,6 +80,7 @@ zero-mail/
 ├── AGENTS.md                # présentes règles
 ├── LICENSE                  # Apache License 2.0
 ├── VERSION                  # version SemVer courante
+├── package.json             # script de test sans dépendances
 └── README.md                # présentation et commandes
 ```
 
@@ -117,7 +118,7 @@ zero-mail/
 
 - Le lot 4 suit les spécifications du lot 2 et le design du lot 3, **en TDD**.
 - Avant un commit, exécuter les tests concernés et `node scripts/version.mjs check` ;
-  pour une validation complète : `node --test tests/`.
+  pour une validation complète : `node --test`.
 - Les critères fonctionnels sont cochés uniquement avec une preuve automatisée ou
   une vérification manuelle documentée. Un prototype ne coche aucun critère.
 - Ne pas utiliser `node scripts/db.mjs reset --yes` sans demande explicite : cette
@@ -142,7 +143,7 @@ zero-mail/
 ## 10. CI et protection de `main`
 
 - `.github/workflows/ci.yml` exécute le job `test` : `node scripts/version.mjs check`
-  puis `node --test tests/`, sur les pushs et PR vers `main` et `develop`.
+  puis `node --test`, sur les pushs et PR vers `main` et `develop`.
 - Règle cible : `main` exige une **PR** et le check **`test` strict** avant fusion.
 - Les force-pushs et suppressions de `main` seront interdits une fois la protection
   effectivement appliquée.
@@ -175,7 +176,7 @@ node scripts/version.mjs current
 node scripts/version.mjs check
 
 # Lancer tous les tests
-node --test tests/
+node --test
 
 # Lancer l'app locale lorsque le lot 4 l'aura créée
 node scripts/serve.mjs
