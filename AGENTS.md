@@ -8,7 +8,18 @@ en lots dans `docs/plan-lots.md` font partie de ces règles.
 
 - Répondre à l'utilisateur **en français**.
 - Être concis : donner le résultat, puis les explications utiles.
-- En cas d'ambiguïté bloquante, poser **une question courte avec des options**.
+- Le dépôt de référence de ce projet est **`reboulip/zero-mail`** :
+  <https://github.com/reboulip/zero-mail>. Le conserver comme identité du projet et
+  ne pas le déduire de la seule activité récente ou d'un nom approchant.
+- Si le dépôt ou le contexte de travail n'est pas identifié avec certitude, demander
+  à l'utilisateur avec des options concrètes **avant** de cloner ou de modifier quoi
+  que ce soit.
+- Pour une demande vague, reformuler l'intention avant d'agir. En cas de doute sur la
+  cible, le périmètre ou le livrable, poser **une question courte avec des options**
+  plutôt que de deviner.
+- Pour un retour sur le déroulement, privilégier des commentaires contextualisés par
+  fichier et par étape. Ne créer un journal, une branche ou un artefact séparé que sur
+  demande explicite et si son utilité est démontrée.
 - Documenter les décisions dans `README.md` et `docs/architecture.md`.
 
 ## 2. Vue d'ensemble
@@ -69,7 +80,7 @@ clé, token ou identifiant OAuth ne doit être commité.
 ```text
 zero-mail/
 ├── .github/workflows/       # CI GitHub Actions
-├── .vibe/skills/            # skills Vibe propres à ce projet
+├── .vibe/skills/            # mail-assistant, learn et test-pruning
 ├── app/
 │   ├── public/              # frontend et prototypes (statut dans docs/design.md)
 │   ├── src/                 # modules JavaScript de l'app
@@ -105,6 +116,10 @@ zero-mail/
   lot (`docs/plan-lots.md`). Ne pas empiéter sur le lot suivant.
 - Utiliser le skill de projet `.vibe/skills/mail-assistant/` pour Gmail et
   Calendar ; ne pas présumer de skills, hooks ou commandes propres à Claude.
+- Charger `.vibe/skills/learn/SKILL.md` sur `/learn` ou dès qu'un heurt de workflow
+  est détecté : correction répétée, mauvais dépôt, ambiguïté non résolue, branche ou
+  artefact inutile, dette de tests. Ne pas attendre la fin de session et ne créer
+  aucun hook automatique.
 - Ne rien déployer. Ne modifier **aucun réglage de Vibe** (config, connecteurs,
   skills globaux). Le seul dossier `.vibe/` autorisé est `.vibe/skills/` **de ce
   projet**.
@@ -119,6 +134,10 @@ zero-mail/
 - Le lot 4 suit les spécifications du lot 2 et le design du lot 3, **en TDD**.
 - Avant un commit, exécuter les tests concernés et `node scripts/version.mjs check` ;
   pour une validation complète : `node --test`.
+- À chaque fin de lot et avant toute PR qui ajoute ou modifie des tests, charger
+  `.vibe/skills/test-pruning/SKILL.md` pour la revue régulière : regrouper les doublons,
+  préserver les régressions utiles et proposer les suppressions avec leur justification.
+  Ne modifier ou supprimer un test existant qu'après approbation explicite.
 - Les critères fonctionnels sont cochés uniquement avec une preuve automatisée ou
   une vérification manuelle documentée. Un prototype ne coche aucun critère.
 - Ne pas utiliser `node scripts/db.mjs reset --yes` sans demande explicite : cette
@@ -131,7 +150,12 @@ zero-mail/
   règle cible tant qu'elle n'est pas effective sur GitHub.
 - `develop` : branche d'intégration. Les branches de travail partent de `develop`.
 - Préfixes : `feat/<sujet>`, `fix/<sujet>`, `hotfix/<sujet>` et
-  `maint/<sujet-ou-version>`. Pour un lot : par exemple `feat/lot-4-app-tdd`.
+  `maint/<sujet-ou-version>`. Utiliser des sujets courts et lisibles, sans suffixe de
+  session, hash ou date : `feat/learn-skill`, `fix/db-reset-backup`,
+  `feat/lot-4-app-tdd`.
+- Créer une branche uniquement pour un changement destiné à une PR, avec un sujet
+  unique. Ne pas créer de branche pour une exploration, un journal, des notes ou un
+  artefact jetable ; garder ces supports locaux ou dans la PR existante si pertinent.
 - Parcours attendu : branche de travail → PR vers `develop` → validation du lot →
   PR de `develop` vers `main`.
 - Avant une PR de release, incrémenter `VERSION` manuellement sur `develop` selon
