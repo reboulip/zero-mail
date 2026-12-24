@@ -46,7 +46,7 @@ test('tous les fichiers dérivés de la base sont ignorés sauf .gitkeep', () =>
 
 test('reset sans --yes refuse la suppression et affiche les volumes', (t) => {
   const dbPath = join(tempDir(t), 'test.db');
-  initDb(dbPath, { now: NOW });
+  initDb(dbPath, { now: NOW, demo: true });
   addPrivateData(dbPath);
 
   assert.throws(
@@ -68,10 +68,10 @@ test('reset sans --yes refuse la suppression et affiche les volumes', (t) => {
 
 test('reset avec --yes sauvegarde les données avant de recréer la base', (t) => {
   const dbPath = join(tempDir(t), 'test.db');
-  initDb(dbPath, { now: NOW });
+  initDb(dbPath, { now: NOW, demo: true });
   addPrivateData(dbPath);
 
-  const result = resetDb(dbPath, { now: NOW, yes: true });
+  const result = resetDb(dbPath, { now: NOW, yes: true, demo: true });
   assert.ok(result.backupPath);
   assert.ok(existsSync(result.backupPath));
   assert.equal(statSync(result.backupPath).mode & 0o777, 0o600);
@@ -98,7 +98,7 @@ test('les nouveaux répertoires et fichiers de base sont privés', (t) => {
 
 test('la CLI reset sans --yes sort en erreur sans toucher à la base', (t) => {
   const dbPath = join(tempDir(t), 'test.db');
-  initDb(dbPath, { now: NOW });
+  initDb(dbPath, { now: NOW, demo: true });
   addPrivateData(dbPath);
 
   const result = spawnSync(process.execPath, [SCRIPT, 'reset', '--db', dbPath], {

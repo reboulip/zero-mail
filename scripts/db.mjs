@@ -2,9 +2,9 @@
 // Zéro dépendance : module natif node:sqlite (D1), Node.js récent requis.
 //
 // Usage :
-//   node scripts/db.mjs init   [--db chemin]   crée le schéma + seed si base vide
-//   node scripts/db.mjs reset  --yes [--db chemin]  sauvegarde puis recrée (démo)
-//   node scripts/db.mjs check  [--db chemin]   exécute les requêtes de contrôle
+//   node scripts/db.mjs init   [--demo] [--db chemin]  schéma, démo sur demande
+//   node scripts/db.mjs reset  --yes [--demo] [--db chemin]  sauvegarde puis recrée
+//   node scripts/db.mjs check  [--db chemin]   requêtes en lecture seule
 //
 // Le fichier est aussi un module : les tests importent openDb/initDb/resetDb…
 // et travaillent sur des bases jetables dans le dossier temporaire.
@@ -54,6 +54,15 @@ export function openDb(dbPath = DEFAULT_DB_PATH, { readOnly = false } = {}) {
 // ---------------------------------------------------------------------------
 
 export function createSchema(db) {
+  const metaExists = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'")
+    .get();
+  if (metaExists) {
+    const version = db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get();
+    if (version && version.value !== SCHEMA_VERSION) {
+      throw new Error(`Version de schéma ${version.value} non supportée (version attendue : ${SCHEMA_VERSION})`);
+    }
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS mails (
       id TEXT PRIMARY KEY,
@@ -111,6 +120,9 @@ export function createSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_mails_priority ON mails (priority);
     CREATE INDEX IF NOT EXISTS idx_decisions_status ON decisions (status);
   `);
+  const insertMeta = db.prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)');
+  insertMeta.run('schema_version', SCHEMA_VERSION);
+  insertMeta.run('sync_requested', '0');
 }
 
 // ---------------------------------------------------------------------------
@@ -213,7 +225,6 @@ export function seedDemo(db, now = Date.now()) {
   insSlot.run(iso(2 * J + 5 * H), iso(2 * J + 6 * H), 'Créneau libre — 1 h');
 
   const insMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
-  insMeta.run('schema_version', SCHEMA_VERSION);
   insMeta.run('sync_requested', '0'); // D4 : drapeau de synchro, posé par le bouton de l'app
   insMeta.run('seeded_at', iso(0));
 }
@@ -235,17 +246,23 @@ export function isEmptyDb(db) {
   return true;
 }
 
-// Crée le schéma puis ensemence UNIQUEMENT si la base ne contient aucune
-// donnée (idempotent, ne détruit jamais l'existant).
-export function initDb(dbPath = DEFAULT_DB_PATH, { now } = {}) {
+export function initDb(dbPath = DEFAULT_DB_PATH, { now, demo = false } = {}) {
   const db = openDb(dbPath);
   try {
-    createSchema(db);
-    if (isEmptyDb(db)) {
-      seedDemo(db, now);
-      return { seeded: true };
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      createSchema(db);
+      if (demo && isEmptyDb(db)) {
+        seedDemo(db, now);
+        db.exec('COMMIT;');
+        return { seeded: true };
+      }
+      db.exec('COMMIT;');
+      return { seeded: false };
+    } catch (error) {
+      try { db.exec('ROLLBACK;'); } catch {}
+      throw error;
     }
-    return { seeded: false };
   } finally {
     db.close();
   }
@@ -286,7 +303,7 @@ export function backupDb(dbPath = DEFAULT_DB_PATH, now = Date.now()) {
   return backupPath;
 }
 
-export function resetDb(dbPath = DEFAULT_DB_PATH, { now, yes = false } = {}) {
+export function resetDb(dbPath = DEFAULT_DB_PATH, { now, yes = false, demo = false } = {}) {
   if (!yes) {
     const volumes = existsSync(dbPath) ? readVolumes(dbPath) : null;
     const detail = volumes
@@ -298,7 +315,7 @@ export function resetDb(dbPath = DEFAULT_DB_PATH, { now, yes = false } = {}) {
   for (const suffix of ['', '-wal', '-shm', '-journal']) {
     rmSync(dbPath + suffix, { force: true });
   }
-  return { ...initDb(dbPath, { now }), backupPath };
+  return { ...initDb(dbPath, { now, demo }), backupPath };
 }
 
 // ---------------------------------------------------------------------------
@@ -351,54 +368,68 @@ export function runControlQueries(db) {
 
 function usage() {
   console.error(`Usage :
-  node scripts/db.mjs init   [--db chemin]         crée le schéma + seed si base vide
-  node scripts/db.mjs reset  --yes [--db chemin]  sauvegarde puis recrée la base (démo)
-  node scripts/db.mjs check  [--db chemin]        exécute les requêtes de contrôle`);
+  node scripts/db.mjs init   [--demo] [--db chemin]  crée le schéma, démo uniquement avec --demo
+  node scripts/db.mjs reset  --yes [--demo] [--db chemin]  sauvegarde puis recrée la base
+  node scripts/db.mjs check  [--db chemin]           exécute les requêtes en lecture seule`);
 }
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
   let dbPath = DEFAULT_DB_PATH;
   let yes = false;
+  let demo = false;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--db' && rest[i + 1]) {
       dbPath = resolve(rest[i + 1]);
       i++;
     } else if (rest[i] === '--yes') {
       yes = true;
+    } else if (rest[i] === '--demo') {
+      demo = true;
     } else {
       return null;
     }
   }
-  return { command, dbPath, yes };
+  return { command, dbPath, yes, demo };
 }
 
 function main(argv) {
   const args = parseArgs(argv);
-  if (!args || !['init', 'reset', 'check'].includes(args.command)) {
+  if (!args || !['init', 'reset', 'check'].includes(args.command)
+    || (args.yes && args.command !== 'reset') || (args.demo && args.command === 'check')) {
     usage();
     process.exitCode = 1;
     return;
   }
-  const { command, dbPath, yes } = args;
+  const { command, dbPath, yes, demo } = args;
 
   if (command === 'init') {
-    const { seeded } = initDb(dbPath);
-    console.log(seeded
-      ? `Base initialisée (schéma D6 + jeu de démo) : ${dbPath}`
-      : `Base déjà initialisée, aucun seed appliqué : ${dbPath}`);
+    try {
+      const { seeded } = initDb(dbPath, { demo });
+      if (!demo) {
+        console.log(`Base prête (schéma D6, sans démo) : ${dbPath}`);
+      } else {
+        console.log(seeded
+          ? `Base initialisée (schéma D6 + jeu de démo) : ${dbPath}`
+          : `Base déjà initialisée, aucun seed appliqué : ${dbPath}`);
+      }
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
   } else if (command === 'reset') {
     try {
-      const { backupPath } = resetDb(dbPath, { yes });
-      console.log(`Base réinitialisée (schéma D6 + jeu de démo) : ${dbPath}`);
+      const { backupPath } = resetDb(dbPath, { yes, demo });
+      console.log(`Base réinitialisée (schéma D6${demo ? ' + jeu de démo' : ', sans démo'}) : ${dbPath}`);
       if (backupPath) console.log(`Sauvegarde créée : ${backupPath}`);
     } catch (error) {
       console.error(error.message);
       process.exitCode = 1;
     }
   } else {
-    const db = openDb(dbPath);
+    let db;
     try {
+      db = openDb(dbPath, { readOnly: true });
       for (const { name, rows } of runControlQueries(db)) {
         console.log(`\n== ${name} ==`);
         if (rows.length === 0) {
@@ -408,8 +439,11 @@ function main(argv) {
           console.log('  ' + Object.entries(row).map(([k, v]) => `${k}=${v}`).join(' | '));
         }
       }
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
     } finally {
-      db.close();
+      if (db) db.close();
     }
   }
 }

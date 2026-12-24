@@ -16,15 +16,16 @@ puis développement en TDD.
 
 ## Lot 1 — Data & socle SQLite (sans l'app)
 
-- **Objectif** : la base locale est prête, peuplée de données de démo, vérifiable
-  en SQL pur. Aucun serveur web à ce stade.
-- Livrables : `scripts/db.mjs` (init, schéma physique initial du lot 1, seed de
-  démo, reset), base `app/data/zero-mail.db` générée, requêtes SQL de contrôle
-  documentées.
+- **Objectif** : la base locale est prête et vérifiable en SQL pur, avec un jeu de
+  démo explicitement demandé. Aucun serveur web à ce stade.
+- Livrables : `scripts/db.mjs` (init atomique, schéma physique initial versionné du
+  lot 1, seed de démo sur `--demo`, reset confirmé avec sauvegarde), base
+  `app/data/zero-mail.db` générée, requêtes SQL de contrôle documentées en lecture seule.
 - Dépendances : phase 0.
-- Critère d'acceptation : `node scripts/db.mjs init` crée la base avec le schéma
-  physique initial et le jeu de démo ; les requêtes de contrôle retournent les
-  résultats attendus.
+- Critère d'acceptation : `node scripts/db.mjs init` crée le schéma sans démo et
+  `node scripts/db.mjs init --demo` ajoute le jeu sur une base vide ; les requêtes de
+  contrôle retournent les résultats attendus sans créer de base manquante. `reset`
+  sans `--yes` ne modifie rien ; avec `--yes`, il sauvegarde avant de recréer.
 
 ## Lot 2 — Spécifications fonctionnelles de l'app
 

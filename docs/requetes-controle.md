@@ -6,7 +6,7 @@ requêtes ci-dessous s'appliquent à `schema_version = 1` avant migration. La ci
 le mapping de migration sont dans `docs/architecture.md` et l'annexe A de
 `docs/specs-fonctionnelles.md`.
 
-Vérification de la base `app/data/zero-mail.db` après `node scripts/db.mjs init`.
+Vérification de la base `app/data/zero-mail.db` après `node scripts/db.mjs init --demo`.
 Deux façons de les exécuter :
 
 - **Sans client SQL** : `node scripts/db.mjs check` (exécute exactement les
@@ -14,8 +14,8 @@ Deux façons de les exécuter :
 - **En SQL pur** : avec n'importe quel client SQLite (CLI `sqlite3`, DB Browser…)
   en ouvrant `app/data/zero-mail.db`.
 
-Les résultats attendus ci-dessous correspondent à une base **neuve** (init ou
-`reset --yes`, qui crée une sauvegarde horodatée préalable). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
+Les résultats attendus ci-dessous correspondent à une base **neuve avec démo**
+(`init --demo` ou `reset --yes --demo`, qui crée une sauvegarde horodatée préalable). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
 chaque réinitialisation, mais les volumes et distributions sont stables.
 
 ## Schéma physique initial du lot 1 (sous-ensemble de l'ancienne D6)

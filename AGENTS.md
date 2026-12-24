@@ -163,10 +163,11 @@ zero-mail/
 ## 12. Commandes utiles
 
 ```bash
-# Initialiser la base et les données de démo
+# Initialiser le schéma sans démo ; ajouter --demo pour le jeu de démo
 node scripts/db.mjs init
+node scripts/db.mjs init --demo
 
-# Vérifier la base avec les requêtes de contrôle
+# Vérifier la base en lecture seule avec les requêtes de contrôle
 node scripts/db.mjs check
 
 # Afficher et valider la version SemVer

@@ -103,13 +103,16 @@ exécutables. Prérequis : Node.js récent avec `node:sqlite` natif (validé sur
 Aucune dépendance à installer.
 
 ```bash
-# Initialiser la base et les données de démo (lot 1)
+# Initialiser le schéma sans données de démo (lot 1)
 node scripts/db.mjs init
 
-# Vérifier la base : requêtes de contrôle (détail : docs/requetes-controle.md)
+# Ajouter le jeu de démo sur une base vide
+node scripts/db.mjs init --demo
+
+# Vérifier la base en lecture seule (détail : docs/requetes-controle.md)
 node scripts/db.mjs check
 
-# Réinitialiser la base après sauvegarde horodatée (schéma + démo)
+# Réinitialiser après sauvegarde horodatée ; ajouter --demo pour recréer la démo
 node scripts/db.mjs reset --yes
 
 # Vérifier la version SemVer
@@ -121,6 +124,10 @@ node --test tests/
 # Lot 4, fichier pas encore créé : lancer l'app sur http://localhost:4319
 node scripts/serve.mjs
 ```
+
+La démo n’est ajoutée que sur demande explicite avec `--demo`. L’initialisation du
+schéma et de la démo est atomique, et `createSchema` écrit puis contrôle `schema_version`.
+`check` ouvre la base en lecture seule et ne crée aucun fichier si le chemin n’existe pas.
 
 Sans `--yes`, `reset` affiche les volumes présents, ne modifie rien et sort en erreur.
 Avec `--yes`, une sauvegarde horodatée est créée par `VACUUM INTO` dans `app/data/`
