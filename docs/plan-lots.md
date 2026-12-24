@@ -68,12 +68,15 @@ amendées (agenda personnel : durées larges, lieu, chevauchements signalés).
 - Livrables : `scripts/serve.mjs`, frontend (`app/public/`, `app/src/`), tests
   automatisés, migration versionnée de `scripts/db.mjs` avec sauvegarde locale,
   rapport et mapping de l'annexe A des spécifications, lecture de la base migrée.
-- Dépendances : lots 1, 2 et 3.
+- Dépendances : lots 1, 2 et 3, ainsi que la validation préalable de SF-104
+  (proposition de revue du 2026-12-24) pour la sécurité du serveur local.
 - Critère d'acceptation : les critères côté app sont cochés avec test automatisé ou
   vérification manuelle documentée ; SF-066 et les tests de migration, y compris
-  conflits, sauvegarde et absence de rejeu distant, sont verts. `sync_requested`
-  est préservé sans activer de demande d'application sortante. Les critères qui
-  dépendent du skill ou d'actions distantes restent ouverts pour les lots 5 et 6.
+  conflits, sauvegarde et absence de rejeu distant, sont verts. Les tests HTTP de
+  SF-104 refusent `Host`/`Origin` étrangers, contenu non JSON et traversal vers
+  `app/data/`, et vérifient l'écoute loopback et la CSP. `sync_requested` est préservé
+  sans activer de demande d'application sortante. Les critères qui dépendent du skill
+  ou d'actions distantes restent ouverts pour les lots 5 et 6.
 
 ## Lot 5 — Ingestion, traitements IA et lectures Calendar par le skill
 

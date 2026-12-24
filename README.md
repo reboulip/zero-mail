@@ -92,6 +92,11 @@ Le socle et les tests du lot 1 sont présents ; `scripts/serve.mjs` (lot 4) et
 au lot 5 et les cases d'implémentation restent décochées : **un prototype ne coche
 aucun critère fonctionnel** (annexe B des specs).
 
+La sécurité du futur serveur local fait l'objet de **SF-104, proposée à validation**
+(`docs/specs-fonctionnelles.md`) : loopback, `Host`/`Origin`, JSON, racines statiques
+et CSP. Le serveur du lot 4 ne devra pas être implémenté avant cette validation et
+ses tests HTTP associés.
+
 **Voir les prototypes :** ouvrir directement `app/public/proto/*.html` dans un
 navigateur (fonctionne hors ligne). À partir du lot 4, `node scripts/serve.mjs`
 les servira sur `http://localhost:4319/proto/`. **Aucun déploiement**, règle du
