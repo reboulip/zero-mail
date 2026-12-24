@@ -65,7 +65,7 @@ zero-mail/
 ├── app/                       # mini app web locale
 │   ├── public/                # fichiers statiques servis
 │   │   ├── proto/             # prototypes 00→08 validés (v7 + compléments)
-│   │   ├── index.html         # application locale (lot 4)
+│   │   ├── index.html         # application locale (lots 4 et 5)
 │   │   └── app.css            # styles de l’application (lot 4)
 │   ├── src/                   # code source de l'app (modules JS)
 │   └── data/                  # zero-mail.db (SQLite) + staging JSON jetable
@@ -76,6 +76,7 @@ zero-mail/
 │   ├── specs-fonctionnelles.md # specs co-construites à cocher (lot 2)
 │   ├── design.md              # style et prototypes d'écrans (lot 3)
 │   ├── preuves-lot-4.md       # preuves et limites du lot 4
+│   ├── preuves-lot-5.md       # preuves et limites du lot 5
 │   └── versioning.md          # règles SemVer et processus de release
 ├── tests/                     # tests automatisés node:test
 ├── logs/                      # logs techniques avec purge/rotation (D3)
@@ -84,6 +85,8 @@ zero-mail/
     ├── serve.mjs              # serveur local sans dépendances, port 4319 (lot 4)
     ├── db.mjs                 # init/schéma/seed/migration SQLite (lots 1 et 4)
     ├── migration.mjs          # schéma cible D6 et migration v1 → v2 (lot 4)
+    ├── migration-v3.mjs       # préparation des lots 5 et 6
+    ├── migration-v4.mjs       # REX et résultats de demandes (lot 5)
     └── ingest.mjs             # ingestion skill → SQLite (lot 5)
 ```
 
@@ -93,11 +96,14 @@ le **design est validé de D-01 à D-15** : `docs/design.md`, la révision v7 et
 prototypes `app/public/proto/00→08` couvrent tous les écrans et compléments. Le
 libellé « Marquer comme phishing manqué — retour local » lève l'ambiguïté avec un
 signalement Gmail. Le socle et les tests du lot 1 sont présents ;
-Le lot 4 est implémenté : migration v2, serveur HTTP sécurisé et frontend local de
-consultation, filtres, tâches et réglages. Les preuves et limites sont dans
-`docs/preuves-lot-4.md` (**95 tests verts**). `scripts/ingest.mjs` et les actions
-sortantes restent respectivement aux lots 5 et 6. Les cases d’implémentation ne sont cochées qu’avec une preuve : **un prototype
-ne coche aucun critère fonctionnel** (annexe B des specs).
+Le lot 4 est implémenté : migration, serveur HTTP sécurisé et frontend local de
+consultation, filtres, tâches et réglages. Le lot 5 ajoute l'ingestion SQLite
+explicite, le cache à double version, les corrections et le REX, les aperçus
+encadrés et les disponibilités Calendar déterministes. Les preuves et limites sont
+dans `docs/preuves-lot-4.md` et `docs/preuves-lot-5.md` (**116 tests verts**).
+Les actions sortantes restent au lot 6. Les cases d’implémentation ne sont cochées
+qu’avec une preuve : **un prototype ne coche aucun critère fonctionnel** (annexe B
+des specs).
 
 **SF-104/D7 et l'amendement SF-066 sont validés utilisateur le 2026-12-24.** Le lot 4
 pourra donc implémenter le serveur local restreint (loopback, `Host`/`Origin`, JSON,
@@ -112,8 +118,8 @@ projet : « en ligne » signifie ici **localhost** uniquement.
 ## Commandes de lancement
 
 Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI sur v26). Aucune
-dépendance à installer. Les bases neuves sont en v2 ; une base v1 existante se migre
-avec `node scripts/db.mjs migrate` avant de lancer le serveur.
+dépendance à installer. Les bases neuves sont en v4 ; une base v1 à v3 existante se
+migre avec `node scripts/db.mjs migrate` avant de lancer le serveur.
 
 ```bash
 # Initialiser le schéma courant sans données de démo
@@ -138,12 +144,18 @@ node scripts/version.mjs check
 node --test
 npm test
 
+# Lister les demandes D4 sans les exécuter
+node scripts/ingest.mjs --db app/data/zero-mail.db --list-requests
+
+# Traiter une demande confirmée avec un staging jetable produit par le skill
+node scripts/ingest.mjs --db app/data/zero-mail.db --request ID --input app/data/export-ID.json
+
 # Lancer le serveur local sur http://localhost:4319 (loopback uniquement)
 node scripts/serve.mjs
 ```
 
 La démo n’est ajoutée que sur demande explicite avec `--demo`. Les bases neuves sont
-créées directement en version 2. Une base v1 existante doit être migrée avec `migrate`,
+créées directement en version 4. Une base v1 à v3 existante doit être migrée avec `migrate`,
 qui crée une sauvegarde horodatée et un rapport JSON dans `app/data/`, sans `reset` ni
 appel distant. L’initialisation et la migration sont atomiques.
 `check` ouvre la base en lecture seule et ne crée aucun fichier si le chemin n’existe pas.

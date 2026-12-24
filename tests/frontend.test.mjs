@@ -25,7 +25,9 @@ test('le frontend rend les données comme du texte et ne charge aucun contenu ac
   assert.match(script, /createElement/);
   assert.doesNotMatch(script, /createElement\(['"]img/);
   assert.doesNotMatch(script, /fetch\(\s*['"]https?:\/\//);
-  assert.doesNotMatch(script, /\/api\/(?:decisions|requests|ingest|calendar)/);
+  assert.doesNotMatch(script, /\/api\/(?:decisions|ingest|calendar)(?:\/|['"])/);
+  assert.doesNotMatch(script, /\/api\/requests\/[^'"]*(?:process|execute)/);
+  assert.match(script, /body: \{ type, scope, confirm: true \}/);
   assert.match(script, /sessionStorage/);
 });
 
@@ -42,6 +44,19 @@ test('les vues, filtres, détail, tâche et réglages sont présents et étiquet
   assert.match(index, /<label for="task-title"/);
   assert.match(styles, /@media\s*\(max-width:\s*900px\)/);
   assert.match(styles, /:focus-visible/);
+});
+
+test('les demandes D4 et le REX local sont présents sans exécution externe', () => {
+  for (const id of [
+    'refresh-request', 'reanalysis-request', 'correction-form', 'feedback-form',
+    'rex-report-form', 'rex-reports', 'calendar-form', 'detail-slots',
+  ]) {
+    assert.match(index, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(script, /createExplicitRequest/);
+  assert.match(script, /rex\/consultation/);
+  assert.match(script, /Copier le créneau/);
+  assert.doesNotMatch(script, /tools\.connector_/);
 });
 
 test('les actions sortantes et les réglages de skill ne sont pas exposés', () => {

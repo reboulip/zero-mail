@@ -84,6 +84,8 @@ phishing manqué — retour local » lève l'ambiguïté avec un signalement Gma
 
 ## Lot 5 — Ingestion, traitements IA et lectures Calendar par le skill
 
+**Statut : implémentation locale terminée — 116 tests verts et preuves dans `docs/preuves-lot-5.md`. Les validations avec de vrais connecteurs, la revue visuelle et quelques critères explicitement listés restent ouverts.**
+
 - **Objectif** : le skill Vibe alimente la base migrée avec les données réelles et
   exécute les traitements locaux et lectures ciblées spécifiés.
 - Livrables : SKILL.md aligné sur D1–D7 et les spécifications (SQLite au lieu des

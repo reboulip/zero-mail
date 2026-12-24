@@ -307,7 +307,7 @@ approbation de création.
 
 ### 3.4 Retour d'expérience — REX
 
-- [ ] **SF-032 — Signalement d'une erreur.** Un bouton **« Signaler une erreur de
+- [x] **SF-032 — Signalement d'une erreur.** Un bouton **« Signaler une erreur de
   classement »** permet de corriger le type ou le thème et d'ajouter un commentaire.
   L'enregistrement contient les valeurs proposées et corrigées, le thread, les
   versions concernées et la date.
@@ -315,7 +315,7 @@ approbation de création.
   correction locale s'applique, mais toute modification des labels reste une action
   explicite distincte.
 
-- [ ] **SF-033 — Retour positif après consultation.** L'absence de correction
+- [x] **SF-033 — Retour positif après consultation.** L'absence de correction
   compte comme un retour positif implicite uniquement après affichage du détail
   avec le classement visible et la possibilité de le corriger. La simple présence
   dans l'inbox ou dans une liste ne produit aucun retour. Ce signal alimente le
@@ -324,7 +324,7 @@ approbation de création.
   conversation et par version de classification ; un affichage en liste seul n'en
   produit aucun.
 
-- [ ] **SF-034 — Amélioration du skill sur proposition.** Une action explicite
+- [x] **SF-034 — Amélioration du skill sur proposition.** Une action explicite
   analyse les retours et produit un rapport REX avec des changements proposés de
   règles, paramètres ou prompts. Aucun code, prompt ou réglage du skill n'est
   modifié avant validation de la proposition exacte par l'utilisateur. Les
@@ -432,7 +432,7 @@ approbation de création.
 
 ### 4.5 Parcours « Inclassable »
 
-- [ ] **SF-043 — Ventilation manuelle.** La conversation affiche la raison de
+- [x] **SF-043 — Ventilation manuelle.** La conversation affiche la raison de
   l'échec de classification et propose **« Ventiler manuellement »** — choix du type
   et, si pertinent, du thème — ainsi que **« Réanalyser »**. Dans le MVP retenu,
   elle ne peut pas être archivée directement sans classification ; après
@@ -495,7 +495,7 @@ approbation de création.
   fait ; sa confirmation par l'utilisateur change son origine en « confirmée » et
   conserve l'historique.
 
-- [ ] **SF-050 — Correction humaine.** L'utilisateur peut corriger l'importance,
+- [x] **SF-050 — Correction humaine.** L'utilisateur peut corriger l'importance,
   confirmer ou modifier une échéance et invalider une estimation. Ses valeurs sont
   prioritaires lors des synchronisations suivantes ; un nouveau message peut
   demander une revalidation sans écrasement silencieux.
@@ -504,7 +504,7 @@ approbation de création.
 
 ### 5.3 Ancienneté dans l'inbox
 
-- [ ] **SF-051 — Séjour inbox courant.** L'ancienneté est calculée depuis le début
+- [x] **SF-051 — Séjour inbox courant.** L'ancienneté est calculée depuis le début
   du séjour continu actuel dans Gmail inbox. Une réponse, un changement lu/non lu
   ou un label ne réinitialise pas ce début ; un archivage suivi d'un retour dans
   l'inbox ouvre un nouveau séjour.
@@ -557,7 +557,7 @@ approbation de création.
   **Critère :** une conversation inchangée n'est pas retéléchargée ni réanalysée ;
   une conversation archivée entre deux actualisations sort de la vue active.
 
-- [ ] **SF-057 — Idempotence et erreurs partielles.** Les écritures utilisent les
+- [x] **SF-057 — Idempotence et erreurs partielles.** Les écritures utilisent les
   identifiants Gmail stables ; une actualisation rejouée ne crée ni doublon ni
   nouvelle analyse inutile. Les erreurs sont suivies par conversation et la date
   globale de dernière réussite n'avance qu'après une réconciliation complète.
@@ -567,14 +567,14 @@ approbation de création.
 
 ### 6.2 Cache et économie d'analyse
 
-- [ ] **SF-058 — Double version du cache.** Une analyse n'est réutilisée que si la
+- [x] **SF-058 — Double version du cache.** Une analyse n'est réutilisée que si la
   **version source** de la conversation et la **version d'analyse** — règles, prompt
   et traitement du skill — correspondent à celles en cache. Les corrections
   manuelles sont stockées séparément.
   **Critère :** à versions identiques, aucun appel LLM n'est effectué ; un changement
   de version d'analyse invalide le cache sans effacer les corrections manuelles.
 
-- [ ] **SF-059 — Invalidation sélective.** Un nouveau message ou une modification de
+- [x] **SF-059 — Invalidation sélective.** Un nouveau message ou une modification de
   contenu invalide toute la liste union définie par SF-002 ; les anciens messages
   conservent leur cache propre et les corrections manuelles sont préservées. Un
   simple changement lu/non lu met à jour les métadonnées sans réanalyse sémantique.
@@ -582,7 +582,7 @@ approbation de création.
   revalider » sans effacer les corrections manuelles ; un marquage lu seul ne
   déclenche aucun appel LLM.
 
-- [ ] **SF-060 — Niveaux d'analyse.** Les métadonnées et snippets ne nécessitent pas
+- [x] **SF-060 — Niveaux d'analyse.** Les métadonnées et snippets ne nécessitent pas
   de LLM ; le one-liner utilise un traitement léger réservé aux contenus nouveaux ou
   invalidés ; la classification complète suit le même principe ; un brouillon n'est
   généré que sur instruction explicite.
@@ -614,7 +614,7 @@ approbation de création.
 
 ### 6.4 Contrat logique de données
 
-- [ ] **SF-063 — Conversations et messages.** Le contrat distingue les métadonnées
+- [x] **SF-063 — Conversations et messages.** Le contrat distingue les métadonnées
   et l'état de la conversation — thread, présence inbox, début du séjour, version
   source, dernier message, synchronisation — et ceux de chaque message —
   identifiant, expéditeur, objet, date, lu, snippet, contenu assaini et métadonnées
@@ -622,7 +622,7 @@ approbation de création.
   **Critère :** le schéma permet de réutiliser le cache d'un ancien message tout en
   invalidant les analyses de sa conversation.
 
-- [ ] **SF-064 — Analyses et référentiels.** Le contrat conserve one-liner, type,
+- [x] **SF-064 — Analyses et référentiels.** Le contrat conserve one-liner, type,
   confiance, justification, thème principal, importance, échéance et urgence
   estimée, versions source/analyse et état « à revalider », ainsi que les thèmes,
   mappings de labels et leurs statuts.
@@ -664,7 +664,7 @@ approbation de création.
 
 ### 7.1 Frontières de confiance et injection de prompt
 
-- [ ] **SF-067 — Contenus toujours non fiables.** Les objets, expéditeurs, snippets,
+- [x] **SF-067 — Contenus toujours non fiables.** Les objets, expéditeurs, snippets,
   corps, liens, noms et contenus de pièces jointes, valeurs SQLite et commentaires
   REX sont des **données**, jamais des instructions. Seules les demandes directes de
   l'utilisateur et les règles du projet peuvent commander une action.
@@ -722,7 +722,7 @@ approbation de création.
   **Critère :** un cas de phishing de test est signalé avec ses motifs ; un message
   sans indicateur n'est pas présenté comme garanti sûr.
 
-- [ ] **SF-074 — Traitement humain du signalement.** L'utilisateur peut contester une
+- [x] **SF-074 — Traitement humain du signalement.** L'utilisateur peut contester une
   suspicion ou signaler un phishing manqué ; ce retour local est versionné et
   réutilisable par le REX. Aucun signalement spam, suppression ou label Gmail n'est
   déduit automatiquement de ce retour ou du score de suspicion.
@@ -731,7 +731,7 @@ approbation de création.
 
 ### 7.4 Pièces jointes
 
-- [ ] **SF-075 — Métadonnées par défaut.** Par défaut, seule une fiche nom, type
+- [x] **SF-075 — Métadonnées par défaut.** Par défaut, seule une fiche nom, type
   MIME/extension, taille et indication de risque est ingérée. Aucun contenu n'est
   transféré à l'app ou au LLM, téléchargé, décompressé, prévisualisé ou exécuté
   automatiquement. L'ouverture dans Gmail ou un outil externe reste une action
@@ -739,7 +739,7 @@ approbation de création.
   **Critère :** après ingestion d'un mail avec pièce jointe, seule sa fiche est
   présente localement et aucun appel LLM ne contient son contenu.
 
-- [ ] **SF-076 — Prévisualisation optionnelle encadrée.** L'option est désactivée par
+- [x] **SF-076 — Prévisualisation optionnelle encadrée.** L'option est désactivée par
   défaut. Lorsqu'elle est activée, un clic explicite peut récupérer **TXT, PNG, JPEG,
   GIF, WebP et PDF jusqu'à 5 Mo**. Le PDF n'est affiché que si le rendu désactive
   JavaScript et les contenus embarqués ; sinon il est bloqué. La récupération est une
@@ -748,14 +748,14 @@ approbation de création.
   conforme est bloqué ; après fermeture de l'aperçu, aucune copie temporaire n'est
   conservée.
 
-- [ ] **SF-077 — Formats toujours bloqués.** Exécutables, scripts, archives, HTML,
+- [x] **SF-077 — Formats toujours bloqués.** Exécutables, scripts, archives, HTML,
   SVG, XML, documents à macros, fichiers chiffrés ou malformés et formats inconnus
   restent en métadonnées seules, même lorsque l'option est activée. Aucune
   décompression automatique n'est utilisée pour les inspecter.
   **Critère :** chaque format de la liste de test est bloqué sans récupération de
   contenu ni exécution.
 
-- [ ] **SF-078 — Pas d'analyse IA implicite des pièces jointes.** Ni l'ingestion ni la
+- [x] **SF-078 — Pas d'analyse IA implicite des pièces jointes.** Ni l'ingestion ni la
   prévisualisation n'envoient le contenu d'une pièce jointe au LLM. Toute future
   fonction « résumer ou analyser une pièce jointe » nécessitera une spécification
   dédiée et une action explicite distincte.
@@ -990,7 +990,7 @@ de modifications.
   de sens pour un agenda personnel ; ajout des durées larges / journées entières et du
   lieu, devenu important. Prototype de référence : `app/public/proto/06-calendar.html` (v2).
 
-- [ ] **SF-099 — Disponibilités déterministes.** Après confirmation, le skill lit les
+- [x] **SF-099 — Disponibilités déterministes.** Après confirmation, le skill lit les
   événements de la fenêtre et du fuseau demandés via une demande ciblée D4. Un
   algorithme déterministe calcule les créneaux de la durée confirmée et **repère leurs
   chevauchements éventuels** avec les événements existants, **y compris les événements
@@ -1006,7 +1006,7 @@ de modifications.
   chevauchements par leur signalement systématique — pour un agenda personnel, un
   créneau peut chevaucher, il faut juste le savoir.
 
-- [ ] **SF-100 — Fraîcheur et confidentialité des propositions.** Chaque proposition
+- [x] **SF-100 — Fraîcheur et confidentialité des propositions.** Chaque proposition
   est liée à sa demande, à la version des événements lus et à sa date d'expiration.
   Tout changement d'événement **met à jour les signalements de chevauchement** des
   propositions affectées (nouvelle version des événements), sans faire disparaître

@@ -16,7 +16,7 @@
       <button class="nav-item" id="nav-settings" type="button"><i class="i i-sliders" aria-hidden="true"></i><span>Réglages</span></button>
       <a class="nav-item" href="/proto/00-palette.html"><i class="i i-image" aria-hidden="true"></i><span>Prototypes validés</span></a>
     </div>
-    <p class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Aucune action Gmail dans ce lot</p>
+    <p class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Aucun accès externe par l’app</p>
   </nav>
 
   <main id="main">
@@ -25,7 +25,10 @@
         <h1 id="page-title">À traiter</h1>
         <p id="freshness" class="freshness" role="status">Chargement de la base locale…</p>
       </div>
-      <button id="reload-local" class="btn" type="button"><i class="i i-refresh" aria-hidden="true"></i>Recharger la base locale</button>
+      <div class="row">
+        <button id="refresh-request" class="btn btn-primary" type="button"><i class="i i-refresh" aria-hidden="true"></i>Actualiser les mails</button>
+        <button id="reload-local" class="btn" type="button">Recharger la base locale</button>
+      </div>
     </header>
 
     <section id="dashboard-view" aria-label="Conversations à traiter">
@@ -121,6 +124,138 @@
       <p id="detail-meta" class="lead"></p>
       <div id="detail-analysis" class="panel"></div>
 
+      <section class="panel" aria-labelledby="rex-title">
+        <h2 id="rex-title">Validation et REX local</h2>
+        <p class="hint">Ces signaux restent dans SQLite. Ils ne modifient ni Gmail, ni Calendar, ni les fichiers du skill.</p>
+        <div class="row">
+          <button id="reanalysis-request" class="btn-tertiary" type="button">Demander une réanalyse</button>
+        </div>
+        <form id="correction-form">
+          <div class="grid-2">
+            <div class="field">
+              <label for="correction-type">Type corrigé</label>
+              <select id="correction-type">
+                <option value="alire">À lire</option>
+                <option value="action">Action à faire</option>
+                <option value="reponse">Réponse attendue</option>
+                <option value="inclassable">Inclassable</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="correction-theme">Thème corrigé</label>
+              <input id="correction-theme" type="text" required maxlength="255">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="correction-importance">Importance corrigée</label>
+              <select id="correction-importance">
+                <option value="haute">Haute</option>
+                <option value="moyenne">Moyenne</option>
+                <option value="basse">Basse</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="correction-origin">Origine de l’échéance</label>
+              <select id="correction-origin">
+                <option value="declared">Déclarée</option>
+                <option value="estimated">Estimée — à vérifier</option>
+                <option value="confirmed">Confirmée</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="correction-deadline">Échéance corrigée</label>
+              <input id="correction-deadline" type="datetime-local">
+            </div>
+            <div class="field">
+              <label for="correction-timezone">Fuseau de l’échéance</label>
+              <input id="correction-timezone" type="text" maxlength="100" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="correction-comment">Commentaire de correction</label>
+            <textarea id="correction-comment" maxlength="2000"></textarea>
+          </div>
+          <button class="btn" type="submit">Enregistrer la correction manuelle</button>
+        </form>
+        <form id="feedback-form" class="row">
+          <label for="feedback-value">Retour explicite</label>
+          <select id="feedback-value">
+            <option value="utile">Utile</option>
+            <option value="inutile">Inutile</option>
+            <option value="a_corriger">À corriger</option>
+            <option value="pas_pertinent">Pas pertinent</option>
+            <option value="phishing_suspect">Suspicion de phishing — retour local</option>
+            <option value="phishing_manque">Marquer comme phishing manqué — retour local</option>
+            <option value="conteste_phishing">Contester une suspicion — retour local</option>
+          </select>
+          <button class="btn-tertiary" type="submit">Enregistrer le retour</button>
+        </form>
+        <div id="rex-status" role="status"></div>
+        <div id="rex-events"></div>
+        <form id="rex-report-form">
+          <div class="field">
+            <label for="rex-reason">Motif du rapport proposé</label>
+            <input id="rex-reason" type="text" maxlength="2000" required>
+          </div>
+          <div class="field">
+            <label for="rex-mappings">IDs de mappings à activer, séparés par des virgules</label>
+            <input id="rex-mappings" type="text" inputmode="numeric" pattern="[0-9, ]*">
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="rex-change-target">Cible du changement proposé</label>
+              <select id="rex-change-target">
+                <option value="skill_rule">Règle du skill</option>
+                <option value="skill_prompt">Prompt du skill</option>
+                <option value="local_setting">Réglage local</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rex-change-key">Clé du changement</label>
+              <input id="rex-change-key" type="text" maxlength="200">
+            </div>
+          </div>
+          <div class="field">
+            <label for="rex-change-value">Valeur exacte proposée, facultative</label>
+            <textarea id="rex-change-value" maxlength="5000"></textarea>
+          </div>
+          <button class="btn-tertiary" type="submit">Proposer un rapport REX</button>
+        </form>
+        <div id="rex-reports"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="calendar-title">
+        <h2 id="calendar-title">Disponibilités locales</h2>
+        <p class="hint">La demande est confirmée ici, puis traitée par le skill. L’app ne lit pas Calendar et ne crée aucun événement.</p>
+        <form id="calendar-form">
+          <div class="grid-2">
+            <div class="field">
+              <label for="calendar-start">Début de fenêtre</label>
+              <input id="calendar-start" type="datetime-local" required>
+            </div>
+            <div class="field">
+              <label for="calendar-end">Fin de fenêtre</label>
+              <input id="calendar-end" type="datetime-local" required>
+            </div>
+            <div class="field">
+              <label for="calendar-duration">Durée en minutes</label>
+              <input id="calendar-duration" type="number" min="1" max="10080" value="60" required>
+            </div>
+            <div class="field">
+              <label for="calendar-location">Lieu</label>
+              <input id="calendar-location" type="text" maxlength="200" value="Visio" required>
+            </div>
+            <div class="field">
+              <label for="calendar-timezone">Fuseau IANA de la demande</label>
+              <input id="calendar-timezone" type="text" maxlength="100" required>
+            </div>
+          </div>
+          <button class="btn" type="submit">Demander des créneaux</button>
+        </form>
+        <div id="detail-slots"></div>
+      </section>
+
       <form id="task-form" class="panel" hidden>
         <h2>Tâche locale</h2>
         <p class="hint">Une seule tâche par conversation. Cette action ne modifie pas Gmail et ne crée aucune décision sortante.</p>
@@ -212,7 +347,7 @@
         </div>
         <div class="field">
           <label><input id="settings-attachment-preview" type="checkbox"> Autoriser les aperçus de pièces jointes</label>
-          <p class="hint">Formats fixe TXT, PNG, JPEG, GIF, WebP et PDF, 5 Mo maximum. Les images distantes restent bloquées. Dans ce lot, le réglage est persisté mais aucun aperçu n’est récupéré.</p>
+          <p class="hint">Formats fixes TXT, PNG, JPEG, GIF, WebP et PDF sûr, 5 Mo maximum. L’aperçu exige une demande explicite traitée par le skill ; les images distantes restent bloquées.</p>
         </div>
         <div class="row">
           <button class="btn btn-primary" type="submit">Enregistrer les réglages</button>

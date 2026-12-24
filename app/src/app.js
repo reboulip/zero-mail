@@ -42,6 +42,7 @@ const state = {
   sort: 'priority',
   group: 'none',
   selected: null,
+  rex: null,
 };
 
 function byId(id) {
@@ -76,6 +77,15 @@ async function api(path, options = {}) {
   const data = await response.json().catch(() => ({ error: 'Réponse JSON illisible' }));
   if (!response.ok) throw new Error(data.error ?? `Erreur HTTP ${response.status}`);
   return data;
+}
+
+async function createExplicitRequest(type, scope) {
+  const data = await api('/api/requests', {
+    method: 'POST',
+    body: { type, scope, confirm: true },
+  });
+  showToast(`Demande #${data.request.id} confirmée et enregistrée. L’app n’a appelé aucun service externe ; le skill local peut maintenant la traiter.`);
+  return data.request;
 }
 
 function formatDate(value) {
@@ -355,7 +365,7 @@ function renderAnalysis(container, conversation, analyses) {
   }
 }
 
-function renderMessages(container, messages) {
+function renderMessages(container, messages, threadId) {
   container.replaceChildren();
   if (messages.length === 0) {
     container.append(make('p', 'empty-state', 'Aucun message disponible.'));
@@ -370,9 +380,28 @@ function renderMessages(container, messages) {
       const list = make('ul', 'attachment-list');
       for (const attachment of message.attachments) {
         const text = [attachment.name ?? 'Nom indisponible', attachment.mime ?? attachment.type, attachment.size ? `${attachment.size} octets` : 'Taille inconnue', attachment.risk ?? 'Risque non évalué'].filter(Boolean).join(' · ');
-        list.append(make('li', '', text));
+        const item = make('li', '', text);
+        const preview = make('button', 'btn-tertiary', 'Demander l’aperçu');
+        preview.type = 'button';
+        preview.disabled = !state.settings.attachment_preview;
+        preview.title = state.settings.attachment_preview
+          ? 'Enregistre une demande explicite, sans récupérer le contenu dans l’app.'
+          : 'Activez l’option dans les réglages locaux pour demander un aperçu.';
+        preview.addEventListener('click', async () => {
+          try {
+            await createExplicitRequest('attachment', {
+              threadId,
+              messageId: message.id,
+              attachmentId: attachment.id ?? attachment.name,
+            });
+          } catch (error) {
+            showToast(`Demande d’aperçu refusée : ${error.message}`, true);
+          }
+        });
+        item.append(preview);
+        list.append(item);
       }
-      article.append(make('p', 'hint', 'Pièces jointes en métadonnées seules, aucun contenu récupéré.'), list);
+      article.append(make('p', 'hint', 'Métadonnées seules par défaut. Un aperçu exige une option et une demande explicite ; aucun contenu n’est récupéré par l’app.'), list);
     }
     container.append(article);
   }
@@ -422,6 +451,87 @@ function renderCandidates(container, analyses, drafts) {
   if (analyses.length === 0 && drafts.length === 0) container.append(make('p', 'hint', 'Aucune analyse ou brouillon disponible.'));
 }
 
+function renderRex(rex) {
+  state.rex = rex;
+  byId('rex-status').textContent = `${rex.events.length} signal(aux) REX · ${rex.reports.length} rapport(s) · ${rex.slots.length} créneau(x) local(aux).`;
+  const events = byId('rex-events');
+  events.replaceChildren();
+  for (const event of rex.events) {
+    const detail = event.event_type === 'feedback' ? ` · ${event.payload.feedback ?? ''}` : '';
+    events.append(make('p', 'hint', `${formatDate(event.created_at)} · ${event.event_type}${detail}`));
+  }
+  const reports = byId('rex-reports');
+  reports.replaceChildren();
+  for (const report of rex.reports) {
+    const article = make('article', 'rex-report');
+    article.append(make('h3', '', `Rapport #${report.id} · ${report.status}`));
+    article.append(make('p', '', report.payload.reason || 'Sans motif'));
+    article.append(make('p', 'hint', `${(report.payload.actions ?? []).length} action(s) · ${(report.payload.changes ?? []).length} changement(s) proposé(s) · skill modifié : non`));
+    for (const change of report.payload.changes ?? []) {
+      article.append(make('pre', '', JSON.stringify(change, null, 2)));
+    }
+    if (report.status === 'proposed') {
+      const apply = make('button', 'btn', 'Appliquer après confirmation');
+      apply.type = 'button';
+      apply.addEventListener('click', async () => {
+        if (!window.confirm(`Appliquer uniquement les actions listées du rapport #${report.id} ? Aucun fichier de skill ne sera modifié.`)) return;
+        try {
+          await api(`/api/rex-reports/${report.id}/apply`, { method: 'POST', body: { confirm: true } });
+          await loadRex(report.thread_id);
+          showToast('Rapport REX appliqué localement. Le skill est inchangé.');
+        } catch (error) {
+          showToast(`Application REX refusée : ${error.message}`, true);
+        }
+      });
+      const cancel = make('button', 'btn-tertiary', 'Annuler le rapport');
+      cancel.type = 'button';
+      cancel.addEventListener('click', async () => {
+        try {
+          await api(`/api/rex-reports/${report.id}/cancel`, { method: 'POST', body: {} });
+          await loadRex(report.thread_id);
+          showToast('Rapport REX annulé sans effet sur les mappings.');
+        } catch (error) {
+          showToast(`Annulation REX refusée : ${error.message}`, true);
+        }
+      });
+      article.append(apply, cancel);
+    }
+    reports.append(article);
+  }
+  const slots = byId('detail-slots');
+  slots.replaceChildren();
+  for (const slot of rex.slots) {
+    const article = make('article', 'slot-item');
+    article.append(make('h3', '', `${formatDate(slot.start)} → ${formatDate(slot.end)}`));
+    article.append(make('p', '', slot.label));
+    article.append(make('p', 'hint', `Expiration : ${formatDate(slot.expires_at)} · ${slot.status}${slot.needs_revalidation === 1 ? ' · à revalider' : ''}`));
+    for (const overlap of slot.overlaps ?? []) {
+      article.append(make('p', 'proposition confirm', `Chevauchement : ${overlap.title} · ${formatDate(overlap.start)} → ${formatDate(overlap.end)}`));
+    }
+    const copy = make('button', 'btn-tertiary', 'Copier le créneau');
+    copy.type = 'button';
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(slot.label);
+        showToast('Créneau copié. Aucun événement ni invitation n’a été créé.');
+      } catch {
+        showToast('Copie impossible dans ce navigateur.', true);
+      }
+    });
+    article.append(copy);
+    slots.append(article);
+  }
+}
+
+async function loadRex(threadId, record = false) {
+  if (record) {
+    await api(`/api/conversations/${encodeURIComponent(threadId)}/rex/consultation`, { method: 'POST', body: {} });
+  }
+  const rex = await api(`/api/conversations/${encodeURIComponent(threadId)}/rex`);
+  renderRex(rex);
+  return rex;
+}
+
 function renderTracking(container, detail) {
   container.replaceChildren();
   addKv(container, 'Tâche locale', detail.task ? `${detail.task.title} · ${detail.task.status}` : 'Aucune');
@@ -435,10 +545,23 @@ function renderDetail(detail) {
   byId('detail-title').textContent = conversation.subject || 'Objet indisponible';
   byId('detail-meta').textContent = `${conversation.sender} · ${formatDate(conversation.last_message_at)} · ${conversation.message_count} message(s)`;
   renderAnalysis(byId('detail-analysis'), conversation, detail.analyses);
-  renderMessages(byId('detail-messages'), detail.messages);
+  renderMessages(byId('detail-messages'), detail.messages, conversation.thread_id);
   renderLinks(byId('detail-links'), detail.messages);
   renderCandidates(byId('detail-candidates'), detail.analyses, detail.drafts);
   renderTracking(byId('detail-tracking'), detail);
+  byId('correction-type').value = conversation.type ?? 'inclassable';
+  byId('correction-theme').value = conversation.theme ?? '';
+  byId('correction-importance').value = conversation.analysis?.importance ?? conversation.importance ?? 'moyenne';
+  byId('correction-origin').value = conversation.analysis?.deadline_origin ?? 'declared';
+  byId('correction-timezone').value = conversation.analysis?.deadline_timezone ?? state.settings.time_zone;
+  byId('calendar-timezone').value = state.settings.time_zone;
+  try {
+    byId('correction-deadline').value = conversation.analysis?.deadline_at
+      ? utcToZonedDateTime(conversation.analysis.deadline_at, state.settings.time_zone)
+      : '';
+  } catch {
+    byId('correction-deadline').value = '';
+  }
 
   const taskForm = byId('task-form');
   taskForm.hidden = !(conversation.type === 'action' || detail.task);
@@ -459,6 +582,7 @@ async function openDetail(threadId) {
     renderDetail(detail);
     showView('detail');
     location.hash = `conversation-${encodeURIComponent(threadId)}`;
+    loadRex(threadId, true).catch(error => showToast(`REX local indisponible : ${error.message}`, true));
   } catch (error) {
     showToast(`Conversation indisponible : ${error.message}`, true);
   }
@@ -551,6 +675,127 @@ async function resetSettings() {
   }
 }
 
+function selectedThreadId() {
+  if (!state.selected) throw new Error('Aucune conversation sélectionnée');
+  return state.selected.conversation.thread_id;
+}
+
+async function requestRefresh() {
+  try {
+    await createExplicitRequest('ingestion', { full: true, query: 'in:inbox' });
+  } catch (error) {
+    showToast(`Actualisation non enregistrée : ${error.message}`, true);
+  }
+}
+
+async function requestReanalysis() {
+  try {
+    await createExplicitRequest('reanalysis', { threadId: selectedThreadId() });
+  } catch (error) {
+    showToast(`Réanalyse non enregistrée : ${error.message}`, true);
+  }
+}
+
+async function saveCorrection(event) {
+  event.preventDefault();
+  let threadId;
+  try {
+    threadId = selectedThreadId();
+    const localDeadline = byId('correction-deadline').value;
+    const deadlineAt = localDeadline
+      ? zonedDateTimeToUtc(localDeadline, byId('correction-timezone').value)
+      : null;
+    await api(`/api/conversations/${encodeURIComponent(threadId)}/analysis`, {
+      method: 'PUT',
+      body: {
+        type: byId('correction-type').value,
+        theme: byId('correction-theme').value,
+        importance: byId('correction-importance').value,
+        deadlineAt,
+        deadlineOrigin: byId('correction-origin').value,
+        deadlineTimezone: byId('correction-timezone').value,
+        comment: byId('correction-comment').value,
+      },
+    });
+    showToast('Correction manuelle enregistrée. Les candidats historiques sont conservés.');
+    await openDetail(threadId);
+    await loadDashboard();
+  } catch (error) {
+    showToast(`Correction refusée : ${error.message}`, true);
+  }
+}
+
+async function saveFeedback(event) {
+  event.preventDefault();
+  try {
+    const threadId = selectedThreadId();
+    await api(`/api/conversations/${encodeURIComponent(threadId)}/rex/feedback`, {
+      method: 'POST',
+      body: { feedback: byId('feedback-value').value },
+    });
+    await loadRex(threadId);
+    showToast('Retour REX enregistré localement.');
+  } catch (error) {
+    showToast(`Retour REX refusé : ${error.message}`, true);
+  }
+}
+
+async function proposeRexReport(event) {
+  event.preventDefault();
+  try {
+    const threadId = selectedThreadId();
+    const raw = byId('rex-mappings').value.trim();
+    const mappingIds = raw ? raw.split(',').map(value => Number(value.trim())) : [];
+    if (mappingIds.some(id => !Number.isSafeInteger(id) || id <= 0)) throw new Error('IDs de mappings invalides');
+    const proposedValue = byId('rex-change-value').value;
+    const changes = proposedValue ? [{
+      target: byId('rex-change-target').value,
+      key: byId('rex-change-key').value,
+      currentValue: null,
+      proposedValue,
+      justification: byId('rex-reason').value,
+    }] : [];
+    await api(`/api/conversations/${encodeURIComponent(threadId)}/rex/reports`, {
+      method: 'POST',
+      body: {
+        reason: byId('rex-reason').value,
+        actions: mappingIds.map(mappingId => ({ action: 'validate_label_mapping', mappingId })),
+        changes,
+      },
+    });
+    byId('rex-reason').value = '';
+    byId('rex-mappings').value = '';
+    byId('rex-change-key').value = '';
+    byId('rex-change-value').value = '';
+    await loadRex(threadId);
+    showToast('Rapport proposé. Il reste à appliquer explicitement ou à annuler.');
+  } catch (error) {
+    showToast(`Rapport REX refusé : ${error.message}`, true);
+  }
+}
+
+async function requestCalendar(event) {
+  event.preventDefault();
+  try {
+    const threadId = selectedThreadId();
+    const timeZone = byId('calendar-timezone').value;
+    const windowStart = zonedDateTimeToUtc(byId('calendar-start').value, timeZone);
+    const windowEnd = zonedDateTimeToUtc(byId('calendar-end').value, timeZone);
+    if (Date.parse(windowEnd) <= Date.parse(windowStart)) throw new Error('La fin doit suivre le début');
+    await createExplicitRequest('calendar', {
+      threadId,
+      windowStart,
+      windowEnd,
+      durationMinutes: Number(byId('calendar-duration').value),
+      location: byId('calendar-location').value,
+      timeZone,
+    });
+    await loadRex(threadId);
+  } catch (error) {
+    showToast(`Demande Calendar refusée : ${error.message}`, true);
+  }
+}
+
 function bindEvents() {
   document.querySelectorAll('[data-type-tab]').forEach(button => {
     button.addEventListener('click', () => {
@@ -578,6 +823,12 @@ function bindEvents() {
   });
   byId('reset-filters').addEventListener('click', resetFilters);
   byId('reload-local').addEventListener('click', loadDashboard);
+  byId('refresh-request').addEventListener('click', requestRefresh);
+  byId('reanalysis-request').addEventListener('click', requestReanalysis);
+  byId('correction-form').addEventListener('submit', saveCorrection);
+  byId('feedback-form').addEventListener('submit', saveFeedback);
+  byId('rex-report-form').addEventListener('submit', proposeRexReport);
+  byId('calendar-form').addEventListener('submit', requestCalendar);
   byId('nav-dashboard').addEventListener('click', () => showView('dashboard'));
   byId('nav-settings').addEventListener('click', showSettings);
   byId('back-to-list').addEventListener('click', () => {

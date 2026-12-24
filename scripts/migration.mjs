@@ -505,10 +505,10 @@ function migrateSettings(db, now) {
 
 export function migrateInPlace(db, { now: nowValue = Date.now() } = {}) {
   const previousVersion = getSchemaVersion(db);
-  if (previousVersion && ![INITIAL_SCHEMA_VERSION, SCHEMA_VERSION, '3'].includes(previousVersion)) {
+  if (previousVersion && ![INITIAL_SCHEMA_VERSION, SCHEMA_VERSION, '3', '4'].includes(previousVersion)) {
     throw new Error(`Version de schéma ${previousVersion} non supportée`);
   }
-  const targetVersion = previousVersion === '3' ? '3' : SCHEMA_VERSION;
+  const targetVersion = ['3', '4'].includes(previousVersion) ? previousVersion : SCHEMA_VERSION;
   const now = toUtcIso(new Date(nowValue));
   const invalid = { count: 0 };
   alterLegacyTables(db);
@@ -571,10 +571,10 @@ export function createCurrentSchema(db, options = {}) {
   if (version === INITIAL_SCHEMA_VERSION) {
     throw new Error('Migration requise depuis la version 1 : utiliser migrateDb ou la CLI migrate');
   }
-  if (version && ![SCHEMA_VERSION, '3'].includes(version)) {
+  if (version && ![SCHEMA_VERSION, '3', '4'].includes(version)) {
     throw new Error(`Version de schéma ${version} non supportée (version attendue : ${SCHEMA_VERSION})`);
   }
-  if (version === SCHEMA_VERSION || version === '3') {
+  if (version === SCHEMA_VERSION || version === '3' || version === '4') {
     const now = toUtcIso(new Date(options.now ?? Date.now()));
     alterLegacyTables(db);
     createTargetTables(db);

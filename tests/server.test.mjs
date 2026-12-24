@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createInitialSchema, initDb, openDb } from '../scripts/db.mjs';
+import { SCHEMA_VERSION, createInitialSchema, initDb, openDb } from '../scripts/db.mjs';
 import { HOST, PORT, createAppServer } from '../scripts/serve.mjs';
 
 const NOW = Date.parse('2026-03-17T12:00:00.000Z');
@@ -115,7 +115,7 @@ test('le serveur écoute en loopback et sert les racines autorisées avec une CS
 
   const health = await request('/api/health');
   assert.equal(health.status, 200);
-  assert.equal(health.json.schemaVersion, '3');
+  assert.equal(health.json.schemaVersion, SCHEMA_VERSION);
 });
 
 test('tout Host étranger est refusé avant le service des fichiers', async (t) => {
@@ -319,4 +319,109 @@ test('une base v1 est refusée par l’API sans migration explicite', async (t) 
   assert.match(response.json.error, /migration/i);
   const page = await request('/');
   assert.equal(page.status, 200);
+});
+
+test('les demandes D4 sont explicites, listées et ne traitent aucune charge via HTTP', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  let response = await request('/api/requests', {
+    method: 'POST', headers: WRITE_HEADERS, body: { type: 'ingestion', scope: { full: true } },
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.json.request.status, 'pending');
+  const pendingId = response.json.request.id;
+
+  response = await request('/api/requests', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { type: 'reanalysis', scope: { threadId: 'thread-001' }, confirm: true },
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.json.request.status, 'confirmed');
+  const confirmedId = response.json.request.id;
+
+  response = await request('/api/requests', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { type: 'ingestion', scope: { token: 'ne-pas-stocker' }, confirm: true },
+  });
+  assert.equal(response.status, 400);
+  response = await request('/api/requests', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { type: 'ingestion', scope: {}, confirm: true, payload: { conversations: [] } },
+  });
+  assert.equal(response.status, 400);
+
+  response = await request('/api/requests');
+  assert.equal(response.status, 200);
+  assert.equal(response.json.requests.length, 2);
+  response = await request(`/api/requests/${confirmedId}`);
+  assert.equal(response.status, 200);
+  assert.equal(response.json.request.scope.threadId, 'thread-001');
+  response = await request(`/api/requests/${pendingId}`);
+  assert.equal(response.json.request.status, 'pending');
+
+  const db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM requests').get().n, 2);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 7);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  db.close();
+});
+
+test('le REX HTTP déduplique la consultation et exige une décision pour les rapports', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  const setup = openDb(dbPath, { readOnly: true });
+  const threadId = setup.prepare('SELECT thread_id FROM analyses WHERE selected = 1 ORDER BY id LIMIT 1').get().thread_id;
+  setup.close();
+  const base = `/api/conversations/${encodeURIComponent(threadId)}`;
+
+  let response = await request('/api/conversations');
+  assert.equal(response.status, 200);
+  let db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM rex_events').get().n, 0);
+  db.close();
+
+  response = await request(`${base}/rex/consultation`, { method: 'POST', headers: WRITE_HEADERS, body: {} });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.recorded, true);
+  response = await request(`${base}/rex/consultation`, { method: 'POST', headers: WRITE_HEADERS, body: {} });
+  assert.equal(response.json.recorded, false);
+  response = await request(`${base}/rex/feedback`, {
+    method: 'POST', headers: WRITE_HEADERS, body: { feedback: 'utile', comment: 'Résumé clair' },
+  });
+  assert.equal(response.status, 200);
+  response = await request(`${base}/analysis`, {
+    method: 'PUT', headers: WRITE_HEADERS,
+    body: { type: 'action', theme: 'Client', comment: 'Correction humaine' },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.analysis.manual, 1);
+  assert.equal(response.json.analysis.selected, 1);
+
+  response = await request(`${base}/rex`);
+  assert.equal(response.status, 200);
+  assert.equal(response.json.events.length, 3);
+  assert.equal(response.json.events.filter(event => event.event_type === 'consultation').length, 1);
+  assert.ok(Array.isArray(response.json.slots));
+
+  response = await request(`${base}/rex/reports`, {
+    method: 'POST', headers: WRITE_HEADERS, body: { reason: 'Revue Hebdo', actions: [] },
+  });
+  assert.equal(response.status, 201);
+  const reportId = response.json.report.id;
+  assert.equal(response.json.report.status, 'proposed');
+  response = await request(`/api/rex-reports/${reportId}/apply`, {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: false },
+  });
+  assert.equal(response.status, 409);
+  response = await request(`/api/rex-reports/${reportId}/cancel`, {
+    method: 'POST', headers: WRITE_HEADERS, body: {},
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.report.status, 'cancelled');
+
+  response = await request(`${base}/slots`);
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(response.json.slots));
+  db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM rex_events').get().n, 3);
+  db.close();
 });

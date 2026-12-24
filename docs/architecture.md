@@ -97,13 +97,16 @@ Chaque demande D4 — ingestion, réanalyse, application, aperçu de pièce join
 lecture Calendar — peut être déclenchée par un message explicite dans le chat ou par
 son bouton dans l'app. Elle est enregistrée localement avec type, périmètre, statut
 et timestamps. Une demande d'application est enregistrée **avant** sa revue et ne
-devient exécutable qu'après confirmation du lot.
+devient exécutable qu'après confirmation du lot. À partir de la v4, `scope_json` et
+`payload_json` conservent le périmètre et la charge confirmée ; `result_json`
+stocke séparément les rapports d'exécution. Une reprise ne peut pas modifier la
+charge scellée et toute charge différente exige une nouvelle demande.
 
 La bascule du trigger sortant est explicite et étagée :
 - **Lot 4** : la migration D6 préserve `meta.sync_requested` sans activer de demande
   d'application ni d'exécution sortante.
 - **Lot 5** : les `requests` de lecture et traitements locaux sont activées ;
-  `meta.sync_requested` reste l'unique trigger legacy de l'application sortante.
+  `meta.sync_requested` est conservé pour l'historique mais reste inutilisé.
 - **Lot 6** : les `requests` d'application sont activées après une bascule explicite.
   Tout drapeau legacy en attente est d'abord revu puis annulé ou traité ; ensuite le
   drapeau est ignoré et conservé pour l'historique. Les deux mécanismes ne peuvent
@@ -163,8 +166,10 @@ tables existantes plutôt que d'imposer de nouveaux noms physiques.
   et statut.
 - `drafts` : contenus locaux et distants, identifiants, thread, version source et
   statut de validation.
-- `feedback` : retours REX positifs ou négatifs, valeurs proposées/corrigées,
-  commentaire, versions et timestamps.
+- `feedback` et `rex_events` : retours REX positifs ou négatifs, consultations
+  dédupliquées, valeurs proposées/corrigées, commentaires, versions et timestamps.
+  `rex_reports` conserve les propositions et leur décision sans modification
+  automatique des fichiers de skill.
 - `decisions` : registre D2 avec payload complet et résultat suivi par opération.
 - `projection_gaps` : écarts de labels liés au thread, au mapping et à la décision,
   avec statuts `open` / `resolved` et timestamps de création/résolution. Unicité
@@ -172,8 +177,8 @@ tables existantes plutôt que d'imposer de nouveaux noms physiques.
   autorisés pour plusieurs mappings.
 - `requests` : demandes explicites d'ingestion, de réanalyse ciblée, d'application
   enregistrée avant revue puis confirmée, d'aperçu de pièce jointe et de lecture
-  Calendar, avec périmètre, statut et timestamps (voir D4 et SF-061). Leur activation
-  suit la bascule par lot définie en D4.
+  Calendar, avec périmètre, charge confirmée, résultat séparé, statut et timestamps
+  (voir D4 et SF-061). Leur activation suit la bascule par lot définie en D4.
 - `settings` : fuseau, seuils, tri initial, politique de pièces jointes, rétention du
   cache et du REX, version et timestamps.
 - `calendar_events` : événements Calendar existants, conservés.
@@ -190,10 +195,11 @@ La migration du lot 4 convertit les valeurs existantes et ajoute les contraintes
 `CHECK` de format UTC aux nouvelles colonnes temporelles, sans tri lexical sur des
 offsets hétérogènes.
 
-Toute évolution passe par une **migration versionnée sans `reset`**, assignée au lot
-4 et détaillée en annexe A des spécifications, avec sauvegarde locale préalable. Les
-données impossibles à rétrofiller sont marquées inconnues ou à revalider, jamais
-inventées.
+Toute évolution passe par une **migration versionnée sans `reset`**, initiée au lot
+4 et détaillée en annexe A des spécifications, avec sauvegarde locale préalable.
+Les v3 et v4 préparent puis implémentent les objets des lots 5 et 6 sans réécrire
+les constantes historiques v2/v3. Les données impossibles à rétrofiller sont
+marquées inconnues ou à revalider, jamais inventées.
 
 ## Flux
 

@@ -7,6 +7,17 @@ import { DEFAULT_DB_PATH, SCHEMA_VERSION, openDb } from './db.mjs';
 import { getSchemaVersion } from './migration.mjs';
 import { readSettings, resetSettings, writeSettings } from '../app/src/settings.mjs';
 import { getConversation, healthStats, listConversations, upsertTask } from '../app/src/conversations.mjs';
+import {
+  applyRexReport,
+  cancelRexReport,
+  correctAnalysis,
+  createRexReport,
+  listRexEvents,
+  listRexReports,
+  recordConsultation,
+  recordFeedback,
+} from '../app/src/rex.mjs';
+import { createRequest, getRequest, listProposedSlots, listRequests } from './ingest.mjs';
 
 export const HOST = '127.0.0.1';
 export const PORT = 4319;
@@ -127,6 +138,12 @@ async function readJson(req) {
     throw httpError(400, 'Objet JSON requis');
   }
   return value;
+}
+
+function assertBodyKeys(body, allowed) {
+  for (const key of Object.keys(body)) {
+    if (!allowed.has(key)) throw httpError(400, `Champ de requête interdit : ${key}`);
+  }
 }
 
 function decodeSegment(value) {
@@ -253,6 +270,28 @@ async function routeApi(req, res, rawPath, dbPath, now) {
     send(res, 200, settings);
     return true;
   }
+  if (rawPath === '/api/requests' && req.method === 'GET') {
+    send(res, 200, { requests: withDb(dbPath, true, db => listRequests(db)) });
+    return true;
+  }
+  if (rawPath === '/api/requests' && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set(['type', 'scope', 'confirm']));
+    if (body.confirm !== undefined && typeof body.confirm !== 'boolean') {
+      throw httpError(400, 'Confirmation de demande booléenne requise');
+    }
+    const request = withDb(dbPath, false, db => createRequest(db, body.type, body.scope, {
+      now: now(), confirm: body.confirm === true,
+    }));
+    send(res, 201, { request });
+    return true;
+  }
+  const requestMatch = rawPath.match(/^\/api\/requests\/(\d+)$/);
+  if (requestMatch && req.method === 'GET') {
+    const request = withDb(dbPath, true, db => getRequest(db, Number(requestMatch[1])));
+    send(res, 200, { request });
+    return true;
+  }
   if (rawPath === '/api/conversations' && req.method === 'GET') {
     send(res, 200, withDb(dbPath, true, db => listConversations(db)));
     return true;
@@ -263,6 +302,67 @@ async function routeApi(req, res, rawPath, dbPath, now) {
     const detail = withDb(dbPath, true, db => getConversation(db, threadId));
     if (!detail) throw httpError(404, 'Conversation introuvable');
     send(res, 200, detail);
+    return true;
+  }
+  const rexMatch = rawPath.match(/^\/api\/conversations\/([^/]+)\/rex$/);
+  if (rexMatch && req.method === 'GET') {
+    const threadId = decodeSegment(rexMatch[1]);
+    const rex = withDb(dbPath, true, db => ({
+      events: listRexEvents(db, threadId),
+      reports: listRexReports(db, threadId),
+      slots: listProposedSlots(db, threadId, { now: now() }),
+    }));
+    send(res, 200, rex);
+    return true;
+  }
+  const rexActionMatch = rawPath.match(/^\/api\/conversations\/([^/]+)\/rex\/(consultation|feedback|reports)$/);
+  if (rexActionMatch && req.method === 'POST') {
+    const threadId = decodeSegment(rexActionMatch[1]);
+    const action = rexActionMatch[2];
+    const body = await readJson(req);
+    const result = withDb(dbPath, false, db => {
+      if (action === 'consultation') {
+        assertBodyKeys(body, new Set());
+        return recordConsultation(db, threadId, { now: now() });
+      }
+      if (action === 'feedback') {
+        assertBodyKeys(body, new Set(['feedback', 'comment']));
+        return recordFeedback(db, threadId, body.feedback, { now: now(), comment: body.comment });
+      }
+      assertBodyKeys(body, new Set(['reason', 'periodStart', 'periodEnd', 'actions', 'changes']));
+      return createRexReport(db, threadId, {
+        now: now(), reason: body.reason ?? '', periodStart: body.periodStart, periodEnd: body.periodEnd,
+        actions: body.actions ?? [], changes: body.changes ?? [],
+      });
+    });
+    send(res, action === 'reports' ? 201 : 200, action === 'reports' ? { report: result } : result);
+    return true;
+  }
+  const analysisMatch = rawPath.match(/^\/api\/conversations\/([^/]+)\/analysis$/);
+  if (analysisMatch && req.method === 'PUT') {
+    const threadId = decodeSegment(analysisMatch[1]);
+    const body = await readJson(req);
+    const analysis = withDb(dbPath, false, db => correctAnalysis(db, threadId, body, { now: now() }));
+    send(res, 200, { analysis });
+    return true;
+  }
+  const slotsMatch = rawPath.match(/^\/api\/conversations\/([^/]+)\/slots$/);
+  if (slotsMatch && req.method === 'GET') {
+    const threadId = decodeSegment(slotsMatch[1]);
+    const slots = withDb(dbPath, true, db => listProposedSlots(db, threadId, { now: now() }));
+    send(res, 200, { slots });
+    return true;
+  }
+  const rexReportMatch = rawPath.match(/^\/api\/rex-reports\/(\d+)\/(apply|cancel)$/);
+  if (rexReportMatch && req.method === 'POST') {
+    const body = await readJson(req);
+    const action = rexReportMatch[2];
+    const report = withDb(dbPath, false, db => action === 'apply'
+      ? (assertBodyKeys(body, new Set(['confirm'])), applyRexReport(db, Number(rexReportMatch[1]), {
+        now: now(), confirm: body.confirm,
+      }))
+      : (assertBodyKeys(body, new Set()), cancelRexReport(db, Number(rexReportMatch[1]), { now: now() })));
+    send(res, 200, { report });
     return true;
   }
   const taskMatch = rawPath.match(/^\/api\/tasks\/([^/]+)$/);
