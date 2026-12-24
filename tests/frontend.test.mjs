@@ -77,3 +77,19 @@ test('les actions sortantes et les réglages de skill ne sont pas exposés', () 
   assert.doesNotMatch(script, /send_mail|create_event|update_event|delete_event|report_spam/);
   assert.doesNotMatch(index, /name="(?:prompt|analysis_version|skill)"/);
 });
+
+test('le lot 7 expose fraîcheur, envoi constaté, thèmes et insertion locale sans exécution', () => {
+  for (const id of [
+    'sent-archive-button', 'calendar-suggestion-justification',
+    'theme-proposal-form', 'theme-proposals', 'detail-slots',
+  ]) {
+    assert.match(index, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(script, /lastSyncError/);
+  assert.match(script, /openSyncGaps/);
+  assert.match(script, /choice: 'apply_local'/);
+  assert.match(script, /choice: 'adopt_remote'/);
+  assert.match(script, /slots\/\$\{slot\.id\}\/insert/);
+  assert.match(script, /Insérer dans le brouillon local/);
+  assert.doesNotMatch(script, /tools\.connector_|executeApplicationRequest/);
+});

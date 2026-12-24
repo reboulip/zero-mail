@@ -5,10 +5,12 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { htmlToText, sanitizeHtml } from '../app/src/sanitize.mjs';
+import { deriveLocalAnalysis } from '../app/src/local-analysis.mjs';
 import { readSettings } from '../app/src/settings.mjs';
 import { utcToZonedDateTime, zonedDateTimeToUtc } from '../app/src/timezone.mjs';
 import { openDb, DEFAULT_DB_PATH } from './db.mjs';
 import { toUtcIso } from './migration.mjs';
+import { evaluateRetention } from './retention.mjs';
 
 const DAY = 86_400_000;
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
@@ -106,10 +108,22 @@ function normalizeAttachment(value) {
   };
 }
 
+function normalizeAuthentication(value) {
+  if (value === null || value === undefined) return null;
+  assertKeys(value, new Set(['spf', 'dkim', 'dmarc']), 'Authentification du message');
+  const result = {};
+  for (const key of ['spf', 'dkim', 'dmarc']) {
+    if (value[key] === null || value[key] === undefined) continue;
+    if (!['pass', 'fail', 'unknown'].includes(value[key])) throw fail(`Résultat ${key} invalide`);
+    result[key] = value[key];
+  }
+  return result;
+}
+
 function normalizeMessage(value) {
   assertKeys(value, new Set([
-    'id', 'sender', 'subject', 'date', 'unread', 'snippet', 'contentText', 'contentHtml',
-    'attachments', 'sourceFingerprint',
+    'id', 'sender', 'subject', 'date', 'unread', 'fromMe', 'snippet', 'contentText', 'contentHtml',
+    'attachments', 'sourceFingerprint', 'replyTo', 'authentication',
   ]), 'Message');
   const attachments = value.attachments ?? [];
   if (!Array.isArray(attachments) || attachments.length > 50) throw fail('Liste de pièces jointes invalide');
@@ -119,11 +133,36 @@ function normalizeMessage(value) {
     subject: text(value.subject, 'Objet', { required: true, max: 1000 }),
     date: date(value.date, 'Date du message', { required: true }),
     unread: boolean(value.unread, 'Statut lu', true) ? 1 : 0,
+    fromMe: boolean(value.fromMe, 'Message envoyé par l’utilisateur', false) ? 1 : 0,
     snippet: text(value.snippet, 'Extrait', { max: 10_000 }),
     contentText: text(value.contentText, 'Contenu texte', { max: 200_000 }),
     contentHtml: text(value.contentHtml, 'Contenu HTML', { max: 500_000 }),
     attachments: attachments.map(normalizeAttachment),
     sourceFingerprint: text(value.sourceFingerprint, 'Empreinte source', { max: 200 }),
+    replyTo: text(value.replyTo, 'Reply-To', { max: 1000 }),
+    authentication: normalizeAuthentication(value.authentication),
+  };
+}
+
+function normalizeCalendarSuggestion(value) {
+  if (value === null || value === undefined) return null;
+  assertKeys(value, new Set([
+    'durationMinutes', 'windowStart', 'windowEnd', 'location', 'timeZone', 'justification',
+  ]), 'Suggestion Calendar');
+  const durationMinutes = value.durationMinutes;
+  if (!Number.isSafeInteger(durationMinutes) || durationMinutes < 30 || durationMinutes > 10_080) {
+    throw fail('Durée de suggestion Calendar invalide');
+  }
+  const windowStart = date(value.windowStart, 'Début de suggestion Calendar', { required: true });
+  const windowEnd = date(value.windowEnd, 'Fin de suggestion Calendar', { required: true });
+  if (Date.parse(windowEnd) <= Date.parse(windowStart)) throw fail('Fenêtre de suggestion Calendar invalide');
+  return {
+    durationMinutes,
+    windowStart,
+    windowEnd,
+    location: text(value.location, 'Lieu de suggestion Calendar', { required: true, max: 200 }),
+    timeZone: validateTimeZone(value.timeZone),
+    justification: text(value.justification, 'Justification Calendar', { required: true, max: 2000 }),
   };
 }
 
@@ -131,15 +170,16 @@ function normalizeAnalysis(value) {
   if (value === null || value === undefined) return null;
   assertKeys(value, new Set([
     'oneLiner', 'type', 'confidence', 'justification', 'theme', 'importance', 'deadlineAt',
-    'deadlineSource', 'deadlineOrigin', 'deadlineTimezone', 'urgencyEstimatedAt',
-    'proposedLabels', 'suggestedDraft', 'phishing',
+    'deadlineSource', 'deadlineOrigin', 'deadlineTimezone', 'deadlineRelative', 'urgencyEstimatedAt',
+    'proposedLabels', 'suggestedDraft', 'phishing', 'calendarSuggestion',
   ]), 'Analyse');
   if (value.type !== null && value.type !== undefined && !TYPES.has(value.type)) throw fail('Type de conversation invalide');
   if (value.importance !== null && value.importance !== undefined && !IMPORTANCE.has(value.importance)) {
     throw fail('Importance invalide');
   }
   if (value.confidence !== null && value.confidence !== undefined
-    && (typeof value.confidence !== 'number' || value.confidence < 0 || value.confidence > 1)) {
+    && (typeof value.confidence !== 'number' || !Number.isFinite(value.confidence)
+      || value.confidence < 0 || value.confidence > 1)) {
     throw fail('Confiance invalide');
   }
   if (value.deadlineOrigin !== null && value.deadlineOrigin !== undefined && !ORIGINS.has(value.deadlineOrigin)) {
@@ -168,7 +208,7 @@ function normalizeAnalysis(value) {
     phishing = {
       status: value.phishing.status,
       motifs: value.phishing.motifs.map(motif => text(motif, 'Motif de phishing', { max: 500 })),
-      authentication: value.phishing.authentication ?? null,
+      authentication: normalizeAuthentication(value.phishing.authentication),
     };
   }
   return {
@@ -182,27 +222,45 @@ function normalizeAnalysis(value) {
     deadlineSource: text(value.deadlineSource, 'Source de l’échéance', { max: 1000 }),
     deadlineOrigin: value.deadlineOrigin ?? null,
     deadlineTimezone: value.deadlineTimezone ? validateTimeZone(value.deadlineTimezone) : null,
+    deadlineRelative: boolean(value.deadlineRelative, 'Échéance relative', false) ? 1 : 0,
     urgencyEstimatedAt: date(value.urgencyEstimatedAt, 'Urgence estimée'),
     proposedLabels: labels,
     suggestedDraft: text(value.suggestedDraft, 'Brouillon suggéré', { max: 100_000 }),
     phishing,
+    calendarSuggestion: normalizeCalendarSuggestion(value.calendarSuggestion),
   };
 }
 
-function normalizeConversation(value, envelope) {
+function normalizeRemoteLabels(value) {
+  if (value === null || value === undefined) return null;
+  if (!Array.isArray(value) || value.length > 500) throw fail('Labels distants invalides');
+  return value.map(label => {
+    assertKeys(label, new Set(['id', 'name']), 'Label distant');
+    return {
+      id: text(label.id, 'Identifiant de label distant', { required: true, max: 200 }),
+      name: text(label.name, 'Nom de label distant', { required: true, max: 255 }),
+    };
+  });
+}
+
+function normalizeConversation(value, envelope, { localAnalysis = false } = {}) {
   assertKeys(value, new Set([
-    'threadId', 'sourceVersion', 'inbox', 'inboxSince', 'lastSyncedAt', 'messages', 'analysis',
+    'threadId', 'sourceVersion', 'inbox', 'inboxSince', 'lastSyncedAt', 'messages', 'analysis', 'remoteLabels',
   ]), 'Conversation');
   const messages = value.messages ?? [];
   if (!Array.isArray(messages) || messages.length > 500) throw fail('Liste de messages invalide');
+  const normalizedMessages = messages.map(normalizeMessage);
+  const analysis = normalizeAnalysis(value.analysis)
+    ?? (localAnalysis ? deriveLocalAnalysis(normalizedMessages, { timeZone: envelope.timeZone }) : null);
   return {
     threadId: text(value.threadId, 'Identifiant de thread', { required: true, max: 200 }),
     sourceVersion: text(value.sourceVersion, 'Version source', { required: true, max: 200 }),
     inbox: boolean(value.inbox, 'Présence inbox'),
     inboxSince: date(value.inboxSince, 'Début du séjour inbox'),
     lastSyncedAt: date(value.lastSyncedAt, 'Dernière synchronisation'),
-    messages: messages.map(normalizeMessage),
-    analysis: normalizeAnalysis(value.analysis),
+    messages: normalizedMessages,
+    analysis,
+    remoteLabels: normalizeRemoteLabels(value.remoteLabels),
     analysisVersion: envelope.analysisVersion,
   };
 }
@@ -252,6 +310,16 @@ function analysisForStorage(db, analysis) {
   };
 }
 
+function calendarSignature(value) {
+  if (value === null || value === undefined) return null;
+  const suggestion = typeof value === 'string' ? parseJson(value, null) : value;
+  if (!suggestion) return null;
+  return JSON.stringify([
+    suggestion.durationMinutes, suggestion.windowStart, suggestion.windowEnd,
+    suggestion.location, suggestion.timeZone, suggestion.justification,
+  ]);
+}
+
 function analysisSignature(analysis) {
   const labels = typeof analysis.proposedLabels === 'string'
     ? analysis.proposedLabels
@@ -259,10 +327,12 @@ function analysisSignature(analysis) {
   const phishing = typeof analysis.phishing === 'string'
     ? analysis.phishing
     : analysis.phishing == null ? null : JSON.stringify(analysis.phishing);
+  const calendarSuggestion = calendarSignature(analysis.calendarSuggestion);
   return JSON.stringify([
     analysis.oneLiner, analysis.type, analysis.confidence ?? null, analysis.justification,
     analysis.theme, analysis.importance, labels, analysis.deadlineAt, analysis.deadlineSource,
-    analysis.deadlineOrigin, analysis.deadlineTimezone, analysis.urgencyEstimatedAt, phishing,
+    analysis.deadlineOrigin, analysis.deadlineTimezone, analysis.deadlineRelative ? 1 : 0,
+    analysis.urgencyEstimatedAt, phishing, calendarSuggestion,
   ]);
 }
 
@@ -279,8 +349,10 @@ function storedAnalysisSignature(row) {
     deadlineSource: row.deadline_source,
     deadlineOrigin: row.deadline_origin,
     deadlineTimezone: row.deadline_timezone,
+    deadlineRelative: row.deadline_relative,
     urgencyEstimatedAt: row.urgency_estimated_at,
     phishing: row.phishing_json,
+    calendarSuggestion: row.calendar_suggestion_json,
   });
 }
 
@@ -291,8 +363,9 @@ function currentAnalysisCache(db, conversation) {
       LIMIT 1`).get(conversation.threadId, conversation.sourceVersion, conversation.analysisVersion);
   }
   const signature = analysisSignature(analysisForStorage(db, conversation.analysis));
-  const rows = db.prepare(`SELECT * FROM analyses
-    WHERE thread_id = ? AND source_version = ? AND analysis_version = ?`).all(
+  const rows = db.prepare(`SELECT a.*, c.calendar_suggestion_json FROM analyses a
+    JOIN conversations c ON c.thread_id = a.thread_id
+    WHERE a.thread_id = ? AND a.source_version = ? AND a.analysis_version = ?`).all(
     conversation.threadId, conversation.sourceVersion, conversation.analysisVersion,
   );
   return rows.find(row => storedAnalysisSignature(row) === signature) ?? null;
@@ -303,8 +376,9 @@ function ingestAnalysis(db, conversation, now) {
   if (!analysis) return { added: 0, conflict: false };
   const normalized = analysisForStorage(db, analysis);
   const signature = analysisSignature(normalized);
-  const duplicates = db.prepare(`SELECT * FROM analyses
-    WHERE thread_id = ? AND source_version = ? AND analysis_version = ?`).all(
+  const duplicates = db.prepare(`SELECT a.*, c.calendar_suggestion_json FROM analyses a
+    JOIN conversations c ON c.thread_id = a.thread_id
+    WHERE a.thread_id = ? AND a.source_version = ? AND a.analysis_version = ?`).all(
     conversation.threadId, conversation.sourceVersion, conversation.analysisVersion,
   );
   const conflict = duplicates.some(row => storedAnalysisSignature(row) !== signature);
@@ -322,9 +396,9 @@ function ingestAnalysis(db, conversation, now) {
   const insert = db.prepare(`INSERT INTO analyses
     (thread_id, message_id, legacy_key, one_liner, type, confidence, justification, theme,
      importance, proposed_labels_json, deadline_at, deadline_source, deadline_origin,
-     deadline_timezone, urgency_estimated_at, source_version, analysis_version,
+     deadline_timezone, deadline_relative, urgency_estimated_at, source_version, analysis_version,
      needs_revalidation, manual, selected, created_at, phishing_json)
-    VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`);
+    VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`);
   const latestMessage = [...conversation.messages].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
   insert.run(
     conversation.threadId,
@@ -340,6 +414,7 @@ function ingestAnalysis(db, conversation, now) {
     analysis.deadlineSource,
     analysis.deadlineOrigin,
     analysis.deadlineTimezone,
+    analysis.deadlineRelative ? 1 : 0,
     analysis.urgencyEstimatedAt,
     conversation.sourceVersion,
     conversation.analysisVersion,
@@ -365,12 +440,62 @@ function ingestAnalysis(db, conversation, now) {
   return { added: 1, conflict };
 }
 
+function reconcileObservedLabels(db, conversation, now) {
+  if (conversation.remoteLabels === null) return 0;
+  const selected = db.prepare(`SELECT proposed_labels_json FROM analyses
+    WHERE thread_id = ? AND selected = 1 ORDER BY id DESC LIMIT 1`).get(conversation.threadId);
+  if (!selected) return 0;
+  const proposed = parseJson(selected.proposed_labels_json, []);
+  let opened = 0;
+  for (const label of proposed) {
+    if (!label.labelId) continue;
+    const mapping = db.prepare(`SELECT * FROM label_mappings
+      WHERE label_id = ? AND label_name = ? ORDER BY id LIMIT 1`).get(label.labelId, label.name);
+    if (!mapping) continue;
+    const remote = conversation.remoteLabels.find(candidate => candidate.id === mapping.label_id);
+    const kind = !remote ? 'missing_remote' : remote.name !== mapping.label_name ? 'different_remote' : null;
+    if (kind) {
+      const existing = db.prepare(`SELECT id FROM sync_gaps
+        WHERE thread_id = ? AND mapping_id = ? AND kind = ?`).get(conversation.threadId, mapping.id, kind);
+      if (existing) {
+        db.prepare(`UPDATE sync_gaps SET status = 'open', detected_at = ?, resolved_at = NULL
+          WHERE id = ?`).run(now, existing.id);
+      } else {
+        db.prepare(`INSERT INTO sync_gaps
+          (thread_id, mapping_id, kind, status, detected_at)
+          VALUES (?, ?, ?, 'open', ?)`).run(conversation.threadId, mapping.id, kind, now);
+      }
+      opened += 1;
+    } else {
+      db.prepare(`UPDATE sync_gaps SET status = 'resolved', resolved_at = ?
+        WHERE thread_id = ? AND mapping_id = ? AND status = 'open'`).run(now, conversation.threadId, mapping.id);
+    }
+  }
+  return opened;
+}
+
 function ingestConversation(db, conversation, now, { allowDraft = false } = {}) {
   const existing = db.prepare('SELECT * FROM conversations WHERE thread_id = ?').get(conversation.threadId);
   const cacheHit = Boolean(
     existing && existing.source_version === conversation.sourceVersion && currentAnalysisCache(db, conversation),
   );
   const sourceChanged = !existing || existing.source_version !== conversation.sourceVersion;
+  const previousSuggestion = parseJson(existing?.calendar_suggestion_json, null);
+  const suggestedCalendar = conversation.analysis?.calendarSuggestion;
+  const calendarSuggestion = suggestedCalendar ? {
+    ...suggestedCalendar,
+    sourceVersion: conversation.sourceVersion,
+    analysisVersion: conversation.analysisVersion,
+    needsRevalidation: 0,
+    status: 'proposed',
+  } : previousSuggestion ? {
+    ...previousSuggestion,
+    needsRevalidation: sourceChanged ? 1 : previousSuggestion.needsRevalidation ?? 0,
+    status: sourceChanged ? 'revalidate' : previousSuggestion.status ?? 'proposed',
+  } : null;
+  const remoteLabels = conversation.remoteLabels === null
+    ? existing?.remote_labels_json ?? '[]'
+    : JSON.stringify(conversation.remoteLabels);
   const messageDates = conversation.messages.map(message => message.date).filter(Boolean).sort();
   const inbox = conversation.inbox === null
     ? existing?.inbox ?? null
@@ -381,15 +506,21 @@ function ingestConversation(db, conversation, now, { allowDraft = false } = {}) 
   const inboxSinceEstimated = conversation.inboxSince
     ? 0
     : returnedToInbox ? 1 : existing?.inbox_since_estimated ?? 1;
+  const archivedAt = inbox === 0
+    ? existing?.inbox === 0 ? existing.archived_at ?? now : now
+    : inbox === 1 ? null : existing?.archived_at ?? null;
   db.prepare(`INSERT INTO conversations
     (thread_id, inbox, inbox_since, inbox_since_estimated, source_version, last_message_at,
-     last_synced_at, needs_revalidation, last_error_json)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+     last_synced_at, needs_revalidation, last_error_json, archived_at, remote_labels_json,
+     calendar_suggestion_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
     ON CONFLICT(thread_id) DO UPDATE SET inbox = excluded.inbox,
       inbox_since = excluded.inbox_since, inbox_since_estimated = excluded.inbox_since_estimated,
       source_version = excluded.source_version, last_message_at = excluded.last_message_at,
       last_synced_at = excluded.last_synced_at, needs_revalidation = excluded.needs_revalidation,
-      last_error_json = NULL`).run(
+      last_error_json = NULL, archived_at = excluded.archived_at,
+      remote_labels_json = excluded.remote_labels_json,
+      calendar_suggestion_json = excluded.calendar_suggestion_json`).run(
     conversation.threadId,
     inbox,
     inboxSince,
@@ -398,15 +529,18 @@ function ingestConversation(db, conversation, now, { allowDraft = false } = {}) 
     messageDates.at(-1) ?? existing?.last_message_at ?? null,
     now,
     sourceChanged ? 1 : existing?.needs_revalidation ?? 1,
+    archivedAt,
+    remoteLabels,
+    calendarSuggestion ? JSON.stringify(calendarSuggestion) : null,
   );
 
   const upsertMessage = db.prepare(`INSERT INTO messages
-    (id, thread_id, sender, subject, date, unread, snippet, content_text,
+    (id, thread_id, sender, subject, date, unread, from_me, snippet, content_text,
      content_html_sanitized, attachments_json, source_fingerprint, source_version)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET thread_id = excluded.thread_id, sender = excluded.sender,
       subject = excluded.subject, date = excluded.date, unread = excluded.unread,
-      snippet = excluded.snippet, content_text = excluded.content_text,
+      from_me = excluded.from_me, snippet = excluded.snippet, content_text = excluded.content_text,
       content_html_sanitized = excluded.content_html_sanitized,
       attachments_json = excluded.attachments_json, source_fingerprint = excluded.source_fingerprint,
       source_version = excluded.source_version`);
@@ -418,6 +552,7 @@ function ingestConversation(db, conversation, now, { allowDraft = false } = {}) 
       message.subject,
       message.date,
       message.unread,
+      message.fromMe,
       message.snippet,
       message.contentText ?? (message.contentHtml ? htmlToText(message.contentHtml) : null),
       message.contentHtml ? sanitizeHtml(message.contentHtml) : null,
@@ -432,6 +567,7 @@ function ingestConversation(db, conversation, now, { allowDraft = false } = {}) 
   if (sourceChanged) {
     db.prepare('UPDATE analyses SET needs_revalidation = 1 WHERE thread_id = ?').run(conversation.threadId);
     db.prepare('UPDATE drafts SET needs_revalidation = 1 WHERE thread_id = ?').run(conversation.threadId);
+    db.prepare('UPDATE tasks SET needs_revalidation = 1 WHERE thread_id = ?').run(conversation.threadId);
     db.prepare("UPDATE proposed_slots SET needs_revalidation = 1, status = 'revalidate' WHERE thread_id = ?").run(conversation.threadId);
   } else {
     db.prepare(`UPDATE analyses SET needs_revalidation = 1
@@ -441,6 +577,7 @@ function ingestConversation(db, conversation, now, { allowDraft = false } = {}) 
   }
 
   const analysisResult = ingestAnalysis(db, conversation, now);
+  const syncGaps = reconcileObservedLabels(db, conversation, now);
   if (allowDraft && conversation.analysis?.suggestedDraft) {
     const latestMessage = [...conversation.messages].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
     db.prepare(`INSERT INTO drafts
@@ -460,23 +597,29 @@ function ingestConversation(db, conversation, now, { allowDraft = false } = {}) 
   } else if (!sourceChanged) {
     db.prepare('UPDATE conversations SET needs_revalidation = 0 WHERE thread_id = ?').run(conversation.threadId);
   }
-  return { unchanged: false, ...analysisResult };
+  return { unchanged: false, ...analysisResult, syncGaps };
 }
 
-export function ingestMailData(db, payload, { now: nowValue = Date.now(), allowDraft = false } = {}) {
+export function ingestMailData(db, payload, {
+  now: nowValue = Date.now(), allowDraft = false, localAnalysis = false, updateGlobalSync = true,
+} = {}) {
   const envelope = validateEnvelope(payload);
   const now = utcNow(nowValue);
-  const report = { received: envelope.conversations.length, unchanged: 0, updated: 0, archived: 0, analysesAdded: 0, errors: [] };
+  const report = {
+    received: envelope.conversations.length, unchanged: 0, updated: 0, archived: 0,
+    analysesAdded: 0, syncGaps: 0, errors: [],
+  };
   db.exec('BEGIN IMMEDIATE;');
   try {
     for (const raw of envelope.conversations) {
       const threadId = isObject(raw) && typeof raw.threadId === 'string' ? raw.threadId : 'inconnu';
       try {
-        const conversation = normalizeConversation(raw, envelope);
+        const conversation = normalizeConversation(raw, envelope, { localAnalysis });
         const result = ingestConversation(db, conversation, now, { allowDraft });
         if (result.unchanged) report.unchanged += 1;
         else report.updated += 1;
         report.analysesAdded += result.added;
+        report.syncGaps += result.syncGaps ?? 0;
       } catch (error) {
         report.errors.push({ threadId, message: cleanError(error) });
         db.prepare('UPDATE conversations SET last_error_json = ? WHERE thread_id = ?').run(
@@ -490,13 +633,19 @@ export function ingestMailData(db, payload, { now: nowValue = Date.now(), allowD
       const locals = db.prepare('SELECT thread_id FROM conversations WHERE inbox = 1 OR inbox IS NULL').all();
       for (const row of locals) {
         if (active.has(row.thread_id)) continue;
-        db.prepare("UPDATE conversations SET inbox = 0, last_error_json = NULL WHERE thread_id = ?").run(row.thread_id);
+        db.prepare(`UPDATE conversations SET inbox = 0, last_error_json = NULL,
+          archived_at = CASE WHEN inbox = 0 THEN archived_at ELSE ? END WHERE thread_id = ?`).run(now, row.thread_id);
         report.archived += 1;
       }
     }
     if (report.errors.length === 0) {
-      setMeta(db, 'last_successful_sync', now);
+      if (updateGlobalSync && envelope.inboxThreadIds !== null) {
+        setMeta(db, 'last_successful_sync', now);
+        db.prepare("DELETE FROM meta WHERE key = 'last_sync_error'").run();
+      }
       setMeta(db, 'analysis_version', envelope.analysisVersion);
+    } else {
+      setMeta(db, 'last_sync_error', JSON.stringify({ at: now, conversations: report.errors.length }));
     }
     db.exec('COMMIT;');
     return report;
@@ -594,6 +743,8 @@ export async function processRequest(db, id, { payload = {}, now: nowValue = Dat
       result = ingestMailData(db, executionPayload, {
         now: nowValue,
         allowDraft: request.scope.generateDraft === true,
+        localAnalysis: request.scope.localAnalysis === true,
+        updateGlobalSync: request.type === 'ingestion' && request.scope.full === true,
       });
     } else if (request.type === 'attachment') {
       result = previewAttachment(db, executionPayload.attachment, { request, now: nowValue });
@@ -608,6 +759,7 @@ export async function processRequest(db, id, { payload = {}, now: nowValue = Dat
       throw fail(`Type de demande non activé : ${request.type}`, 409);
     }
     const failed = Array.isArray(result.errors) && result.errors.length > 0;
+    if (!failed) result.retention = evaluateRetention(db, { now: nowValue });
     const stored = { ...result };
     delete stored.content;
     delete stored.contentBase64;
@@ -743,7 +895,7 @@ function calendarScope(request) {
   if (Date.parse(windowEnd) <= Date.parse(windowStart)) throw fail('Fenêtre Calendar invalide');
   if (Date.parse(windowEnd) - Date.parse(windowStart) > 366 * DAY) throw fail('Fenêtre Calendar trop large');
   const durationMinutes = scope.durationMinutes;
-  if (!Number.isSafeInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > 10_080) {
+  if (!Number.isSafeInteger(durationMinutes) || durationMinutes < 30 || durationMinutes > 10_080) {
     throw fail('Durée de créneau invalide');
   }
   return {

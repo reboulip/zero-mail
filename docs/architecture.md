@@ -69,9 +69,12 @@ décision documentée ici.
 ## D3 — Logs techniques
 
 - Les événements qui ne sont pas des actions outbound (erreurs, informations
-  d'exécution) vont dans un **fichier de log simple**, pas en base.
-- **Purge/rotation obligatoire** pour éviter l'excès de volume à terme
-  (rotation par taille ou par âge, script local).
+  d'exécution) vont dans des **fichiers JSONL**, pas en base. `scripts/security-log.mjs`
+  applique une allowlist de métadonnées, hache les identifiants distants et exclut
+  corps, tokens, cookies et charges.
+- **Purge/rotation obligatoire** pour éviter l'excès de volume à terme : rotation par
+  taille et par âge, nombre de fichiers borné, rapports de volumes seuls, fichiers
+  en `600` et dossiers en `700`.
 
 ## D4 — Demandes explicites et boucle planifiée
 
@@ -157,16 +160,18 @@ Les entités ci-dessous décrivent le contrat logique ; la migration peut étend
 tables existantes plutôt que d'imposer de nouveaux noms physiques.
 
 - `conversations` : identifiant Gmail du thread, présence inbox, début du séjour
-  inbox courant, version source, dernier message et dernière synchronisation.
-- `messages` : identifiant, thread, expéditeur, objet, date, statut lu, snippet,
-  contenu assaini, métadonnées des pièces jointes et empreinte source.
+  inbox courant, version source, dernière synchronisation, archivage confirmé, labels
+  distants observés et suggestion Calendar versionnée.
+- `messages` : identifiant, thread, expéditeur, objet, date, statut lu, envoi constaté
+  par l'utilisateur (`from_me`), snippet, contenu assaini, métadonnées des pièces
+  jointes et empreinte source.
 - `analyses` : one-liner, type, confiance, justification, thème principal,
-  importance, échéance et urgence estimée, versions source/analyse et état
-  « à revalider » ; corrections manuelles distinguées des propositions IA.
-- `themes` et `label_mappings` : référentiels locaux, identifiants de labels Gmail,
-  statuts actifs ou obsolètes et propositions en attente de validation.
-- `tasks` : tâche locale unique par thread, intitulé, échéance, référence au mail
-  et statut.
+  importance, échéance relative ou absolue et urgence estimée, versions source/analyse
+  et état « à revalider » ; corrections manuelles distinguées des propositions IA.
+- `themes`, `theme_proposals` et `label_mappings` : référentiels locaux, identifiants
+  de labels Gmail, statuts actifs ou obsolètes et propositions relues avant réaffectation.
+- `tasks` : tâche locale unique par thread, intitulé, échéance, référence au mail,
+  statut et invalidation après nouveau message.
 - `drafts` : contenus locaux et distants, identifiants, thread, version source et
   statut de validation.
 - `feedback` et `rex_events` : retours REX positifs ou négatifs, consultations
@@ -178,6 +183,9 @@ tables existantes plutôt que d'imposer de nouveaux noms physiques.
   avec statuts `open` / `resolved` et timestamps de création/résolution. Unicité
   logique du couple décision + mapping, avec cohérence du thread et gaps distincts
   autorisés pour plusieurs mappings.
+- `sync_gaps` : différences entre mappings locaux et labels distants réellement
+  observés, sans correction automatique ; résolution explicite par application locale
+  relue ou adoption distante locale.
 - `requests` : demandes explicites d'ingestion, de réanalyse ciblée, d'application
   enregistrée avant revue puis confirmée, d'aperçu de pièce jointe et de lecture
   Calendar, avec périmètre, charge confirmée, résultat séparé, statut et timestamps
@@ -192,6 +200,12 @@ tables existantes plutôt que d'imposer de nouveaux noms physiques.
   `sync_requested`, préservés au lot 4 sans activation de nouvelle exécution, puis
   conservés pour l'historique après la bascule explicite du lot 6 définie en D4.
 
+La rétention du lot 7 purge le cache sept jours après archivage confirmé et le REX à
+90 jours par défaut, avec durées modifiables. Les décisions ne sont purgées que sur
+confirmation manuelle. Les réinitialisations des réglages et de la base sont distinctes ;
+ce dernier reset crée une sauvegarde. Les rapports ne contiennent que des volumes et
+dates, jamais les contenus ou identifiants de threads.
+
 Tous les timestamps persistés sont normalisés en UTC avec `toUtcIso()` dès le
 stockage ou l'ingestion. Le fuseau IANA est conservé séparément pour l'affichage.
 La migration du lot 4 convertit les valeurs existantes et ajoute les contraintes
@@ -201,8 +215,10 @@ offsets hétérogènes.
 Toute évolution passe par une **migration versionnée sans `reset`**, initiée au lot
 4 et détaillée en annexe A des spécifications, avec sauvegarde locale préalable.
 Les v3 et v4 préparent puis implémentent les objets des lots 5 et 6 sans réécrire
-les constantes historiques v2/v3. Les données impossibles à rétrofiller sont
-marquées inconnues ou à revalider, jamais inventées.
+les constantes historiques v2/v3. La **v5** ajoute les objets du lot 7 : archivage
+confirmé, envoi constaté, échéances relatives, invalidation des tâches, suggestions
+Calendar, propositions de thèmes et écarts de synchronisation. Les données impossibles
+à rétrofiller sont marquées inconnues ou à revalider, jamais inventées.
 
 ## Flux
 

@@ -125,6 +125,12 @@ phishing manqué — retour local » lève l'ambiguïté avec un signalement Gma
 
 ## Lot 7 — Durcissement
 
+**Statut : implémentation locale terminée — 170 tests verts, schéma v5 et preuves dans
+`docs/preuves-lot-7.md`. 102/104 critères sont cochés ; SF-055 et SF-056 restent
+ouvertes pour validation avec le connecteur Gmail réel. Le lot 7 est le dernier lot de
+développement planifié ; la revue utilisateur et ces validations externes ne constituent
+pas un lot 8.**
+
 - **Objectif** : robustesse, sécurité et documentation finale.
 - Livrables : `docs/test-plan.md`, tests d'idempotence, reprise après crash et
   migration, tests d'injection/XSS/pièces jointes, purges du cache et du REX,

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -38,7 +38,9 @@ async function fixture(t, { legacy = false } = {}) {
     initDb(dbPath, { now: NOW, demo: true });
   }
 
-  const server = createAppServer({ dbPath, publicDir, srcDir, now: () => NOW });
+  const server = createAppServer({
+    dbPath, publicDir, srcDir, now: () => NOW, securityLogDir: join(dir, 'logs'),
+  });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, HOST, resolve);
@@ -520,4 +522,146 @@ test('la confirmation HTTP n’expose aucune exécution et les labels sensibles 
   const db = openDb(dbPath, { readOnly: true });
   assert.equal(db.prepare('SELECT status FROM decisions WHERE id = ?').get(decisionId).status, 'done');
   db.close();
+});
+
+test('les refus HTTP sont loggés sans Host, Origine ou corps sensible', async (t) => {
+  const { request, dir } = await fixture(t);
+  let response = await request('/', { headers: { Host: 'evil.example' } });
+  assert.equal(response.status, 403);
+  response = await request('/api/settings', {
+    method: 'PUT',
+    headers: { ...WRITE_HEADERS, Origin: 'https://evil.example' },
+    body: { urgency_hours: 24, note: 'super-secret-a-ne-pas-logguer' },
+  });
+  assert.equal(response.status, 403);
+  const logDir = join(dir, 'logs');
+  const output = readdirSync(logDir).map(name => readFileSync(join(logDir, name), 'utf8')).join('\n');
+  assert.match(output, /host_rejected/);
+  assert.match(output, /origin_rejected/);
+  assert.doesNotMatch(output, /evil\.example|super-secret|urgency_hours|note/);
+});
+
+test('la maintenance distingue purge confirmée et reset avec sauvegarde', async (t) => {
+  const { request, dbPath, dir } = await fixture(t);
+  let response = await request('/api/maintenance');
+  assert.equal(response.status, 200);
+  assert.equal(response.json.volumes.messages, 7);
+  response = await request('/api/maintenance/purge', {
+    method: 'POST', headers: WRITE_HEADERS, body: { category: 'cache', confirm: false },
+  });
+  assert.equal(response.status, 409);
+
+  const setup = openDb(dbPath);
+  setup.prepare("UPDATE conversations SET archived_at = '2026-03-01T00:00:00.000Z' WHERE thread_id = 'thread-001'").run();
+  setup.close();
+  response = await request('/api/maintenance/purge', {
+    method: 'POST', headers: WRITE_HEADERS, body: { category: 'cache', confirm: true },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.category, 'cache');
+  assert.ok(response.json.conversations >= 1);
+  assert.ok(existsSync(join(dir, 'data', 'reports', response.json.reportFile)));
+
+  response = await request('/api/decisions', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { threadId: 'thread-002', actionType: 'restore_inbox' },
+  });
+  assert.equal(response.status, 201);
+  response = await request('/api/maintenance/purge', {
+    method: 'POST', headers: WRITE_HEADERS, body: { category: 'decisions', confirm: true },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.decisions, 1);
+  const afterPurge = openDb(dbPath, { readOnly: true });
+  assert.equal(afterPurge.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  assert.ok(afterPurge.prepare('SELECT COUNT(*) AS n FROM messages').get().n > 0);
+  afterPurge.close();
+
+  response = await request('/api/maintenance/reset', {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: true },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.reset, true);
+  assert.equal(response.json.backupCreated, true);
+  assert.equal(response.json.after.messages, 0);
+  const afterReset = openDb(dbPath, { readOnly: true });
+  assert.equal(afterReset.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get().value, '5');
+  afterReset.close();
+});
+
+test('les routes lot 7 relisent thèmes et créneaux sans exécution distante', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  let response = await request('/api/theme-proposals', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { action: 'create', themeName: 'HTTP', destinationName: null, reason: 'Fixture HTTP' },
+  });
+  assert.equal(response.status, 201);
+  const proposalId = response.json.proposal.id;
+  assert.equal(response.json.proposal.status, 'proposed');
+  response = await request(`/api/theme-proposals/${proposalId}/accept`, {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: false },
+  });
+  assert.equal(response.status, 409);
+  response = await request(`/api/theme-proposals/${proposalId}/accept`, {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: true },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.proposal.proposal.status, 'accepted');
+
+  const setup = openDb(dbPath);
+  const calendarBefore = setup.prepare('SELECT COUNT(*) AS n FROM calendar_events').get().n;
+  const slot = setup.prepare(`INSERT INTO proposed_slots
+    (start, end, label, thread_id, status, needs_revalidation, expires_at, created_at)
+    VALUES ('2026-03-18T08:00:00.000Z', '2026-03-18T09:00:00.000Z',
+      '2026-03-18T08:00:00.000Z → 2026-03-18T09:00:00.000Z · Visio · Sans chevauchement',
+      'thread-001', 'valid', 0, '2026-03-19T08:00:00.000Z', '2026-03-17T12:00:00.000Z')`).run();
+  setup.close();
+  response = await request(`/api/conversations/thread-001/slots/${Number(slot.lastInsertRowid)}/insert`, {
+    method: 'POST', headers: WRITE_HEADERS, body: {},
+  });
+  assert.equal(response.status, 200);
+  assert.match(response.json.draft.content_text, /Visio/);
+  assert.equal(response.json.draft.remote_id, null);
+  const after = openDb(dbPath, { readOnly: true });
+  assert.equal(after.prepare("SELECT status FROM themes WHERE name = 'HTTP'").get().status, 'active');
+  assert.equal(after.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  assert.equal(after.prepare('SELECT COUNT(*) AS n FROM calendar_events').get().n, calendarBefore);
+  after.close();
+});
+
+test('les routes de gap et Calendar enregistrent les choix sans lecture avant traitement', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  const setup = openDb(dbPath);
+  const calendarBefore = setup.prepare('SELECT COUNT(*) AS n FROM calendar_events').get().n;
+  const mapping = setup.prepare('SELECT id FROM label_mappings ORDER BY id LIMIT 1').get();
+  const gap = setup.prepare(`INSERT INTO sync_gaps (thread_id, mapping_id, kind, status, detected_at)
+    VALUES ('thread-001', ?, 'missing_remote', 'open', '2026-03-17T12:00:00.000Z')`).run(mapping.id);
+  setup.close();
+  let response = await request(`/api/sync-gaps/${Number(gap.lastInsertRowid)}/resolve`, {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { choice: 'adopt_remote', confirm: true, doubleConfirm: false },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.remoteExecuted, false);
+  assert.equal(response.json.gap.status, 'resolved');
+
+  const scope = {
+    threadId: 'thread-001',
+    windowStart: '2026-03-18T08:00:00.000Z',
+    windowEnd: '2026-03-19T18:00:00.000Z',
+    durationMinutes: 45,
+    location: 'Téléphone',
+    timeZone: 'Europe/Paris',
+  };
+  response = await request('/api/requests', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { type: 'calendar', scope, confirm: false },
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.json.request.status, 'pending');
+  assert.deepEqual(response.json.request.scope, scope);
+  const after = openDb(dbPath, { readOnly: true });
+  assert.equal(after.prepare('SELECT COUNT(*) AS n FROM calendar_events').get().n, calendarBefore);
+  assert.equal(after.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  after.close();
 });

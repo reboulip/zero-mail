@@ -29,3 +29,20 @@ test('le skill D5 borne la whitelist, la reprise et la loop explicite', () => {
   assert.doesNotMatch(skill, /tools\.connector_gmail\.(?:send|delete|report_spam)/);
   assert.doesNotMatch(skill, /executeApplicationRequest\(db, requestId, \{\s*adapter,\s*validator: null/);
 });
+
+test('le skill documente inbox complète et réconciliation incrémentale sans prétendre un test connecteur', () => {
+  assert.match(skill, /toute l'inbox[\s\S]*in:inbox/);
+  assert.match(skill, /conversations nouvelles ou modifiées/);
+  assert.match(skill, /une conversation inchangée n'est ni retéléchargée ni réanalysée/);
+  assert.match(skill, /inboxThreadIds[\s\S]*complet/);
+});
+
+test('le contrat documente envoi constaté, labels observés et suggestions sans action implicite', () => {
+  const format = readFileSync(new URL('../.vibe/skills/mail-assistant/export-format.md', import.meta.url), 'utf8');
+  for (const field of ['fromMe', 'remoteLabels', 'replyTo', 'authentication', 'deadlineRelative', 'calendarSuggestion']) {
+    assert.match(format, new RegExp(field));
+  }
+  assert.match(format, /ne déclenche aucun archivage automatique/);
+  assert.match(format, /aucune[\s\S]*lecture Calendar avant confirmation/);
+  assert.match(skill, /N'effectuer aucun appel Calendar avant la[\s\S]*confirmation/);
+});

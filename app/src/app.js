@@ -46,6 +46,8 @@ const state = {
   decisions: [],
   applicationRequests: [],
   selectedApplication: null,
+  themeProposals: [],
+  maintenance: null,
 };
 
 function byId(id) {
@@ -175,8 +177,12 @@ function renderFreshness() {
   const sync = make('span', '', `Dernière réussite : ${formatDate(state.counts.lastSuccessfulSync)}`);
   const decisions = make('span', '', `${state.counts.pendingDecisions} décision(s) en attente, ${state.counts.failedDecisions} en échec`);
   const gaps = make('span', 'violet', `${state.counts.openGaps} écart(s) de projection ouvert(s)`);
+  const syncGaps = make('span', 'violet', `${state.counts.openSyncGaps ?? 0} écart(s) de labels distants ouvert(s)`);
   const unanalyzed = make('span', '', `${state.counts.unanalyzed ?? 0} analyse(s) indisponible(s)`);
-  container.append(sync, decisions, gaps, unanalyzed);
+  container.append(sync, decisions, gaps, syncGaps, unanalyzed);
+  if (state.counts.lastSyncError) {
+    container.append(make('span', 'proposition confirm', 'Dernière synchronisation en erreur : les données locales précédentes restent consultables.'));
+  }
 }
 
 function hasActiveFilters() {
@@ -360,8 +366,14 @@ function renderAnalysis(container, conversation, analyses) {
   addKv(container, 'Confiance', analysis?.confidence);
   addKv(container, 'Justification', analysis?.justification);
   addKv(container, 'Échéance', analysis?.deadline_at ? formatDate(analysis.deadline_at) : 'Sans échéance déclarée');
-  addKv(container, 'Origine de l’échéance', analysis?.deadline_origin);
+  addKv(container, 'Origine de l’échéance', analysis?.deadline_origin === 'confirmed'
+    ? 'confirmée'
+    : analysis?.deadline_origin === 'estimated' || analysis?.deadline_relative === 1 ? 'estimée · à confirmer' : analysis?.deadline_origin);
   addKv(container, 'Texte source', analysis?.deadline_source);
+  if (analysis?.phishing) {
+    addKv(container, 'Phishing', analysis.phishing.status === 'suspect' ? 'suspect' : 'indéterminé · jamais garanti sûr');
+    addKv(container, 'Motifs de vigilance', (analysis.phishing.motifs ?? []).join(' '));
+  }
   addKv(container, 'Fuseau de l’échéance', analysis?.deadline_timezone);
   addKv(container, 'Version source', conversation.source_version);
   addKv(container, 'Version d’analyse', analysis?.analysis_version);
@@ -526,7 +538,21 @@ function renderRex(rex) {
         showToast('Copie impossible dans ce navigateur.', true);
       }
     });
-    article.append(copy);
+    const insert = make('button', 'btn-tertiary', 'Insérer dans le brouillon local');
+    insert.type = 'button';
+    insert.addEventListener('click', async () => {
+      try {
+        const threadId = selectedThreadId();
+        const data = await api(`/api/conversations/${encodeURIComponent(threadId)}/slots/${slot.id}/insert`, {
+          method: 'POST', body: {},
+        });
+        byId('draft-content').value = data.draft.content_text;
+        showToast('Créneau inséré dans le brouillon local. Aucun événement, invitation ou envoi n’a été créé.');
+      } catch (error) {
+        showToast(`Insertion locale refusée : ${error.message}`, true);
+      }
+    });
+    article.append(copy, insert);
     slots.append(article);
   }
 }
@@ -545,6 +571,37 @@ function renderTracking(container, detail) {
   addKv(container, 'Tâche locale', detail.task ? `${detail.task.title} · ${detail.task.status}` : 'Aucune');
   addKv(container, 'Écarts de projection', detail.gaps.length === 0 ? 'Aucun' : `${detail.gaps.length} · ${detail.gaps.map(gap => gap.status).join(', ')}`);
   addKv(container, 'Décisions tracées', detail.decisions.length === 0 ? 'Aucune' : `${detail.decisions.length} · ${detail.decisions.map(decision => decision.status).join(', ')}`);
+  for (const gap of detail.syncGaps ?? []) {
+    const row = make('div', 'projection-gap');
+    row.append(make('p', '', `Écart distant #${gap.id} · ${gap.kind} · ${gap.label_name} · ${gap.status}`));
+    if (gap.status === 'open') {
+      row.append(applicationButton('Appliquer l’état local après revue', async () => {
+        if (!window.confirm(`Créer une décision relue pour appliquer « ${gap.label_name} » ? Aucune exécution distante immédiate.`)) return;
+        try {
+          await api(`/api/sync-gaps/${gap.id}/resolve`, {
+            method: 'POST', body: { choice: 'apply_local', confirm: true, doubleConfirm: true },
+          });
+          await openDetail(detail.conversation.thread_id);
+          showToast('Décision de réconciliation créée en pending. L’écart reste ouvert jusqu’au succès distant vérifié.');
+        } catch (error) {
+          showToast(`Résolution refusée : ${error.message}`, true);
+        }
+      }));
+      row.append(applicationButton('Adopter l’état distant localement', async () => {
+        if (!window.confirm('Adopter cet état distant dans SQLite, sans aucun appel Gmail ?')) return;
+        try {
+          await api(`/api/sync-gaps/${gap.id}/resolve`, {
+            method: 'POST', body: { choice: 'adopt_remote', confirm: true, doubleConfirm: false },
+          });
+          await openDetail(detail.conversation.thread_id);
+          showToast('État distant adopté localement. Aucun appel Gmail n’a été effectué.');
+        } catch (error) {
+          showToast(`Adoption refusée : ${error.message}`, true);
+        }
+      }));
+    }
+    container.append(row);
+  }
   container.append(make('p', 'hint', 'Les actions créées restent pending jusqu’à une revue confirmée et une exécution explicite par le skill. Aucun envoi de mail n’est possible.'));
 }
 
@@ -562,7 +619,25 @@ function renderDetail(detail) {
   byId('correction-importance').value = conversation.analysis?.importance ?? conversation.importance ?? 'moyenne';
   byId('correction-origin').value = conversation.analysis?.deadline_origin ?? 'declared';
   byId('correction-timezone').value = conversation.analysis?.deadline_timezone ?? state.settings.time_zone;
-  byId('calendar-timezone').value = state.settings.time_zone;
+  const calendarSuggestion = conversation.calendar_suggestion;
+  byId('calendar-timezone').value = calendarSuggestion?.timeZone ?? state.settings.time_zone;
+  byId('calendar-duration').value = String(calendarSuggestion?.durationMinutes ?? 60);
+  byId('calendar-location').value = calendarSuggestion?.location ?? 'Visio';
+  byId('calendar-suggestion-justification').textContent = calendarSuggestion
+    ? `${calendarSuggestion.justification}${calendarSuggestion.needsRevalidation === 1 ? ' Suggestion à revalider.' : ''}`
+    : 'Aucune suggestion automatique. Les paramètres saisis seront confirmés avant toute lecture Calendar.';
+  try {
+    byId('calendar-start').value = calendarSuggestion?.windowStart
+      ? utcToZonedDateTime(calendarSuggestion.windowStart, calendarSuggestion.timeZone)
+      : '';
+    byId('calendar-end').value = calendarSuggestion?.windowEnd
+      ? utcToZonedDateTime(calendarSuggestion.windowEnd, calendarSuggestion.timeZone)
+      : '';
+  } catch {
+    byId('calendar-start').value = '';
+    byId('calendar-end').value = '';
+  }
+  byId('sent-archive-button').hidden = !conversation.sent_archive_suggested;
   try {
     byId('correction-deadline').value = conversation.analysis?.deadline_at
       ? utcToZonedDateTime(conversation.analysis.deadline_at, state.settings.time_zone)
@@ -662,12 +737,14 @@ async function loadDecisions(filters = {}) {
     if (value) query.set(key, value);
   }
   try {
-    const [decisionData, applicationData] = await Promise.all([
+    const [decisionData, applicationData, themeData] = await Promise.all([
       api(`/api/decisions${query.size ? `?${query}` : ''}`),
       api('/api/application-requests'),
+      api('/api/theme-proposals'),
     ]);
     state.decisions = decisionData.decisions;
     state.applicationRequests = applicationData.requests;
+    state.themeProposals = themeData.proposals;
     if (state.selectedApplication) {
       state.selectedApplication = state.applicationRequests.find(request => request.id === state.selectedApplication.id)
         ?? state.selectedApplication;
@@ -676,8 +753,65 @@ async function loadDecisions(filters = {}) {
     }
     renderDecisions();
     renderApplicationReview();
+    renderThemeProposals();
   } catch (error) {
     showToast(`Historique indisponible : ${error.message}`, true);
+  }
+}
+
+function renderThemeProposals() {
+  const container = byId('theme-proposals');
+  container.replaceChildren();
+  for (const proposal of state.themeProposals) {
+    const article = make('article', 'panel');
+    article.append(make('h3', '', `#${proposal.id} · ${proposal.action} · ${proposal.theme_name}${proposal.destination_name ? ` → ${proposal.destination_name}` : ''} · ${proposal.status}`));
+    article.append(make('p', '', proposal.payload.reason ?? ''));
+    article.append(make('p', 'hint', `${proposal.conversations.length} conversation(s) concernée(s) : ${proposal.conversations.map(row => row.subject ?? row.thread_id).join(', ') || 'aucune'}`));
+    if ((proposal.payload.remoteOperationsPreview ?? []).length > 0) {
+      article.append(make('pre', '', JSON.stringify(proposal.payload.remoteOperationsPreview, null, 2)));
+    }
+    if (proposal.status === 'proposed') {
+      article.append(applicationButton('Accepter localement après relecture', async () => {
+        if (!window.confirm(`Accepter la proposition de thème #${proposal.id} dans SQLite ? Aucune opération Gmail ne sera exécutée.`)) return;
+        try {
+          await api(`/api/theme-proposals/${proposal.id}/accept`, { method: 'POST', body: { confirm: true } });
+          await loadDecisions();
+          showToast('Thème accepté localement. Les opérations Gmail restent soumises à leurs décisions dédiées.');
+        } catch (error) {
+          showToast(`Acceptation refusée : ${error.message}`, true);
+        }
+      }));
+      article.append(applicationButton('Annuler la proposition', async () => {
+        try {
+          await api(`/api/theme-proposals/${proposal.id}/cancel`, { method: 'POST', body: {} });
+          await loadDecisions();
+        } catch (error) {
+          showToast(`Annulation refusée : ${error.message}`, true);
+        }
+      }));
+    }
+    container.append(article);
+  }
+  if (state.themeProposals.length === 0) container.append(make('p', 'hint', 'Aucune proposition de thème.'));
+}
+
+async function submitThemeProposal(event) {
+  event.preventDefault();
+  try {
+    await api('/api/theme-proposals', {
+      method: 'POST',
+      body: {
+        action: byId('theme-action').value,
+        themeName: byId('theme-name').value,
+        destinationName: byId('theme-destination').value || null,
+        reason: byId('theme-reason').value,
+      },
+    });
+    byId('theme-reason').value = '';
+    await loadDecisions();
+    showToast('Proposition enregistrée sans effet sur les conversations ni sur Gmail.');
+  } catch (error) {
+    showToast(`Proposition de thème refusée : ${error.message}`, true);
   }
 }
 
@@ -874,13 +1008,60 @@ function fillSettingsForm(settings) {
   byId('settings-attachment-preview').checked = settings.attachment_preview;
 }
 
+function renderMaintenance() {
+  if (!state.maintenance) return;
+  byId('maintenance-volumes').textContent = Object.entries(state.maintenance.volumes)
+    .map(([table, count]) => `${table}: ${count}`)
+    .join('\n');
+}
+
+async function loadMaintenance() {
+  state.maintenance = await api('/api/maintenance');
+  renderMaintenance();
+  return state.maintenance;
+}
+
 async function showSettings() {
   try {
-    state.settings = await api('/api/settings');
+    const [settings] = await Promise.all([api('/api/settings'), loadMaintenance()]);
+    state.settings = settings;
     fillSettingsForm(state.settings);
     showView('settings');
   } catch (error) {
     showToast(`Réglages indisponibles : ${error.message}`, true);
+  }
+}
+
+async function purgeCategory(category) {
+  const scopes = {
+    cache: 'Purger immédiatement les corps, analyses, brouillons et créneaux des conversations archivées ? Les décisions et le REX sont conservés.',
+    rex: 'Purger immédiatement les événements et rapports REX ? Les décisions et le cache sont conservés.',
+    decisions: 'Purger le registre des décisions et leurs opérations ? Les conversations et le REX sont conservés.',
+  };
+  if (!window.confirm(scopes[category])) return;
+  try {
+    const report = await api('/api/maintenance/purge', {
+      method: 'POST', body: { category, confirm: true },
+    });
+    byId('maintenance-report').textContent = JSON.stringify(report, null, 2);
+    await loadMaintenance();
+    await loadDashboard();
+    showToast('Purge locale terminée. Aucun effet Gmail ou Calendar.');
+  } catch (error) {
+    showToast(`Purge refusée : ${error.message}`, true);
+  }
+}
+
+async function resetBase() {
+  if (!window.confirm('Réinitialiser toute la base locale ? Une sauvegarde horodatée sera créée avant suppression. Cette action ne touche pas Gmail.')) return;
+  try {
+    const report = await api('/api/maintenance/reset', { method: 'POST', body: { confirm: true } });
+    byId('maintenance-report').textContent = JSON.stringify(report, null, 2);
+    await showSettings();
+    await loadDashboard();
+    showToast('Base réinitialisée après sauvegarde locale.');
+  } catch (error) {
+    showToast(`Réinitialisation refusée : ${error.message}`, true);
   }
 }
 
@@ -956,7 +1137,7 @@ function selectedThreadId() {
 
 async function requestRefresh() {
   try {
-    await createExplicitRequest('ingestion', { full: true, query: 'in:inbox' });
+    await createExplicitRequest('ingestion', { full: true, query: 'in:inbox', localAnalysis: true });
   } catch (error) {
     showToast(`Actualisation non enregistrée : ${error.message}`, true);
   }
@@ -964,7 +1145,7 @@ async function requestRefresh() {
 
 async function requestReanalysis() {
   try {
-    await createExplicitRequest('reanalysis', { threadId: selectedThreadId() });
+    await createExplicitRequest('reanalysis', { threadId: selectedThreadId(), localAnalysis: true });
   } catch (error) {
     showToast(`Réanalyse non enregistrée : ${error.message}`, true);
   }
@@ -1111,6 +1292,7 @@ function bindEvents() {
   byId('draft-decision-form').addEventListener('submit', submitDraftDecision);
   byId('label-decision-form').addEventListener('submit', submitLabelDecision);
   byId('decision-filters').addEventListener('submit', submitDecisionFilters);
+  byId('theme-proposal-form').addEventListener('submit', submitThemeProposal);
   byId('reanalysis-request').addEventListener('click', requestReanalysis);
   byId('correction-form').addEventListener('submit', saveCorrection);
   byId('feedback-form').addEventListener('submit', saveFeedback);
@@ -1129,6 +1311,10 @@ function bindEvents() {
   byId('task-form').addEventListener('submit', saveTask);
   byId('settings-form').addEventListener('submit', saveSettings);
   byId('reset-settings').addEventListener('click', resetSettings);
+  document.querySelectorAll('[data-purge-category]').forEach(button => {
+    button.addEventListener('click', () => purgeCategory(button.dataset.purgeCategory));
+  });
+  byId('reset-base').addEventListener('click', resetBase);
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !byId('detail-view').hidden) {
       showView('dashboard');

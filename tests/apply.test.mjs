@@ -397,3 +397,21 @@ test('une décision pending est annulable sans appel et plus pendant in_progress
   assert.throws(() => cancelDecision(db, decision.id), /non annulable/);
   db.close();
 });
+
+test('envoyé et archiver exige un envoi constaté puis archive seulement après revue factice', async (t) => {
+  const db = demoDb(t);
+  assert.throws(() => createThreadDecision(db, 'thread-002', 'sent_archive', {}, { now: NOW }), /Envoi manuel non constaté/);
+  const latest = db.prepare(`SELECT id FROM messages WHERE thread_id = 'thread-002'
+    ORDER BY date DESC, id DESC LIMIT 1`).get();
+  db.prepare('UPDATE messages SET from_me = 1 WHERE id = ?').run(latest.id);
+  const decision = createThreadDecision(db, 'thread-002', 'sent_archive', {}, { now: NOW + 500 });
+  assert.equal(db.prepare('SELECT inbox FROM conversations WHERE thread_id = \'thread-002\'').get().inbox, 1);
+  const request = confirmLot(db);
+  const adapter = adapterFake();
+  await executeApplicationRequest(db, request.id, { adapter, now: NOW + 3000 });
+  assert.equal(getDecision(db, decision.id).status, 'done');
+  assert.equal(callTypes(adapter).includes('archive_thread'), true);
+  assert.equal(callTypes(adapter).some(type => /send|delete|spam/.test(type)), false);
+  assert.equal(db.prepare('SELECT inbox FROM conversations WHERE thread_id = \'thread-002\'').get().inbox, 0);
+  db.close();
+});

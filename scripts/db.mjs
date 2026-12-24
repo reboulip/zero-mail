@@ -21,10 +21,11 @@ import {
   toUtcIso,
 } from './migration.mjs';
 import { migrateV2ToV3 } from './migration-v3.mjs';
-import { SCHEMA_VERSION, createCurrentSchema, migrateV3ToV4 } from './migration-v4.mjs';
+import { migrateV3ToV4 } from './migration-v4.mjs';
+import { SCHEMA_VERSION, createCurrentSchema, migrateV4ToV5 } from './migration-v5.mjs';
 
 export { INITIAL_SCHEMA_VERSION, createInitialSchema, toUtcIso } from './migration.mjs';
-export { SCHEMA_VERSION } from './migration-v4.mjs';
+export { SCHEMA_VERSION } from './migration-v5.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_DB_PATH = join(SCRIPT_DIR, '..', 'app', 'data', 'zero-mail.db');
@@ -193,6 +194,8 @@ const EMPTY_TABLES = [
   'requests',
   'rex_events',
   'rex_reports',
+  'theme_proposals',
+  'sync_gaps',
 ];
 
 export function isEmptyDb(db) {
@@ -212,7 +215,7 @@ export function initDb(dbPath = DEFAULT_DB_PATH, { now, demo = false } = {}) {
     db.exec('BEGIN IMMEDIATE;');
     try {
       const version = getSchemaVersion(db);
-      if (['1', '2', '3'].includes(version)) {
+      if (['1', '2', '3', '4'].includes(version)) {
         throw new Error(`Migration requise pour cette base v${version} : node scripts/db.mjs migrate`);
       }
       if (version && version !== SCHEMA_VERSION) {
@@ -291,11 +294,11 @@ export function migrateDb(dbPath = DEFAULT_DB_PATH, { now = Date.now(), targetVe
   } finally {
     current.close();
   }
-  if (!['2', '3', '4'].includes(targetVersion)) throw new Error(`Version cible non supportée : ${targetVersion}`);
+  if (!['2', '3', '4', '5'].includes(targetVersion)) throw new Error(`Version cible non supportée : ${targetVersion}`);
   if (version === targetVersion) {
     return { changed: false, backupPath: null, reportPath: null, report: null };
   }
-  if (!['1', '2', '3'].includes(version) || Number(targetVersion) < Number(version)) {
+  if (!['1', '2', '3', '4'].includes(version) || Number(targetVersion) < Number(version)) {
     throw new Error(`Migration impossible : version ${version ?? 'absente'} vers ${targetVersion}`);
   }
 
@@ -330,6 +333,10 @@ export function migrateDb(dbPath = DEFAULT_DB_PATH, { now = Date.now(), targetVe
       }
       if (Number(targetVersion) >= 4 && version === '3') {
         appendStep(migrateV3ToV4(db, { now }), '3->4');
+        version = '4';
+      }
+      if (Number(targetVersion) >= 5 && version === '4') {
+        appendStep(migrateV4ToV5(db, { now }), '4->5');
       }
       if (targetVersion === '2') report = { ...report, steps };
       db.exec('COMMIT;');

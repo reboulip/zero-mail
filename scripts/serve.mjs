@@ -1,12 +1,15 @@
 import http from 'node:http';
 import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs';
-import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { DEFAULT_DB_PATH, SCHEMA_VERSION, openDb } from './db.mjs';
+import { DEFAULT_DB_PATH, SCHEMA_VERSION, openDb, resetDb } from './db.mjs';
 import { getSchemaVersion } from './migration.mjs';
 import { readSettings, resetSettings, writeSettings } from '../app/src/settings.mjs';
 import { getConversation, healthStats, listConversations, upsertTask } from '../app/src/conversations.mjs';
+import { insertSlotIntoLocalDraft } from '../app/src/drafts.mjs';
+import { acceptThemeProposal, cancelThemeProposal, listThemeProposals, proposeTheme } from '../app/src/themes.mjs';
+import { resolveSyncGap } from '../app/src/sync-gaps.mjs';
 import {
   applyRexReport,
   cancelRexReport,
@@ -18,6 +21,14 @@ import {
   recordFeedback,
 } from '../app/src/rex.mjs';
 import { createRequest, getRequest, listProposedSlots, listRequests } from './ingest.mjs';
+import { writeSecurityLog } from './security-log.mjs';
+import {
+  maintenanceVolumes,
+  purgeCache,
+  purgeDecisions,
+  purgeRex,
+  writeRetentionReport,
+} from './retention.mjs';
 import {
   cancelApplicationRequest,
   cancelDecision,
@@ -283,6 +294,79 @@ async function routeApi(req, res, rawPath, dbPath, now, query) {
     send(res, 200, settings);
     return true;
   }
+  if (rawPath === '/api/maintenance' && req.method === 'GET') {
+    const maintenance = withDb(dbPath, true, db => ({
+      volumes: maintenanceVolumes(db),
+      settings: readSettings(db),
+    }));
+    send(res, 200, maintenance);
+    return true;
+  }
+  if (rawPath === '/api/maintenance/purge' && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set(['category', 'confirm', 'before']));
+    if (body.confirm !== true) throw httpError(409, 'Confirmation explicite requise pour la purge');
+    const report = withDb(dbPath, false, db => {
+      if (body.category === 'cache') return purgeCache(db, { now: now(), manual: true, confirm: true, retentionDays: 0 });
+      if (body.category === 'rex') return purgeRex(db, { now: now(), manual: true, confirm: true, retentionDays: 0 });
+      if (body.category === 'decisions') return purgeDecisions(db, { now: now(), confirm: true, before: body.before });
+      throw httpError(400, 'Catégorie de purge invalide');
+    });
+    const reportPath = writeRetentionReport(report, join(dirname(dbPath), 'reports'), now());
+    send(res, 200, { ...report, reportFile: basename(reportPath) });
+    return true;
+  }
+  if (rawPath === '/api/maintenance/reset' && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set(['confirm']));
+    if (body.confirm !== true) throw httpError(409, 'Confirmation explicite requise pour réinitialiser la base');
+    const before = withDb(dbPath, true, db => maintenanceVolumes(db));
+    const result = resetDb(dbPath, { yes: true, now: now(), demo: false });
+    const after = withDb(dbPath, true, db => maintenanceVolumes(db));
+    const report = { category: 'base', manual: true, evaluatedAt: new Date(now()).toISOString(), before, after };
+    const reportPath = writeRetentionReport(report, join(dirname(dbPath), 'reports'), now());
+    send(res, 200, {
+      reset: true,
+      backupCreated: Boolean(result.backupPath),
+      before,
+      after,
+      reportFile: basename(reportPath),
+    });
+    return true;
+  }
+  if (rawPath === '/api/theme-proposals' && req.method === 'GET') {
+    send(res, 200, { proposals: withDb(dbPath, true, db => listThemeProposals(db)) });
+    return true;
+  }
+  if (rawPath === '/api/theme-proposals' && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set(['action', 'themeName', 'destinationName', 'reason']));
+    const proposal = withDb(dbPath, false, db => proposeTheme(db, body, { now: now() }));
+    send(res, 201, { proposal });
+    return true;
+  }
+  const themeProposalMatch = rawPath.match(/^\/api\/theme-proposals\/(\d+)\/(accept|cancel)$/);
+  if (themeProposalMatch && req.method === 'POST') {
+    const body = await readJson(req);
+    const action = themeProposalMatch[2];
+    const proposal = withDb(dbPath, false, db => action === 'accept'
+      ? (assertBodyKeys(body, new Set(['confirm'])), acceptThemeProposal(db, Number(themeProposalMatch[1]), {
+        now: now(), confirm: body.confirm,
+      }))
+      : (assertBodyKeys(body, new Set()), cancelThemeProposal(db, Number(themeProposalMatch[1]), { now: now() })));
+    send(res, 200, { proposal });
+    return true;
+  }
+  const syncGapMatch = rawPath.match(/^\/api\/sync-gaps\/(\d+)\/resolve$/);
+  if (syncGapMatch && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set(['choice', 'confirm', 'doubleConfirm']));
+    const result = withDb(dbPath, false, db => resolveSyncGap(db, Number(syncGapMatch[1]), body.choice, {
+      now: now(), confirm: body.confirm, doubleConfirm: body.doubleConfirm,
+    }));
+    send(res, 200, result);
+    return true;
+  }
   if (rawPath === '/api/decisions' && req.method === 'GET') {
     const decisions = withDb(dbPath, true, db => listDecisions(db, {
       status: query.get('status') || undefined,
@@ -453,6 +537,16 @@ async function routeApi(req, res, rawPath, dbPath, now, query) {
     send(res, 200, { slots });
     return true;
   }
+  const slotInsertMatch = rawPath.match(/^\/api\/conversations\/([^/]+)\/slots\/(\d+)\/insert$/);
+  if (slotInsertMatch && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set());
+    const result = withDb(dbPath, false, db => insertSlotIntoLocalDraft(
+      db, decodeSegment(slotInsertMatch[1]), Number(slotInsertMatch[2]), { now: now() },
+    ));
+    send(res, 200, result);
+    return true;
+  }
   const rexReportMatch = rawPath.match(/^\/api\/rex-reports\/(\d+)\/(apply|cancel)$/);
   if (rexReportMatch && req.method === 'POST') {
     const body = await readJson(req);
@@ -484,6 +578,8 @@ export function createAppServer({
   publicDir = DEFAULT_PUBLIC_DIR,
   srcDir = DEFAULT_SRC_DIR,
   now = () => Date.now(),
+  securityLogDir = null,
+  securityLogMaxBytes = 64 * 1024,
 } = {}) {
   if (!existsSync(dbPath)) throw new Error(`Base introuvable : ${dbPath}`);
   const publicRoot = resolve(publicDir);
@@ -491,21 +587,39 @@ export function createAppServer({
   realpathSync(publicRoot);
   realpathSync(srcRoot);
   const currentTime = typeof now === 'function' ? now : () => now;
+  const recordSecurity = (event, metadata) => {
+    if (!securityLogDir) return;
+    try {
+      writeSecurityLog(securityLogDir, event, metadata, {
+        now: currentTime(), maxBytes: securityLogMaxBytes,
+      });
+    } catch {}
+  };
 
   const server = http.createServer(async (req, res) => {
     const isWrite = !['GET', 'HEAD'].includes(req.method);
     try {
-      if (!ALLOWED_HOSTS.has(req.headers.host)) throw httpError(403, 'Host refusé');
+      if (!ALLOWED_HOSTS.has(req.headers.host)) {
+        recordSecurity('host_rejected', { status: 403 });
+        throw httpError(403, 'Host refusé');
+      }
       if (isWrite) {
-        if (!ALLOWED_ORIGINS.has(req.headers.origin)) throw httpError(403, 'Origin refusée');
+        if (!ALLOWED_ORIGINS.has(req.headers.origin)) {
+          recordSecurity('origin_rejected', { status: 403 });
+          throw httpError(403, 'Origin refusée');
+        }
         const contentType = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-        if (contentType !== 'application/json') throw httpError(415, 'Content-Type application/json requis');
+        if (contentType !== 'application/json') {
+          recordSecurity('content_type_rejected', { status: 415 });
+          throw httpError(415, 'Content-Type application/json requis');
+        }
       }
       const rawPath = (req.url || '/').split('?')[0] || '/';
       const query = new URLSearchParams((req.url || '').split('?')[1] ?? '');
       if (await routeApi(req, res, rawPath, dbPath, currentTime, query)) return;
       serveStatic(req, res, rawPath, publicRoot, srcRoot);
     } catch (error) {
+      recordSecurity('http_error', { status: error.statusCode ?? (isWrite ? 400 : 500), errorCode: 'http_error' });
       sendError(res, error, isWrite ? 400 : 500);
     }
   });
@@ -518,7 +632,7 @@ export function createAppServer({
 }
 
 export function startServer(options = {}) {
-  const server = createAppServer(options);
+  const server = createAppServer({ securityLogDir: join(ROOT_DIR, 'logs'), ...options });
   server.listen(PORT, HOST, () => {
     console.log(`zero-mail disponible sur http://localhost:${PORT} (loopback uniquement)`);
   });

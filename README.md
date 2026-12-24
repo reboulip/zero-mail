@@ -59,13 +59,13 @@ zero-mail/
 │       └── ci.yml             # job test : node --test
 ├── .vibe/
 │   └── skills/
-│       └── mail-assistant/    # skill Vibe : mails/calendar (aligné au lot 5)
+│       └── mail-assistant/    # skill Vibe : mails/calendar (lots 5 à 7)
 │           ├── SKILL.md
 │           └── export-format.md
 ├── app/                       # mini app web locale
 │   ├── public/                # fichiers statiques servis
 │   │   ├── proto/             # prototypes 00→08 validés (v7 + compléments)
-│   │   ├── index.html         # application locale (lots 4 et 5)
+│   │   ├── index.html         # application locale (lots 4 à 7)
 │   │   └── app.css            # styles de l’application (lot 4)
 │   ├── src/                   # code source de l'app (modules JS)
 │   └── data/                  # zero-mail.db (SQLite) + staging JSON jetable
@@ -78,6 +78,8 @@ zero-mail/
 │   ├── preuves-lot-4.md       # preuves et limites du lot 4
 │   ├── preuves-lot-5.md       # preuves et limites du lot 5
 │   ├── preuves-lot-6.md       # preuves et limites du lot 6
+│   ├── preuves-lot-7.md       # preuves, 102/104 critères et limites du lot 7
+│   ├── test-plan.md           # matrice de tests et validations externes
 │   └── versioning.md          # règles SemVer et processus de release
 ├── tests/                     # tests automatisés node:test
 ├── logs/                      # logs techniques avec purge/rotation (D3)
@@ -88,31 +90,28 @@ zero-mail/
     ├── migration.mjs          # schéma cible D6 et migration v1 → v2 (lot 4)
     ├── migration-v3.mjs       # préparation des lots 5 et 6
     ├── migration-v4.mjs       # REX et résultats de demandes (lot 5)
-    ├── ingest.mjs             # ingestion skill → SQLite (lot 5)
-    └── apply.mjs              # exécution D5 injectée par le skill (lot 6)
+    ├── migration-v5.mjs       # rétention, thèmes et écarts de synchro (lot 7)
+    ├── ingest.mjs             # ingestion skill → SQLite (lots 5 et 7)
+    ├── apply.mjs              # exécution D5 injectée par le skill (lot 6)
+    ├── retention.mjs          # évaluation et purges confirmées (lot 7)
+    └── security-log.mjs       # logs JSONL et rotation D3 (lot 7)
 ```
 
-**État après les validations du lot 3 (2026-12-24) :** les spécifications
-fonctionnelles sont validées (SF-098→101 amendées pour l'usage agenda personnel) et
-le **design est validé de D-01 à D-15** : `docs/design.md`, la révision v7 et les
-prototypes `app/public/proto/00→08` couvrent tous les écrans et compléments. Le
-libellé « Marquer comme phishing manqué — retour local » lève l'ambiguïté avec un
-signalement Gmail. Le socle et les tests du lot 1 sont présents ;
-Le lot 4 est implémenté : migration, serveur HTTP sécurisé et frontend local de
-consultation, filtres, tâches et réglages. Le lot 5 ajoute l'ingestion SQLite
-explicite, le cache à double version, les corrections et le REX, les aperçus
-encadrés et les disponibilités Calendar déterministes. Les preuves et limites sont
-dans `docs/preuves-lot-4.md`, `docs/preuves-lot-5.md` et `docs/preuves-lot-6.md`
-(**138 tests verts**). Le lot 6 ajoute les décisions typées, la revue confirmée,
-l'exécution D5 par adaptateur injecté, les reprises réconciliées, les gaps et les
-actions inverses. **Travail arrêté après le lot 6 pour revue utilisateur ; le lot 7
-n'est pas implémenté.** Les cases d’implémentation ne sont cochées qu’avec une
-preuve : **un prototype ne coche aucun critère fonctionnel** (annexe B des specs).
+**État au 2026-12-24, après le lot 7 :** les lots 4 à 7 sont implémentés sur la branche
+de la PR #14. Le socle couvre la migration v5, le serveur loopback, l'ingestion et le
+cache versionné, les règles locales explicables, le REX, les décisions D2/D5 avec
+adaptateurs injectés, les thèmes validés, les écarts de synchronisation, les purges et
+la rotation des logs. **170 tests sont verts** et **102/104 critères SF sont cochés avec
+preuve**. SF-055 et SF-056 restent explicitement ouvertes pour validation avec le
+connecteur Gmail réel ; la revue visuelle et le presse-papiers réel restent manuels.
+Les détails sont dans `docs/preuves-lot-7.md` et `docs/test-plan.md`. **Le lot 7 est le
+dernier lot de développement planifié.** Les cases ne sont cochées qu’avec une preuve :
+**un prototype ne coche aucun critère fonctionnel** (annexe B des specs).
 
-**SF-104/D7 et l'amendement SF-066 sont validés utilisateur le 2026-12-24.** Le lot 4
-pourra donc implémenter le serveur local restreint (loopback, `Host`/`Origin`, JSON,
-racines statiques et CSP) et la migration avec timestamps UTC normalisés. Leur
-validation porte le référentiel à 104 cases, sans cocher les preuves d'implémentation.
+**SF-104/D7 et l'amendement SF-066 sont validés utilisateur le 2026-12-24.** Le serveur
+local restreint (loopback, `Host`/`Origin`, JSON, racines statiques et CSP) et la
+migration avec timestamps UTC normalisés sont implémentés et testés. Leur validation
+porte le référentiel à 104 cases, dont 102 sont cochées avec preuve à la fin du lot 7.
 
 **Voir les prototypes :** ouvrir directement `app/public/proto/*.html` dans un
 navigateur (fonctionne hors ligne). À partir du lot 4, `node scripts/serve.mjs`
@@ -122,7 +121,7 @@ projet : « en ligne » signifie ici **localhost** uniquement.
 ## Commandes de lancement
 
 Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI sur v26). Aucune
-dépendance à installer. Les bases neuves sont en v4 ; une base v1 à v3 existante se
+dépendance à installer. Les bases neuves sont en v5 ; une base v1 à v4 existante se
 migre avec `node scripts/db.mjs migrate` avant de lancer le serveur.
 
 ```bash
@@ -132,7 +131,7 @@ node scripts/db.mjs init
 # Ajouter le jeu de démo sur une base vide
 node scripts/db.mjs init --demo
 
-# Migrer une base v1 existante, avec sauvegarde et rapport (lot 4)
+# Migrer une base v1 à v4 existante, avec sauvegarde et rapport (lots 4 à 7)
 node scripts/db.mjs migrate
 
 # Vérifier la base en lecture seule (détail : docs/requetes-controle.md)
@@ -154,12 +153,19 @@ node scripts/ingest.mjs --db app/data/zero-mail.db --list-requests
 # Traiter une demande confirmée avec un staging jetable produit par le skill
 node scripts/ingest.mjs --db app/data/zero-mail.db --request ID --input app/data/export-ID.json
 
+# Évaluer les rétentions ou purger une catégorie avec confirmation explicite
+node scripts/retention.mjs --db app/data/zero-mail.db evaluate
+node scripts/retention.mjs --db app/data/zero-mail.db purge --category cache --confirm
+
+# Tourner les logs techniques sans journaliser les charges ou secrets
+node scripts/security-log.mjs rotate --dir logs
+
 # Lancer le serveur local sur http://localhost:4319 (loopback uniquement)
 node scripts/serve.mjs
 ```
 
 La démo n’est ajoutée que sur demande explicite avec `--demo`. Les bases neuves sont
-créées directement en version 4. Une base v1 à v3 existante doit être migrée avec `migrate`,
+créées directement en version 5. Une base v1 à v4 existante doit être migrée avec `migrate`,
 qui crée une sauvegarde horodatée et un rapport JSON dans `app/data/`, sans `reset` ni
 appel distant. L’initialisation et la migration sont atomiques.
 `check` ouvre la base en lecture seule et ne crée aucun fichier si le chemin n’existe pas.

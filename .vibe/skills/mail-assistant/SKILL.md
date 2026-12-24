@@ -96,9 +96,11 @@ const result = await executeApplicationRequest(db, requestId, {
 1. Vérifier la demande `ingestion` confirmée et son périmètre. Par défaut, lister
    **toute l'inbox** (`in:inbox`), pas seulement les non lus, avec pagination
    complète. Ne pas élargir à d'autres libellés sans demande explicite.
-2. Récolter les identifiants stables des threads/messages, dates, expéditeurs,
-   objets, snippets, état lu et métadonnées des pièces jointes. Le niveau FULL
-   CONTENT est limité aux conversations qui le nécessitent ; métadonnées et
+2. Lister d'abord tous les identifiants et métadonnées, puis comparer avec SQLite.
+   Récolter dates, expéditeurs, objets, snippets, état lu, `fromMe`, Reply-To,
+   authentification disponible, labels distants et métadonnées des pièces jointes.
+   Le niveau FULL CONTENT est limité aux conversations nouvelles ou modifiées ;
+   une conversation inchangée n'est ni retéléchargée ni réanalysée. Métadonnées et
    snippets suffisent pour les notifications évidentes.
 3. Calculer `sourceVersion` à partir des identifiants, dates, empreintes de contenu
    et labels du thread. Conserver `analysisVersion` : version du prompt, du modèle
@@ -119,9 +121,11 @@ const result = await executeApplicationRequest(db, requestId, {
 ## Réanalyser et ventiler
 
 Une demande `reanalysis` confirmée cible le thread indiqué. Un brouillon local
-n'est généré que si le scope explicite contient `generateDraft: true`. Une nouvelle version
-source invalide les analyses, brouillons et créneaux concernés sans effacer leur
-historique. Une correction manuelle reste sélectionnée avec ses valeurs corrigées,
+n'est généré que si le scope explicite contient `generateDraft: true`. Le scope
+`localAnalysis: true` utilise les règles déterministes de `app/src/local-analysis.mjs`
+lorsque aucune analyse externe n'est fournie, sans appel LLM. Une nouvelle version
+source invalide les analyses, brouillons, tâches, suggestions et créneaux concernés
+sans effacer leur historique ni modifier une demande déjà confirmée. Une correction manuelle reste sélectionnée avec ses valeurs corrigées,
 mais passe « à revalider » ; le nouveau candidat IA n'est pas choisi silencieusement.
 Sous le seuil local de confiance, le type devient `inclassable` et une ventilation
 humaine est requise. Les conflits conservent tous les candidats sans gagnant
@@ -129,8 +133,17 @@ automatique.
 
 L'analyse propose au maximum : one-liner, type (`alire`, `action`, `reponse`,
 `inclassable`), thème, importance justifiée, échéance et sa source/origine, labels
-candidats, brouillon candidat et indicateurs de phishing. Une échéance estimée reste
-distincte d'une échéance déclarée ou confirmée et ne devient jamais « en retard ».
+candidats, brouillon candidat, suggestion Calendar et indicateurs de phishing. Une
+échéance relative est résolue depuis la date du message et le fuseau IANA, puis reste
+« à confirmer ». Une échéance estimée reste distincte d'une échéance déclarée ou
+confirmée et ne devient jamais « en retard ». Le phishing produit des motifs ou
+`indeterminate`, jamais une garantie « mail sûr ».
+
+Les labels distants observés sont comparés aux mappings dans `sync_gaps`, sans correction
+automatique. L'utilisateur choisit explicitement d'appliquer l'état local par une
+décision relue ou d'adopter l'état distant localement. Les créations, renommages,
+fusions et suppressions de thèmes passent par `theme_proposals` : aperçu, validation
+ou annulation, réaffectation sans perte de conversation et aucun appel Gmail implicite.
 
 ## REX local
 
@@ -156,17 +169,20 @@ ou une URL distante automatiquement.
 
 ## Proposer des créneaux — Calendar en lecture seule
 
-1. Exiger une demande `calendar` confirmée avec thread, fenêtre bornée, durée, lieu et
-   fuseau IANA. Lire seulement les événements de cette fenêtre avec le connecteur
-   Calendar, puis les ingérer avec leur version source.
+1. Présenter d'abord la suggestion de durée, fenêtre, lieu, fuseau et justification.
+   Tous les champs sont modifiables. N'effectuer aucun appel Calendar avant la
+   confirmation de la demande `calendar` avec thread, fenêtre bornée, durée, lieu et
+   fuseau IANA. Lire ensuite seulement les événements de cette fenêtre avec le
+   connecteur Calendar, puis les ingérer avec leur version source.
 2. Calculer les candidats localement de façon déterministe. Signaler les
    chevauchements au lieu de les filtrer silencieusement. Masquer les titres des
    événements privés derrière « Occupé ».
 3. Enregistrer datation, fuseau, durée, lieu, version des événements, expiration et
    chevauchements dans `proposed_slots`. Une expiration par défaut de 24 h et une
    invalidation par nouveau message sont visibles dans l'app.
-4. L'utilisateur peut copier un créneau. Ne créer aucun événement, brouillon ou
-   invitation depuis cette lecture.
+4. L'utilisateur peut copier un créneau ou l'insérer dans un brouillon **local** via
+   l'app. Le texte inclut date, horaire, lieu et chevauchements. Ne créer aucun
+   événement, brouillon distant ou invitation depuis cette lecture.
 
 ## Hors scope
 

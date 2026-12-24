@@ -29,6 +29,9 @@ Règles communes :
       "sourceVersion": "sha256-des-messages-et-labels",
       "inbox": true,
       "inboxSince": "2026-03-01T08:00:00.000Z",
+      "remoteLabels": [
+        { "id": "Label_1", "name": "ZeroMail/Client" }
+      ],
       "messages": [
         {
           "id": "message-001",
@@ -36,6 +39,9 @@ Règles communes :
           "subject": "Relance devis",
           "date": "2026-03-17T08:30:00.000Z",
           "unread": true,
+          "fromMe": false,
+          "replyTo": null,
+          "authentication": { "spf": "unknown", "dkim": "unknown", "dmarc": "unknown" },
           "snippet": "Merci de répondre avant vendredi.",
           "contentText": "Contenu texte assaini si FULL CONTENT nécessaire",
           "contentHtml": "<p>HTML non fiable, assaini à l'ingestion</p>",
@@ -56,6 +62,7 @@ Règles communes :
         "deadlineSource": "avant vendredi 18 h",
         "deadlineOrigin": "declared",
         "deadlineTimezone": "Europe/Paris",
+        "deadlineRelative": false,
         "urgencyEstimatedAt": null,
         "proposedLabels": [
           { "name": "ZeroMail/Client", "kind": "theme", "value": "Client", "labelId": "Label_1" }
@@ -65,7 +72,8 @@ Règles communes :
           "status": "indeterminate",
           "motifs": ["Authentification indisponible"],
           "authentication": null
-        }
+        },
+        "calendarSuggestion": null
       }
     }
   ]
@@ -75,12 +83,21 @@ Règles communes :
 - `inboxThreadIds` est la liste complète de l'inbox pour une réconciliation ; `[]`
 - archive localement les conversations absentes sans effacer leur historique.
 - `sourceVersion` change avec les messages, contenus ou labels sources.
+- `remoteLabels` contient les labels effectivement observés sur le thread ; `null`
+  signifie « non observé » et ne crée aucun écart. `fromMe` signale seulement un
+  envoi constaté et ne déclenche aucun archivage automatique.
+- `replyTo` et `authentication` alimentent les motifs de phishing lorsqu'ils sont
+  disponibles. `authentication` accepte uniquement `pass`, `fail` ou `unknown`.
 - `analysisVersion` identifie prompt, modèle et règles. Le skill vérifie ce couple
   dans SQLite **avant** tout appel LLM. Pour réutiliser le cache, `analysis` peut
   être `null` ; une version absente du cache doit être analysée explicitement.
 - `type` : `alire`, `action`, `reponse`, `inclassable` ou `null`.
 - `importance` : `haute`, `moyenne`, `basse` ou `null`.
 - `deadlineOrigin` : `declared`, `estimated`, `confirmed` ou `null`.
+  `deadlineRelative: true` conserve le caractère « à confirmer » de la date calculée.
+- `calendarSuggestion` est `null` ou contient `durationMinutes`, `windowStart`,
+  `windowEnd`, `location`, `timeZone` et `justification`. Il ne provoque aucune
+  lecture Calendar avant confirmation des paramètres modifiés.
 - `phishing.status` : `suspect` ou `indeterminate`, jamais une garantie « sûr ».
 - `attachments` contient uniquement des métadonnées. `contentBase64` est interdit
   dans ce payload et réservé au staging transitoire d'une demande `attachment`.

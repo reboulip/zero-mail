@@ -1,5 +1,23 @@
 import { toUtcIso } from '../../scripts/migration.mjs';
 
+function metaValue(db, key) {
+  return db.prepare('SELECT value FROM meta WHERE key = ?').get(key)?.value ?? null;
+}
+
+function syncStats(db) {
+  const decisionRows = db.prepare(`SELECT status, COUNT(*) AS n FROM decisions
+    WHERE status IN ('pending', 'failed') GROUP BY status`).all();
+  const decisions = Object.fromEntries(decisionRows.map(row => [row.status, row.n]));
+  return {
+    pendingDecisions: decisions.pending ?? 0,
+    failedDecisions: decisions.failed ?? 0,
+    openGaps: db.prepare("SELECT COUNT(*) AS n FROM projection_gaps WHERE status = 'open'").get().n,
+    openSyncGaps: db.prepare("SELECT COUNT(*) AS n FROM sync_gaps WHERE status = 'open'").get().n,
+    lastSuccessfulSync: metaValue(db, 'last_successful_sync'),
+    lastSyncError: parseJson(metaValue(db, 'last_sync_error'), null),
+  };
+}
+
 function parseJson(value, fallback) {
   try {
     return JSON.parse(value);
@@ -21,8 +39,10 @@ function mapConversation(row) {
     deadline_source: row.deadline_source,
     deadline_origin: row.deadline_origin,
     deadline_timezone: row.deadline_timezone,
+    deadline_relative: row.deadline_relative,
     urgency_estimated_at: row.urgency_estimated_at,
     proposed_labels: parseJson(row.proposed_labels_json, []),
+    phishing: parseJson(row.phishing_json, null),
     source_version: row.analysis_source_version,
     analysis_version: row.analysis_version,
     needs_revalidation: row.analysis_needs_revalidation,
@@ -42,6 +62,8 @@ function mapConversation(row) {
     unread: row.unread,
     message_count: row.message_count,
     has_attachments: row.messages_with_attachments > 0,
+    sent_archive_suggested: row.latest_from_me === 1 && row.inbox === 1,
+    calendar_suggestion: parseJson(row.calendar_suggestion_json, null),
     one_liner: row.one_liner,
     type: row.type,
     theme: row.theme,
@@ -54,6 +76,7 @@ function mapConversation(row) {
       title: row.task_title,
       due_at: row.task_due_at,
       status: row.task_status,
+      needs_revalidation: row.task_needs_revalidation,
     } : null,
     decision_status: row.decision_status ?? null,
     draft_status: row.draft_count > 0 ? 'ready' : null,
@@ -70,14 +93,17 @@ const LIST_QUERY = `
       WHERE o.target = c.thread_id ORDER BY d.updated_at DESC, d.id DESC LIMIT 1) AS decision_status,
     (SELECT COUNT(*) FROM drafts dr WHERE dr.thread_id = c.thread_id) AS draft_count,
     (SELECT COUNT(*) FROM messages mc WHERE mc.thread_id = c.thread_id) AS message_count,
+    (SELECT mf.from_me FROM messages mf WHERE mf.thread_id = c.thread_id
+      ORDER BY mf.date DESC, mf.id DESC LIMIT 1) AS latest_from_me,
     (SELECT COUNT(*) FROM messages ma WHERE ma.thread_id = c.thread_id
       AND ma.attachments_json IS NOT NULL AND ma.attachments_json <> '[]') AS messages_with_attachments,
     a.one_liner, a.type, a.confidence, a.justification, a.theme, a.importance,
     a.deadline_at, a.deadline_source, a.deadline_origin, a.deadline_timezone,
-    a.urgency_estimated_at, a.proposed_labels_json,
+    a.deadline_relative, a.urgency_estimated_at, a.proposed_labels_json, a.phishing_json,
     a.source_version AS analysis_source_version, a.analysis_version,
     a.needs_revalidation AS analysis_needs_revalidation, a.selected,
     t.status AS task_status, t.title AS task_title, t.due_at AS task_due_at,
+    t.needs_revalidation AS task_needs_revalidation,
     (SELECT COUNT(*) FROM projection_gaps g
       WHERE g.thread_id = c.thread_id AND g.status = 'open') AS open_gaps
   FROM conversations c
@@ -100,19 +126,13 @@ export function listConversations(db) {
   for (const conversation of conversations) {
     if (Object.hasOwn(byType, conversation.type)) byType[conversation.type] += 1;
   }
-  const decisionRows = db.prepare(`SELECT status, COUNT(*) AS n FROM decisions
-    WHERE status IN ('pending', 'failed') GROUP BY status`).all();
-  const decisions = Object.fromEntries(decisionRows.map(row => [row.status, row.n]));
   return {
     conversations,
     counts: {
       total: conversations.length,
       byType,
       unanalyzed: conversations.filter(row => row.type === null).length,
-      pendingDecisions: decisions.pending ?? 0,
-      failedDecisions: decisions.failed ?? 0,
-      openGaps: db.prepare("SELECT COUNT(*) AS n FROM projection_gaps WHERE status = 'open'").get().n,
-      lastSuccessfulSync: db.prepare('SELECT MAX(last_synced_at) AS value FROM conversations').get().value,
+      ...syncStats(db),
     },
   };
 }
@@ -120,7 +140,7 @@ export function listConversations(db) {
 export function getConversation(db, threadId) {
   const conversation = listConversations(db).conversations.find(row => row.thread_id === threadId);
   if (!conversation) return null;
-  const messages = db.prepare(`SELECT id, thread_id, sender, subject, date, unread, snippet,
+  const messages = db.prepare(`SELECT id, thread_id, sender, subject, date, unread, from_me, snippet,
       content_text, attachments_json, source_fingerprint, source_version
     FROM messages WHERE thread_id = ? ORDER BY date ASC, id ASC`).all(threadId).map(row => ({
     id: row.id,
@@ -129,6 +149,7 @@ export function getConversation(db, threadId) {
     subject: row.subject,
     date: row.date,
     unread: row.unread,
+    from_me: row.from_me,
     snippet: row.snippet,
     content_text: row.content_text,
     attachments: parseJson(row.attachments_json, []),
@@ -137,13 +158,13 @@ export function getConversation(db, threadId) {
   }));
   const analyses = db.prepare(`SELECT id, thread_id, message_id, one_liner, type, confidence,
       justification, theme, importance, proposed_labels_json, deadline_at, deadline_source,
-      deadline_origin, deadline_timezone, urgency_estimated_at, source_version, analysis_version,
-      needs_revalidation, manual, selected, created_at
+      deadline_origin, deadline_timezone, deadline_relative, urgency_estimated_at, source_version, analysis_version,
+      needs_revalidation, manual, selected, created_at, phishing_json
     FROM analyses WHERE thread_id = ? ORDER BY created_at ASC, id ASC`).all(threadId);
   const drafts = db.prepare(`SELECT id, thread_id, message_id, content_text, remote_id,
       source_version, status, needs_revalidation, created_at, updated_at
     FROM drafts WHERE thread_id = ? ORDER BY created_at ASC, id ASC`).all(threadId);
-  const task = db.prepare(`SELECT thread_id, title, due_at, status, created_at, updated_at
+  const task = db.prepare(`SELECT thread_id, title, due_at, status, needs_revalidation, created_at, updated_at
     FROM tasks WHERE thread_id = ?`).get(threadId) ?? null;
   const gaps = db.prepare(`SELECT id, decision_id, thread_id, mapping_id, status, created_at, resolved_at
     FROM projection_gaps WHERE thread_id = ? ORDER BY created_at ASC, id ASC`).all(threadId);
@@ -151,18 +172,14 @@ export function getConversation(db, threadId) {
       d.created_at, d.updated_at, d.migration_review
     FROM decisions d JOIN decision_operations o ON o.decision_id = d.id
     WHERE o.target = ? ORDER BY d.updated_at DESC`).all(threadId);
-  return { conversation, messages, analyses, drafts, task, gaps, decisions };
+  const syncGaps = db.prepare(`SELECT g.*, m.label_name, m.label_id
+    FROM sync_gaps g JOIN label_mappings m ON m.id = g.mapping_id
+    WHERE g.thread_id = ? ORDER BY g.detected_at, g.id`).all(threadId);
+  return { conversation, messages, analyses, drafts, task, gaps, syncGaps, decisions };
 }
 
 export function healthStats(db) {
-  const decisions = Object.fromEntries(db.prepare(`SELECT status, COUNT(*) AS n FROM decisions
-    WHERE status IN ('pending', 'failed') GROUP BY status`).all().map(row => [row.status, row.n]));
-  return {
-    pendingDecisions: decisions.pending ?? 0,
-    failedDecisions: decisions.failed ?? 0,
-    openGaps: db.prepare("SELECT COUNT(*) AS n FROM projection_gaps WHERE status = 'open'").get().n,
-    lastSuccessfulSync: db.prepare('SELECT MAX(last_synced_at) AS value FROM conversations').get().value,
-  };
+  return syncStats(db);
 }
 
 function taskError(message, statusCode = 400) {

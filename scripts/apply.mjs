@@ -100,9 +100,9 @@ function applyProjection(db, decision, operation, remoteId, context, now) {
   if (type === 'mark_read') {
     db.prepare('UPDATE messages SET unread = 0 WHERE thread_id = ?').run(payload.threadId);
   } else if (type === 'archive_thread') {
-    db.prepare('UPDATE conversations SET inbox = 0 WHERE thread_id = ?').run(payload.threadId);
+    db.prepare('UPDATE conversations SET inbox = 0, archived_at = ? WHERE thread_id = ?').run(now, payload.threadId);
   } else if (type === 'restore_inbox') {
-    db.prepare(`UPDATE conversations SET inbox = 1,
+    db.prepare(`UPDATE conversations SET inbox = 1, archived_at = NULL,
       inbox_since = CASE WHEN inbox = 0 THEN ? ELSE inbox_since END,
       inbox_since_estimated = CASE WHEN inbox = 0 THEN 1 ELSE inbox_since_estimated END
       WHERE thread_id = ?`).run(now, payload.threadId);
@@ -122,6 +122,8 @@ function applyProjection(db, decision, operation, remoteId, context, now) {
     );
     db.prepare(`UPDATE label_mappings SET label_id = ?, status = 'active', needs_validation = 0
       WHERE id = ?`).run(labelId, payload.mappingId);
+    db.prepare(`UPDATE sync_gaps SET status = 'resolved', resolved_at = ?
+      WHERE thread_id = ? AND mapping_id = ? AND status = 'open'`).run(now, payload.threadId, payload.mappingId);
   } else if (type === 'remove_label') {
     db.prepare("UPDATE label_mappings SET status = 'obsolete', needs_validation = 0 WHERE id = ?").run(payload.mappingId);
     db.prepare(`UPDATE labels SET status = 'obsolete', updated_at = ?

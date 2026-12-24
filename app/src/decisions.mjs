@@ -340,7 +340,7 @@ export function listDecisions(db, filters = {}) {
 export function createDecision(db, input, { now: nowValue = Date.now() } = {}) {
   assertKeys(input, [
     'actionType', 'threadId', 'operations', 'reason', 'inverseOf', 'riskLevel',
-    'doubleConfirm', 'gapId', 'unmappedLabels',
+    'doubleConfirm', 'gapId', 'syncGapId', 'unmappedLabels',
   ], 'Décision');
   const actionType = requiredText(input.actionType, 'Type de décision', 100);
   const allowedOperations = ACTION_OPERATIONS[actionType];
@@ -368,6 +368,10 @@ export function createDecision(db, input, { now: nowValue = Date.now() } = {}) {
     if (input.gapId !== undefined) {
       const gap = db.prepare("SELECT id FROM projection_gaps WHERE id = ? AND status = 'open'").get(input.gapId);
       if (!gap) throw fail('Gap ouvert introuvable', 404);
+    }
+    if (input.syncGapId !== undefined) {
+      const gap = db.prepare("SELECT id FROM sync_gaps WHERE id = ? AND status = 'open'").get(input.syncGapId);
+      if (!gap) throw fail('Écart de synchronisation ouvert introuvable', 404);
     }
     const operations = [];
     const missingMappings = [];
@@ -408,6 +412,7 @@ export function createDecision(db, input, { now: nowValue = Date.now() } = {}) {
       riskLevel,
       inverseOf: input.inverseOf ?? null,
       gapId: input.gapId ?? null,
+      syncGapId: input.syncGapId ?? null,
       missingMappings: uniqueMissing,
       unmappedLabels: input.unmappedLabels ?? [],
     };
@@ -449,6 +454,13 @@ export function createThreadDecision(db, threadId, actionType, options = {}, { n
     'reason', 'doubleConfirm', 'mappingId', 'draftId', 'contentText', 'inverseOf', 'gapId',
     'labelName', 'approvedName',
   ], 'Action de conversation');
+  if (actionType === 'sent_archive') {
+    const latest = db.prepare(`SELECT from_me FROM messages WHERE thread_id = ?
+      ORDER BY date DESC, id DESC LIMIT 1`).get(threadId);
+    if (!latest || latest.from_me !== 1) {
+      throw fail('Envoi manuel non constaté sur le dernier message : archivage refusé', 409);
+    }
+  }
   const built = threadOperations(db, threadId, actionType, options);
   return createDecision(db, {
     actionType,

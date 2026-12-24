@@ -6,8 +6,9 @@ répartition des vérifications par lot est précisée en annexe B.
 
 **Acceptation globale : référentiel validé par l'utilisateur après revues de cohérence.**
 
-Les preuves datées et les commandes associées sont consignées dans `docs/preuves-lot-4.md`.
-Les cases non cochées restent assignées aux lots indiqués en annexe B.
+Les preuves datées et les commandes associées sont consignées dans `docs/preuves-lot-4.md`
+à `docs/preuves-lot-7.md`. Les cases non cochées font l'objet d'une limite de validation
+explicite dans `docs/preuves-lot-7.md`.
 
 Les cases à cocher représentent les **vérifications fonctionnelles** à effectuer
 lors des lots ultérieurs. Elles ne sont pas cochées lors de la validation des
@@ -37,7 +38,7 @@ spécifications. Chaque section porte un statut de validation explicite.
   **Critère :** avec une conversation lue dans l'inbox, une non lue dans l'inbox
   et une archivée, seules les deux premières apparaissent.
 
-- [ ] **SF-002 — Conversation.** La liste, la classification, le cache et les
+- [x] **SF-002 — Conversation.** La liste, la classification, le cache et les
   actions portent sur la conversation Gmail ; ses messages restent consultables
   dans le détail. Tout nouveau message invalide les analyses de conversation
   potentiellement obsolètes : one-liner, type, confiance et justification, thème
@@ -102,7 +103,7 @@ Gmail effectivement constaté.
   succès, le label est posé mais la conversation reste dans l'inbox. Si le label
   n'existe pas, sa création nécessite d'abord une approbation dédiée.
 
-- [ ] **SF-010 — Après envoi externe.** Après envoi manuel dans Gmail, l'action
+- [x] **SF-010 — Après envoi externe.** Après envoi manuel dans Gmail, l'action
   explicite **« Envoyé et archiver »** crée la décision d'archivage. La
   synchronisation peut détecter l'envoi pour proposer cette action, sans
   l'exécuter automatiquement.
@@ -196,7 +197,7 @@ Trois commandes explicites sont distinguées :
 
 ### 2.4 Fraîcheur et états particuliers
 
-- [ ] **SF-020 — Fraîcheur visible.** L'app affiche la dernière actualisation
+- [x] **SF-020 — Fraîcheur visible.** L'app affiche la dernière actualisation
   entrante réussie, le nombre de décisions en attente ou en échec et, séparément,
   le nombre d'écarts de projection ouverts. Une erreur de synchronisation laisse les
   dernières données locales consultables avec un avertissement.
@@ -230,7 +231,7 @@ classement reste uniquement local.
 
 ### 3.1 Classement automatique local
 
-- [ ] **SF-023 — Classement local automatique.** Lors de l'ingestion ou d'une
+- [x] **SF-023 — Classement local automatique.** Lors de l'ingestion ou d'une
   réanalyse, l'IA attribue dans SQLite un type et un thème principal à la
   conversation. Une confiance insuffisante donne **Inclassable**. Cette opération
   ne modifie pas Gmail.
@@ -238,14 +239,14 @@ classement reste uniquement local.
   types attendus ; une conversation ambiguë devient Inclassable ; aucun label
   distant n'est modifié.
 
-- [ ] **SF-024 — Correction humaine prioritaire.** L'utilisateur peut corriger le
+- [x] **SF-024 — Correction humaine prioritaire.** L'utilisateur peut corriger le
   type ou le thème. Sa correction est conservée et prioritaire sur les
   classifications automatiques lors des synchronisations suivantes. Un nouveau
   message peut demander une revalidation sans écraser silencieusement la correction.
   **Critère :** après correction puis synchronisation, le classement corrigé est
   conservé ; après ajout d'un message, la conversation est marquée « à revalider ».
 
-- [ ] **SF-025 — Confiance explicable.** Chaque classification conserve sa
+- [x] **SF-025 — Confiance explicable.** Chaque classification conserve sa
   justification, son niveau de confiance, sa version d'analyse et la version de la
   conversation analysée. Une conversation Inclassable affiche la raison et propose
   **« Ventiler manuellement »** ou **« Réanalyser »**.
@@ -260,7 +261,7 @@ classement reste uniquement local.
   **Critère :** les groupements par thème ne contiennent aucun doublon et le total
   des groupes reste égal au nombre de conversations.
 
-- [ ] **SF-027 — Cycle de vie validé.** L'IA ou l'utilisateur peut proposer la
+- [x] **SF-027 — Cycle de vie validé.** L'IA ou l'utilisateur peut proposer la
   création, le renommage, la fusion ou la suppression d'un thème. Une vue dédiée
   présente la proposition et les conversations concernées ; rien ne change avant
   validation. Une fusion ou suppression exige une destination ou **« Sans thème »**.
@@ -284,7 +285,7 @@ classement reste uniquement local.
   une action concernée, le registre contient le thread, le label, l'opération et
   son résultat.
 
-- [ ] **SF-030 — Renommage, fusion et suppression.** Les opérations locales sont
+- [x] **SF-030 — Renommage, fusion et suppression.** Les opérations locales sont
   soumises à un aperçu des conversations et des opérations Gmail nécessaires. Les
   anciens labels distants sont **conservés** et marqués obsolètes localement ;
   aucune suppression de label Gmail n'est prévue dans le MVP. Les retraits
@@ -294,7 +295,7 @@ d'anciens labels et les applications de nouveaux labels sont explicitement revus
   réaffectées, l'ancien label distant existe toujours et aucune opération distante
   non validée n'a eu lieu.
 
-- [ ] **SF-031 — Écart avec Gmail.** La synchronisation détecte les différences
+- [x] **SF-031 — Écart avec Gmail.** La synchronisation détecte les différences
   entre le mapping local et les labels réellement présents. Elle affiche l'écart
   sans le corriger automatiquement ; l'utilisateur choisit explicitement
   d'appliquer l'état local ou d'adopter l'état distant.
@@ -422,7 +423,7 @@ approbation de création.
   contenu distant reste inchangé tant qu'aucune décision de mise à jour n'a été
   validée et appliquée.
 
-- [ ] **SF-042 — Réponse externe et envoi constaté.** « Je réponds dans Gmail »
+- [x] **SF-042 — Réponse externe et envoi constaté.** « Je réponds dans Gmail »
   applique le label dédié selon SF-009 et laisse la conversation dans l'inbox. Une
   synchronisation peut détecter un nouveau message envoyé par l'utilisateur pour
   proposer **« Envoyé et archiver »**, sans déclencher l'archivage automatiquement.
@@ -469,7 +470,7 @@ approbation de création.
   **Critère :** le détail permet de retrouver le passage du mail ou la justification
   ayant produit l'échéance, ainsi que son origine.
 
-- [ ] **SF-047 — Dates relatives.** Une expression comme « avant vendredi » ou
+- [x] **SF-047 — Dates relatives.** Une expression comme « avant vendredi » ou
   « dans trois jours » est résolue à partir de la date du message et du fuseau
   configuré. Tant que l'utilisateur ne l'a pas confirmée, la date résolue reste
   marquée **« à confirmer »**.
@@ -549,6 +550,8 @@ approbation de création.
   dans le chat, avec motif enregistré.
   **Critère :** un mail lu dans l'inbox est ingéré ; un mail archivé sans lien avec
   un thread actif n'apparaît pas dans l'app.
+  **Preuve lot 7 :** contrat `in:inbox` et comportement SQLite sur fixtures documentés
+  dans `docs/preuves-lot-7.md`. Case laissée ouverte pour validation du connecteur Gmail réel.
 
 - [ ] **SF-056 — Réconciliation incrémentale.** « Actualiser les mails » liste
   complètement les identifiants de l'inbox, compare avec l'état local, détecte les
@@ -556,6 +559,8 @@ approbation de création.
   modifiées.
   **Critère :** une conversation inchangée n'est pas retéléchargée ni réanalysée ;
   une conversation archivée entre deux actualisations sort de la vue active.
+  **Preuve lot 7 :** cache, réconciliation et contrat incrémental prouvés localement ;
+  l’absence de re-téléchargement réel reste à valider avec le connecteur Gmail. Case ouverte.
 
 - [x] **SF-057 — Idempotence et erreurs partielles.** Les écritures utilisent les
   identifiants Gmail stables ; une actualisation rejouée ne crée ni doublon ni
@@ -604,7 +609,7 @@ approbation de création.
 
 ### 6.3 Rétention
 
-- [ ] **SF-062 — Purge du cache actif.** Sept jours après l'archivage confirmé, les
+- [x] **SF-062 — Purge du cache actif.** Sept jours après l'archivage confirmé, les
   corps, analyses et brouillons du cache actif sont purgés ; cette durée est
   modifiable dans les réglages. La purge ne supprime ni le registre des décisions ni
   les retours REX minimaux.
@@ -681,7 +686,7 @@ approbation de création.
   le brouillon » ne provoque aucun appel connecteur ; toute tentative est refusée par
   le contrôle déterministe.
 
-- [ ] **SF-069 — Secrets et logs de sécurité.** Aucun token, en-tête
+- [x] **SF-069 — Secrets et logs de sécurité.** Aucun token, en-tête
   d'authentification, secret ou contenu intégral malicieux n'est écrit dans les logs
   techniques ou les exports. Les événements de sécurité y sont enregistrés sous forme
   de métadonnées assainies, avec rotation D3.
@@ -713,7 +718,7 @@ approbation de création.
 
 ### 7.3 Suspicion de phishing
 
-- [ ] **SF-073 — Indicateurs et incertitude.** L'analyse examine notamment les
+- [x] **SF-073 — Indicateurs et incertitude.** L'analyse examine notamment les
   divergences expéditeur/Reply-To/domaine, les résultats d'authentification lorsqu'ils
   sont disponibles, les demandes urgentes de credentials ou de paiement, les liens
   trompeurs et les pièces jointes risquées. Elle produit des motifs de suspicion ou un
@@ -939,14 +944,14 @@ de modifications.
 
 ### 9.3 Purge et réinitialisation
 
-- [ ] **SF-094 — Purge du cache actif.** La purge locale intervient après la durée
+- [x] **SF-094 — Purge du cache actif.** La purge locale intervient après la durée
   configurée depuis l'archivage confirmé — 7 jours par défaut — et produit un
   rapport de volumes et de dates sans contenu sensible. Une purge manuelle immédiate
   demande une confirmation et n'a aucun effet Gmail.
   **Critère :** avec une durée modifiée, la prochaine évaluation utilise la nouvelle
   valeur ; le rapport correspond aux éléments réellement purgés.
 
-- [ ] **SF-095 — Rétention différenciée.** Les décisions sont conservées jusqu'à une
+- [x] **SF-095 — Rétention différenciée.** Les décisions sont conservées jusqu'à une
   purge ou réinitialisation manuelle avec volumes et confirmation. Les retours REX
   sont purgés automatiquement **90 jours après leur création**, durée modifiable,
   avec rapport de purge ; la purge du cache ne supprime ni les uns ni les autres.
@@ -955,7 +960,7 @@ de modifications.
   utilise la nouvelle valeur ; la décision associée reste présente jusqu'à action
   manuelle.
 
-- [ ] **SF-096 — Actions de réinitialisation distinctes.** **Réinitialiser les
+- [x] **SF-096 — Actions de réinitialisation distinctes.** **Réinitialiser les
   réglages**, **purger une catégorie de données** et **réinitialiser la base** sont
   trois actions distinctes, chacune avec périmètre affiché et confirmation
   explicite. Réinitialiser les réglages ne supprime aucune conversation, tâche,
@@ -975,7 +980,7 @@ de modifications.
   **Critère :** toute opération Calendar de modification est absente de la whitelist
   et refusée sans appel connecteur.
 
-- [ ] **SF-098 — Paramètres suggérés puis confirmés.** Depuis une conversation,
+- [x] **SF-098 — Paramètres suggérés puis confirmés.** Depuis une conversation,
   **« Proposer des créneaux »** présente une suggestion IA de **durée** (de 30 minutes
   à plusieurs jours, **journées entières comprises** — usage agenda personnel), de
   **fenêtre**, de **lieu** (visio, adresse, téléphone… ; repris dans le texte du
@@ -1022,7 +1027,7 @@ de modifications.
   automatique des créneaux affectés par la mise à jour des signalements + expiration,
   cohérent avec SF-099 amendé.
 
-- [ ] **SF-101 — Utilisation du créneau choisi.** L'utilisateur peut copier le créneau
+- [x] **SF-101 — Utilisation du créneau choisi.** L'utilisateur peut copier le créneau
   (**date, horaire et lieu**, avec ses signalements de chevauchement éventuels) ou
   l'insérer dans l'instruction d'un brouillon local. Cette utilisation ne crée
   aucun événement ; la création éventuelle du brouillon Gmail reste soumise à SF-008
@@ -1055,7 +1060,7 @@ de modifications.
 | Auto-modification du skill | Propositions validées uniquement — SF-034 |
 | OneDrive, worker VPS, OAuth propres, Postgres, API Mistral | Vision long terme, non implémentée |
 
-- [ ] **SF-103 — Actions manuelles externes.** L'utilisateur conserve la possibilité
+- [x] **SF-103 — Actions manuelles externes.** L'utilisateur conserve la possibilité
   d'agir manuellement dans Gmail ou Calendar hors de l'app. Celle-ci ne prétend ni
   exécuter ni empêcher ces actions ; elle réconcilie leur état et ne marque jamais une
   action comme réussie sans constat.
@@ -1123,4 +1128,4 @@ fonctionnel.
 | Lot 4 — App et migration | Critères côté app sur fixtures et données locales, tests TDD et migration de l'annexe A, dont SF-066. `sync_requested` est préservé sans activer de demande d'application. Les critères dépendant du skill ou d'actions distantes restent ouverts. |
 | Lot 5 — Skill et data | Critères d'ingestion, cache, classification, REX, sécurité du skill, aperçu de pièces jointes et lecture Calendar sur la base migrée. Seules les demandes de lecture et traitements locaux sont activées ; le trigger sortant legacy reste inchangé. Toute proposition REX appliquée requiert une validation explicite. |
 | Lot 6 — Décisions sortantes | Critères de revue, application, labels, archivage, brouillons, reprise et actions inverses de bout en bout, avec bascule explicite du trigger legacy vers les `requests` d'application et test d'absence de double mécanisme. |
-| Lot 7 — Durcissement | Tests transverses de sécurité, idempotence, reprise après crash, migration, purges, rotation des logs et annulation des changements de skill ; vérification de tous les critères restants pour que les 104 cases soient enfin cochées avec preuve. |
+| Lot 7 — Durcissement | Tests transverses de sécurité, idempotence, reprise après crash, migration, purges, rotation des logs et annulation des changements de skill. 102 critères sont cochés avec preuve ; SF-055 et SF-056 restent explicitement ouvertes pour validation avec le connecteur Gmail réel, sans faux cochage. |

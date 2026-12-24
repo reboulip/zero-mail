@@ -229,7 +229,8 @@
 
       <section class="panel" aria-labelledby="calendar-title">
         <h2 id="calendar-title">Disponibilités locales</h2>
-        <p class="hint">La demande est confirmée ici, puis traitée par le skill. L’app ne lit pas Calendar et ne crée aucun événement.</p>
+        <p class="hint">La suggestion est modifiable. Aucun appel Calendar n’a lieu avant confirmation de ces paramètres ; l’app ne crée aucun événement.</p>
+        <p id="calendar-suggestion-justification" class="hint"></p>
         <form id="calendar-form">
           <div class="grid-2">
             <div class="field">
@@ -242,7 +243,7 @@
             </div>
             <div class="field">
               <label for="calendar-duration">Durée en minutes</label>
-              <input id="calendar-duration" type="number" min="1" max="10080" value="60" required>
+              <input id="calendar-duration" type="number" min="30" max="10080" value="60" required>
             </div>
             <div class="field">
               <label for="calendar-location">Lieu</label>
@@ -253,7 +254,7 @@
               <input id="calendar-timezone" type="text" maxlength="100" required>
             </div>
           </div>
-          <button class="btn" type="submit">Demander des créneaux</button>
+          <button class="btn" type="submit">Confirmer les paramètres et demander des créneaux</button>
         </form>
         <div id="detail-slots"></div>
       </section>
@@ -266,6 +267,7 @@
           <button class="btn" type="button" data-decision-action="action_done" id="action-done-button">Action faite</button>
           <button class="btn-tertiary" type="button" data-decision-action="ignore_archive">Ignorer et archiver</button>
           <button class="btn-tertiary" type="button" data-decision-action="reply_external" id="reply-external-button">Je réponds dans Gmail</button>
+          <button class="btn-tertiary" type="button" data-decision-action="sent_archive" id="sent-archive-button" hidden>Envoyé et archiver</button>
         </div>
         <form id="draft-decision-form">
           <div class="field">
@@ -360,6 +362,27 @@
         <input id="decision-to" type="datetime-local">
         <button class="btn-tertiary" type="submit">Filtrer</button>
       </form>
+      <section class="panel" aria-labelledby="themes-title">
+        <h2 id="themes-title">Propositions de thèmes</h2>
+        <p class="hint">La proposition et son aperçu sont locaux. L’acceptation réaffecte SQLite sans exécuter les opérations Gmail listées.</p>
+        <form id="theme-proposal-form" class="row">
+          <label for="theme-action">Action</label>
+          <select id="theme-action">
+            <option value="create">Créer</option>
+            <option value="rename">Renommer</option>
+            <option value="merge">Fusionner</option>
+            <option value="delete">Supprimer localement</option>
+          </select>
+          <label for="theme-name">Thème source</label>
+          <input id="theme-name" type="text" maxlength="255" required>
+          <label for="theme-destination">Destination ou « Sans thème »</label>
+          <input id="theme-destination" type="text" maxlength="255">
+          <label for="theme-reason">Justification</label>
+          <input id="theme-reason" type="text" maxlength="2000" required>
+          <button class="btn-tertiary" type="submit">Proposer et prévisualiser</button>
+        </form>
+        <div id="theme-proposals"></div>
+      </section>
       <div id="application-review" class="panel"></div>
       <div id="decisions-list"></div>
     </section>
@@ -418,6 +441,18 @@
           <button id="reset-settings" class="btn btn-danger" type="button">Réinitialiser les réglages</button>
         </div>
       </form>
+      <section class="panel" aria-labelledby="maintenance-title">
+        <h2 id="maintenance-title">Maintenance locale</h2>
+        <p class="hint">Purge du cache, purge du REX, purge des décisions et réinitialisation de la base sont des actions distinctes. Chaque action affiche son périmètre et demande une confirmation. La base est sauvegardée avant reset.</p>
+        <pre id="maintenance-volumes"></pre>
+        <div class="row">
+          <button class="btn-tertiary" type="button" data-purge-category="cache">Purger le cache maintenant</button>
+          <button class="btn-tertiary" type="button" data-purge-category="rex">Purger le REX maintenant</button>
+          <button class="btn-tertiary" type="button" data-purge-category="decisions">Purger les décisions</button>
+          <button id="reset-base" class="btn btn-danger" type="button">Réinitialiser la base avec sauvegarde</button>
+        </div>
+        <pre id="maintenance-report" role="status"></pre>
+      </section>
     </section>
   </main>
 

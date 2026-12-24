@@ -50,7 +50,7 @@ test('la migration sauvegarde la v1 et préserve les données sans exécution so
 
   const result = migrateDb(dbPath, { now: NOW });
   assert.equal(result.changed, true);
-  assert.equal(SCHEMA_VERSION, '4');
+  assert.equal(SCHEMA_VERSION, '5');
   assert.ok(existsSync(result.backupPath));
   assert.ok(existsSync(result.reportPath));
   assert.equal(statSync(result.reportPath).mode & 0o777, 0o600);
