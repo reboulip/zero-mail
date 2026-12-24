@@ -50,7 +50,12 @@ Détail complet : `docs/architecture.md`.
 ```
 zero-mail/
 ├── README.md                  # ce fichier
+├── LICENSE                    # licence Apache 2.0
+├── VERSION                    # version SemVer courante (0.1.0)
 ├── AGENTS.md                  # règles du projet pour les agents
+├── .github/
+│   └── workflows/
+│       └── ci.yml             # job test : node --test tests/
 ├── .vibe/
 │   └── skills/
 │       └── mail-assistant/    # skill Vibe : mails/calendar (aligné au lot 5)
@@ -66,10 +71,12 @@ zero-mail/
 │   ├── plan-lots.md           # lots de développement et critères d'acceptation
 │   ├── requetes-controle.md   # requêtes SQL de contrôle du socle (lot 1)
 │   ├── specs-fonctionnelles.md # specs co-construites à cocher (lot 2)
-│   └── design.md              # style et prototypes d'écrans (lot 3)
-├── tests/                     # tests automatisés node:test (lot 1 : db.test.mjs)
+│   ├── design.md              # style et prototypes d'écrans (lot 3)
+│   └── versioning.md          # règles SemVer et processus de release
+├── tests/                     # tests automatisés node:test
 ├── logs/                      # logs techniques avec purge/rotation (D3)
 └── scripts/
+    ├── version.mjs            # lecture, contrôle et bump SemVer
     ├── serve.mjs              # serveur local sans dépendances, port 4319 (lot 4)
     ├── db.mjs                 # init/schéma/seed SQLite (lot 1)
     └── ingest.mjs             # ingestion skill → SQLite (lot 5)
@@ -105,7 +112,10 @@ node scripts/db.mjs check
 # Réinitialiser la base (schéma + démo, efface l'existant)
 node scripts/db.mjs reset
 
-# Lancer les tests du socle SQLite (lot 1)
+# Vérifier la version SemVer
+node scripts/version.mjs check
+
+# Lancer tous les tests
 node --test tests/
 
 # Lot 4, fichier pas encore créé : lancer l'app sur http://localhost:4319
@@ -114,6 +124,24 @@ node scripts/serve.mjs
 
 Une fois le serveur du lot 4 créé, ouvrir http://localhost:4319 dans le navigateur
 (ou un onglet Browser de Vibe Desktop).
+
+## Conventions du dépôt
+
+- Visibilité cible : dépôt **public**, sous licence **Apache License 2.0**
+  (`LICENSE`). Tant que la visibilité effective n'est pas confirmée, ne pas publier
+  le dépôt. Les données personnelles, les secrets et les fichiers locaux exclus par
+  `.gitignore` ne doivent jamais être publiés.
+- `main` est la branche stable ; `develop` est la branche d'intégration.
+- Les branches de travail utilisent `feat/`, `fix/`, `hotfix/` ou `maint/` et partent
+  de `develop`. Les changements passent par une PR vers `develop`, puis par une PR de
+  `develop` vers `main` après validation.
+- La CI (`.github/workflows/ci.yml`) exécute `node scripts/version.mjs check` puis
+  `node --test tests/`. La règle cible pour `main` est une PR avec le check `test`
+  strict ; force-pushs et suppressions seront interdits une fois la protection appliquée.
+- Versionnement **SemVer** strict `X.Y.Z` : `VERSION` est la source unique, les tags
+  sont `vX.Y.Z` sur `main`, et les bumps sont manuels sur `develop`. Détails :
+  `docs/versioning.md`.
+- Le détail des règles pour les agents Vibe est dans `AGENTS.md`.
 
 ## Cas d'usage prioritaires (prototype)
 
