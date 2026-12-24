@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Journal de harnais — zero-mail</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #101214;
+      --panel: #181b1f;
+      --panel-alt: #20242a;
+      --text: #e8eaed;
+      --muted: #aab2bd;
+      --border: #343a43;
+      --accent: #82b1e6;
+      --warn: #f0809f;
+      --ok: #8bc7a5;
+      --violet: #b3a2e0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, sans-serif; }
+    header, main, footer { width: min(1180px, calc(100% - 32px)); margin: auto; }
+    header { padding: 42px 0 24px; }
+    h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 40px); line-height: 1.15; }
+    h2 { margin: 0 0 14px; font-size: 20px; }
+    h3 { margin: 0 0 6px; font-size: 16px; }
+    p { margin: 6px 0; }
+    a { color: var(--accent); }
+    button, input, select, textarea { font: inherit; }
+    button, .button { border: 1px solid var(--border); border-radius: 7px; background: var(--panel-alt); color: var(--text); padding: 8px 12px; cursor: pointer; }
+    button:hover, .button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #101214; font-weight: 700; }
+    button.danger { color: var(--warn); }
+    input, select, textarea { width: 100%; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); padding: 9px 10px; }
+    textarea { min-height: 110px; resize: vertical; }
+    label { display: grid; gap: 5px; color: var(--muted); font-size: 13px; }
+    section { margin: 18px 0; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .card { padding: 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel-alt); }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+    .badge { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 12px; }
+    .badge.humain { color: var(--warn); border-color: var(--warn); }
+    .badge.décision { color: var(--violet); border-color: var(--violet); }
+    .badge.test { color: var(--ok); border-color: var(--ok); }
+    .badge.branche, .badge.livrable { color: var(--accent); border-color: var(--accent); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 14px; }
+    .toolbar label { min-width: 180px; }
+    .entry { display: grid; grid-template-columns: 150px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--border); }
+    .entry:first-child { border-top: 0; }
+    .entry time { color: var(--muted); font-size: 13px; }
+    .comment { margin-top: 10px; padding: 12px; border-left: 3px solid var(--accent); background: var(--panel-alt); }
+    .comment header { width: auto; padding: 0; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; }
+    .comment p { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .comment-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .comment-form .wide { grid-column: 1 / -1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 13px; }
+    .table-wrap { overflow-x: auto; }
+    .notice { padding: 12px; border-left: 3px solid var(--violet); background: var(--panel-alt); color: var(--muted); }
+    footer { padding: 10px 0 36px; color: var(--muted); font-size: 13px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 700px) {
+      .entry { grid-template-columns: 1fr; gap: 4px; }
+      .comment-form { grid-template-columns: 1fr; }
+      .comment-form .wide { grid-column: auto; }
+      section { padding: 15px; }
+    }
+    @media print {
+      :root { color-scheme: light; }
+      body { background: white; color: black; }
+      section, .card, .comment { background: white; border-color: #bbb; }
+      button, form, .toolbar { display: none !important; }
+      .muted, th, .entry time { color: #444; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Journal de harnais — zero-mail</h1>
+    <p class="muted">Revue des tickets GitHub avec le modèle OOTB <strong>mistral-5-0-flash</strong>, le 24 décembre 2026.</p>
+    <p><a href="https://github.com/reboulip/zero-mail">reboulip/zero-mail</a> · artefact jetable, autonome et hors ligne</p>
+  </header>
+  <main>
+    <section>
+      <h2>Mode d’emploi</h2>
+      <p class="notice">Ce fichier ne contacte aucun serveur. Les commentaires sont enregistrés uniquement dans le stockage local de ce navigateur. Pour me les transmettre, clique sur <strong>Exporter les commentaires JSON</strong>, puis joins le fichier téléchargé dans la conversation. L’import JSON permet de recharger un export précédent.</p>
+      <div class="actions">
+        <button class="primary" id="export-top" type="button">Exporter les commentaires JSON</button>
+        <button id="print" type="button">Imprimer / PDF</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Branches et livraison</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Branche</th><th>Rôle</th><th>État</th></tr></thead>
+          <tbody id="branches"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Tickets et arbitrage</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ticket</th><th>Traitement retenu</th><th>État initial</th></tr></thead>
+          <tbody id="tickets"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Chronologie de travail</h2>
+      <div class="toolbar">
+        <label>Catégorie
+          <select id="category-filter">
+            <option value="">Toutes</option>
+            <option value="Humain">Interventions humaines</option>
+            <option value="Décision">Décisions</option>
+            <option value="Branche">Branches</option>
+            <option value="Test">Tests</option>
+            <option value="Incident">Incidents et corrections</option>
+            <option value="Livrable">Livrables</option>
+          </select>
+        </label>
+        <label>Recherche
+          <input id="text-filter" type="search" placeholder="mot-clé, ticket, commande…">
+        </label>
+      </div>
+      <div id="timeline"></div>
+    </section>
+
+    <section>
+      <h2>Vérifications déjà exécutées</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Commande / contrôle</th><th>Résultat</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Commentaires pour configurer le harnais</h2>
+      <form id="comment-form" class="comment-form">
+        <label>Ton nom ou pseudo (facultatif)
+          <input id="comment-author" maxlength="80" autocomplete="name" placeholder="Romain">
+        </label>
+        <label>Type de retour
+          <select id="comment-kind">
+            <option value="Décision">Décision / arbitrage</option>
+            <option value="Branche">Branches / livraison</option>
+            <option value="Ticket">Ticket / périmètre</option>
+            <option value="Test">Tests / vérification</option>
+            <option value="Harnais">Harnais / skills / règles</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </label>
+        <label>Ticket concerné (facultatif)
+          <select id="comment-ticket">
+            <option value="">Aucun / global</option>
+            <option value="#2">#2 — Skill mail-assistant</option>
+            <option value="#3">#3 — Sécurité du serveur local</option>
+            <option value="#4">#4 — Reset avec sauvegarde</option>
+            <option value="#5">#5 — Fichiers de base ignorés</option>
+            <option value="#6">#6 — Dates UTC</option>
+            <option value="#7">#7 — Init fiable</option>
+            <option value="#8">#8 — Commande de test</option>
+            <option value="#9">#9 — Maquettes manquantes</option>
+          </select>
+        </label>
+        <label>Repère dans le journal (facultatif)
+          <input id="comment-ref" maxlength="120" placeholder="ex. décision sur develop, Node 22…">
+        </label>
+        <label class="wide">Commentaire
+          <textarea id="comment-text" required maxlength="5000" placeholder="Ce que tu aurais attendu, ce qui est à changer dans les règles, skills ou le déroulement…"></textarea>
+        </label>
+        <div class="wide actions">
+          <button class="primary" type="submit">Ajouter le commentaire</button>
+          <button id="export" type="button">Exporter les commentaires JSON</button>
+          <label class="button">Importer un JSON<input id="import" type="file" accept="application/json,.json" hidden></label>
+          <button id="clear" class="danger" type="button">Effacer les commentaires locaux</button>
+        </div>
+      </form>
+      <div id="comments" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer>Les entrées décrivent le travail réel et distinguent les faits, les décisions et les validations encore attendues. Aucune validation humaine n’est présumée.</footer>
+
+  <script id="journal-data" type="application/json">
+  {
+    "schema": "zero-mail-harness-journal/v1",
+    "repository": "reboulip/zero-mail",
+    "model": "mistral-5-0-flash",
+    "baseBranch": "develop",
+    "journalBranch": "vibe/journal-harnais-b82a39",
+    "branches": [
+      { "name": "develop", "role": "Base d’intégration imposée par AGENTS.md", "state": "Identifiée et clonée" },
+      { "name": "vibe/journal-harnais-b82a39", "role": "Artefact de feedback isolé", "state": "Créée depuis develop" },
+      { "name": "vibe/review-fixes-b82a39", "role": "Correctifs des tickets de revue", "state": "Prévue depuis develop" }
+    ],
+    "tickets": [
+      { "id": "#2", "treatment": "Corriger immédiatement les contradictions de sécurité du skill et le YAML", "state": "Correctif prévu" },
+      { "id": "#3", "treatment": "Spécifier Host, Origin, écoute loopback, fichiers et CSP ; ne pas implémenter le lot 4 dans cette conversation", "state": "Spécification à préparer, tests serveur au lot 4" },
+      { "id": "#4", "treatment": "Exiger --yes, afficher les volumes et sauvegarde VACUUM INTO avant reset", "state": "Correctif prévu" },
+      { "id": "#5", "treatment": "Ignorer tout app/data/, protéger les permissions et tester git check-ignore", "state": "Correctif prévu" },
+      { "id": "#6", "treatment": "Normaliser les dates en UTC, corriger les contrats et tester le tri ; ingestion réelle reste au lot 5", "state": "Correctif du socle prévu" },
+      { "id": "#7", "treatment": "Versionner dès createSchema, transaction atomique, --demo explicite et check en lecture seule", "state": "Correctif prévu" },
+      { "id": "#8", "treatment": "Remplacer node --test tests/ par node --test et ajouter un package.json sans dépendances", "state": "Reproduit sur Node 22.24.0" },
+      { "id": "#9", "treatment": "Compléter les prototypes sans cocher les critères ni se substituer à la validation utilisateur", "state": "v7 couvre déjà le label absent ; autres maquettes à préparer" }
+    ],
+    "entries": [
+      { "id": "e01", "at": "2026-12-24T09:38:06Z", "category": "Cadrage", "title": "Inventaire GitHub initial", "body": "Recherche du dépôt et des tickets depuis le compte authentifié reboulip, sans dépôt présélectionné." },
+      { "id": "e02", "at": null, "category": "Incident", "title": "Mauvaise piste famille-busson", "body": "Une grappe de tickets récents a d’abord fait choisir reboulip/famille-busson. Le dépôt a été cloné mais aucun ticket n’a été modifié et aucun changement n’a été livré." },
+      { "id": "e03", "at": null, "category": "Humain", "title": "Correction du périmètre", "body": "L’utilisateur précise qu’il faut travailler sur zero-mail et non famille-busson." },
+      { "id": "e04", "at": null, "category": "Humain", "title": "Demande de mémoire projet", "body": "L’utilisateur demande de retenir le dépôt GitHub dans la mémoire du projet." },
+      { "id": "e05", "at": null, "category": "Humain", "title": "Propriétaire confirmé", "body": "L’utilisateur confirme que le projet se trouve sous son compte reboulip. Le dépôt retenu est reboulip/zero-mail." },
+      { "id": "e06", "at": null, "category": "Humain", "title": "Accès GitHub autorisé", "body": "Après une première réponse 404 probablement liée aux droits de l’application, l’utilisateur indique que l’accès est configuré." },
+      { "id": "e07", "at": "2026-12-24T09:47:00Z", "category": "Cadrage", "title": "Accès confirmé et dépôt cloné", "body": "reboulip/zero-mail est accessible. Huit tickets ouverts sont identifiés : #2 à #9. Les PR #1 et #10 sont déjà fusionnées dans develop." },
+      { "id": "e08", "at": null, "category": "Décision", "title": "Base de travail : develop", "body": "AGENTS.md impose les branches de travail depuis develop, puis une PR vers develop. main est stable et ne reçoit pas de push direct." },
+      { "id": "e09", "at": null, "category": "Décision", "title": "Respect des lots validés", "body": "Les correctifs du socle et du skill sont traités, mais le serveur du lot 4 et l’ingestion du lot 5 ne sont pas implémentés dans cette conversation transverse. Les specs et maquettes restent des propositions à valider." },
+      { "id": "e10", "at": null, "category": "Analyse", "title": "Revue des changements Claude déjà fusionnés", "body": "La PR #1 ajoute conventions, CI et SemVer. La PR #10 ajoute le design v7, encore marqué D-14 à valider. v7 couvre déjà le signal de label absent du ticket #9." },
+      { "id": "e11", "at": null, "category": "Test", "title": "Reproduction du ticket #8", "body": "Sur Node v22.24.0, node --test tests/ échoue avec MODULE_NOT_FOUND. node --test découvre les tests et exécute 25 tests avec succès." },
+      { "id": "e12", "at": null, "category": "Analyse", "title": "Reproduction des risques du socle", "body": "git check-ignore confirme que les sauvegardes .bak, .sqlite et le journal SQLite ne sont pas ignorés. Le code de reset ne demande ni confirmation ni sauvegarde ; init seed automatiquement et check ouvre la base en écriture." },
+      { "id": "e13", "at": null, "category": "Branche", "title": "Branche du journal créée", "body": "vibe/journal-harnais-b82a39 est créée depuis develop dans un worktree séparé pour ne pas mélanger l’artefact de feedback avec les correctifs." },
+      { "id": "e14", "at": null, "category": "Humain", "title": "Demande du journal de feedback", "body": "L’utilisateur demande un journal macro consultable : branches, étapes, décisions, interventions humaines, avec commentaires et export JSON pour configurer le harnais." },
+      { "id": "e15", "at": null, "category": "Livrable", "title": "Artefact HTML autonome ajouté", "body": "Le journal fonctionne hors ligne, conserve les commentaires localement et permet export/import JSON. Il sera livré dans une PR draft séparée." }
+    ],
+    "checks": [
+      { "check": "node --version", "result": "v22.24.0" },
+      { "check": "node --test tests/", "result": "Échec reproduit : Cannot find module …/tests" },
+      { "check": "node --test", "result": "25 tests réussis, 0 échec avant modifications" },
+      { "check": "git check-ignore sur app/data/", "result": "Sauvegardes .bak, .sqlite et .db-journal non ignorées — ticket #5 confirmé" },
+      { "check": "VACUUM INTO avec paramètre sur Node 22", "result": "Fonctionne sur une base jetable ; base relue en readOnly" }
+    ]
+  }
+  </script>
+  <script>
+    const data = JSON.parse(document.getElementById('journal-data').textContent);
+    const storageKey = 'zero-mail-harness-comments-v1';
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+    const loadComments = () => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    };
+    let comments = loadComments();
+    const saveComments = () => {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(comments));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const formatDate = value => value ? new Date(value).toLocaleString('fr-FR') : 'Horodatage non disponible';
+    const renderBranches = () => {
+      document.getElementById('branches').innerHTML = data.branches.map(branch => `
+        <tr><td class="mono">${escapeHtml(branch.name)}</td><td>${escapeHtml(branch.role)}</td><td>${escapeHtml(branch.state)}</td></tr>
+      `).join('');
+    };
+    const renderTickets = () => {
+      document.getElementById('tickets').innerHTML = data.tickets.map(ticket => `
+        <tr><td><strong>${escapeHtml(ticket.id)}</strong></td><td>${escapeHtml(ticket.treatment)}</td><td>${escapeHtml(ticket.state)}</td></tr>
+      `).join('');
+    };
+    const renderChecks = () => {
+      document.getElementById('checks').innerHTML = data.checks.map(check => `
+        <tr><td class="mono">${escapeHtml(check.check)}</td><td>${escapeHtml(check.result)}</td></tr>
+      `).join('');
+    };
+    const renderTimeline = () => {
+      const category = document.getElementById('category-filter').value;
+      const query = document.getElementById('text-filter').value.trim().toLocaleLowerCase('fr');
+      const entries = data.entries.filter(entry => {
+        const inCategory = !category || entry.category === category;
+        const haystack = `${entry.title} ${entry.body} ${entry.category}`.toLocaleLowerCase('fr');
+        return inCategory && (!query || haystack.includes(query));
+      });
+      document.getElementById('timeline').innerHTML = entries.length ? entries.map(entry => `
+        <article class="entry">
+          <time>${escapeHtml(formatDate(entry.at))}</time>
+          <div><span class="badge ${escapeHtml(entry.category.toLocaleLowerCase('fr'))}">${escapeHtml(entry.category)}</span><h3>${escapeHtml(entry.title)}</h3><p>${escapeHtml(entry.body)}</p></div>
+        </article>
+      `).join('') : '<p class="muted">Aucune entrée ne correspond à ce filtre.</p>';
+    };
+    const renderComments = () => {
+      const target = document.getElementById('comments');
+      if (!comments.length) {
+        target.innerHTML = '<p class="muted">Aucun commentaire enregistré dans ce navigateur.</p>';
+        return;
+      }
+      target.innerHTML = [...comments].reverse().map(comment => `
+        <article class="comment">
+          <header><strong>${escapeHtml(comment.author || 'Anonyme')}</strong><time class="muted small">${escapeHtml(formatDate(comment.createdAt))}</time></header>
+          <div><span class="badge">${escapeHtml(comment.kind)}</span>${comment.ticket ? `<span class="badge">${escapeHtml(comment.ticket)}</span>` : ''}${comment.ref ? `<span class="badge">${escapeHtml(comment.ref)}</span>` : ''}</div>
+          <p>${escapeHtml(comment.text)}</p>
+          <button type="button" class="danger small" data-delete="${escapeHtml(comment.id)}">Supprimer</button>
+        </article>
+      `).join('');
+    };
+    const exportComments = () => {
+      const payload = {
+        schema: data.schema,
+        exportedAt: new Date().toISOString(),
+        repository: data.repository,
+        model: data.model,
+        baseBranch: data.baseBranch,
+        journalBranch: data.journalBranch,
+        branches: data.branches,
+        tickets: data.tickets,
+        entries: data.entries,
+        checks: data.checks,
+        comments
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      link.href = url;
+      link.download = `zero-mail-harness-feedback-${stamp}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    };
+    document.getElementById('comment-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const text = document.getElementById('comment-text').value.trim();
+      if (!text) return;
+      comments.push({
+        id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
+        createdAt: new Date().toISOString(),
+        author: document.getElementById('comment-author').value.trim(),
+        kind: document.getElementById('comment-kind').value,
+        ticket: document.getElementById('comment-ticket').value,
+        ref: document.getElementById('comment-ref').value.trim(),
+        text
+      });
+      if (!saveComments()) window.alert('Le stockage local est indisponible. Exporte immédiatement le JSON pour conserver ce commentaire.');
+      document.getElementById('comment-text').value = '';
+      renderComments();
+    });
+    document.getElementById('comments').addEventListener('click', event => {
+      const button = event.target.closest('[data-delete]');
+      if (!button || !window.confirm('Supprimer ce commentaire local ?')) return;
+      comments = comments.filter(comment => comment.id !== button.dataset.delete);
+      saveComments();
+      renderComments();
+    });
+    document.getElementById('clear').addEventListener('click', () => {
+      if (!comments.length || !window.confirm('Effacer tous les commentaires stockés dans ce navigateur ?')) return;
+      comments = [];
+      saveComments();
+      renderComments();
+    });
+    document.getElementById('import').addEventListener('change', async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.comments)) throw new Error('Le fichier ne contient pas de tableau comments.');
+        const incoming = parsed.comments.filter(comment => comment && typeof comment.text === 'string').map(comment => ({
+          id: String(comment.id || globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`),
+          createdAt: comment.createdAt || new Date().toISOString(),
+          author: String(comment.author || ''),
+          kind: String(comment.kind || 'Autre'),
+          ticket: String(comment.ticket || ''),
+          ref: String(comment.ref || ''),
+          text: comment.text
+        }));
+        const byId = new Map([...comments, ...incoming].map(comment => [comment.id, comment]));
+        comments = [...byId.values()];
+        saveComments();
+        renderComments();
+      } catch (error) {
+        window.alert(`Import impossible : ${error.message}`);
+      } finally {
+        event.target.value = '';
+      }
+    });
+    document.getElementById('category-filter').addEventListener('change', renderTimeline);
+    document.getElementById('text-filter').addEventListener('input', renderTimeline);
+    document.getElementById('export').addEventListener('click', exportComments);
+    document.getElementById('export-top').addEventListener('click', exportComments);
+    document.getElementById('print').addEventListener('click', () => window.print());
+    renderBranches();
+    renderTickets();
+    renderChecks();
+    renderTimeline();
+    renderComments();
+  </script>
+</body>
+</html>
