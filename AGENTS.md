@@ -18,9 +18,9 @@ tableau de bord de priorisation, résumés IA, préparation de réponses et prop
 de créneaux. L'application web est une vue légère ; l'agent Vibe porte les
 traitements et les accès Gmail/Calendar.
 
-Le dépôt GitHub est **public**. Cette visibilité ne change pas les règles de
-confidentialité : aucune donnée personnelle, clé, token ou identifiant OAuth ne
-doit être commité.
+La visibilité cible du dépôt GitHub est **public**. Tant que ce réglage n'est pas
+effectif, ne pas publier le dépôt. Dans tous les cas, aucune donnée personnelle,
+clé, token ou identifiant OAuth ne doit être commité.
 
 ## 3. Stack et contraintes
 
@@ -30,7 +30,8 @@ doit être commité.
   port 4319 par défaut.
 - Stockage : base SQLite locale `app/data/zero-mail.db`, mode WAL et
   `busy_timeout`.
-- scripts attendus : `scripts/db.mjs`, `scripts/serve.mjs` et `scripts/ingest.mjs`.
+- Scripts attendus : `scripts/db.mjs`, `scripts/serve.mjs`, `scripts/ingest.mjs`
+  et `scripts/version.mjs`.
 - Staging JSON jetable dans `app/data/`, préfixe `export-`, jamais commité.
 - Logs techniques dans un fichier avec purge/rotation (D3), pas en base.
 
@@ -73,11 +74,12 @@ zero-mail/
 │   ├── public/              # frontend et prototypes validés
 │   ├── src/                 # modules JavaScript de l'app
 │   └── data/                # SQLite et staging local, jamais commités
-├── docs/                    # architecture, lots, specs et design
-├── scripts/                 # base, serveur et ingestion
+├── docs/                    # architecture, lots, specs, design et versionnement
+├── scripts/                 # base, serveur, ingestion et version
 ├── tests/                   # tests node:test
 ├── AGENTS.md                # présentes règles
 ├── LICENSE                  # Apache License 2.0
+├── VERSION                  # version SemVer courante
 └── README.md                # présentation et commandes
 ```
 
@@ -114,8 +116,8 @@ zero-mail/
 ## 8. Développement et tests
 
 - Le lot 4 suit les spécifications du lot 2 et le design du lot 3, **en TDD**.
-- Avant un commit, exécuter les tests concernés ; pour une validation complète :
-  `node --test tests/`.
+- Avant un commit, exécuter les tests concernés et `node scripts/version.mjs check` ;
+  pour une validation complète : `node --test tests/`.
 - Les critères fonctionnels sont cochés uniquement avec une preuve automatisée ou
   une vérification manuelle documentée. Un prototype ne coche aucun critère.
 - Ne pas utiliser `node scripts/db.mjs reset` sans demande explicite : cette
@@ -123,21 +125,26 @@ zero-mail/
 
 ## 9. Modèle de branches et commits
 
-- `main` : branche stable et protégée. Ne jamais y pousser directement.
+- `main` : branche stable. Ne jamais y pousser directement ; sa protection est une
+  règle cible tant qu'elle n'est pas effective sur GitHub.
 - `develop` : branche d'intégration. Les branches de travail partent de `develop`.
 - Préfixes : `feat/<sujet>`, `fix/<sujet>`, `hotfix/<sujet>` et
   `maint/<sujet-ou-version>`. Pour un lot : par exemple `feat/lot-4-app-tdd`.
 - Parcours attendu : branche de travail → PR vers `develop` → validation du lot →
   PR de `develop` vers `main`.
+- Avant une PR de release, incrémenter `VERSION` manuellement sur `develop` selon
+  `docs/versioning.md`. Les tags `vX.Y.Z` sont posés sur `main` après fusion,
+  jamais sur `develop` ou une branche de travail.
 - Commits en français, courts, focalisés et décrivant le « pourquoi ». Ne pas
   réécrire l'historique publié.
 
 ## 10. CI et protection de `main`
 
-- `.github/workflows/ci.yml` exécute le job `test` avec `node --test tests/` sur
-  les pushs et PR vers `main` et `develop`.
-- `main` exige une **PR** et le check **`test` strict** avant fusion.
-- Les force-pushs et suppressions de `main` sont interdits.
+- `.github/workflows/ci.yml` exécute le job `test` : `node scripts/version.mjs check`
+  puis `node --test tests/`, sur les pushs et PR vers `main` et `develop`.
+- Règle cible : `main` exige une **PR** et le check **`test` strict** avant fusion.
+- Les force-pushs et suppressions de `main` seront interdits une fois la protection
+  effectivement appliquée.
 - Ne pas contourner une CI rouge ou absente : corriger la cause ou demander une
   décision explicite à l'utilisateur.
 
@@ -148,6 +155,7 @@ zero-mail/
 - `docs/plan-lots.md` : périmètre et critères d'acceptation des lots.
 - `docs/specs-fonctionnelles.md` : critères cochables et preuves.
 - `docs/design.md` : décisions graphiques et prototypes validés.
+- `docs/versioning.md` : règles SemVer, bumps et processus de release.
 - Licence : **Apache License 2.0** (`LICENSE`). Ne pas changer de licence sans
   décision explicite de l'utilisateur.
 
@@ -159,6 +167,10 @@ node scripts/db.mjs init
 
 # Vérifier la base avec les requêtes de contrôle
 node scripts/db.mjs check
+
+# Afficher et valider la version SemVer
+node scripts/version.mjs current
+node scripts/version.mjs check
 
 # Lancer tous les tests
 node --test tests/
