@@ -202,18 +202,18 @@
     "journalBranch": "vibe/journal-harnais-b82a39",
     "branches": [
       { "name": "develop", "role": "Base d’intégration imposée par AGENTS.md", "state": "Identifiée et clonée" },
-      { "name": "vibe/journal-harnais-b82a39", "role": "Artefact de feedback isolé", "state": "Créée depuis develop" },
-      { "name": "vibe/review-fixes-b82a39", "role": "Correctifs des tickets de revue", "state": "Prévue depuis develop" }
+      { "name": "vibe/journal-harnais-b82a39", "role": "Artefact de feedback isolé", "state": "Livraison par PR draft vers develop" },
+      { "name": "vibe/review-fixes-b82a39", "role": "Correctifs des tickets de revue", "state": "8 commits focalisés ; livraison par PR draft vers develop" }
     ],
     "tickets": [
-      { "id": "#2", "treatment": "Corriger immédiatement les contradictions de sécurité du skill et le YAML", "state": "Correctif prévu" },
-      { "id": "#3", "treatment": "Spécifier Host, Origin, écoute loopback, fichiers et CSP ; ne pas implémenter le lot 4 dans cette conversation", "state": "Spécification à préparer, tests serveur au lot 4" },
-      { "id": "#4", "treatment": "Exiger --yes, afficher les volumes et sauvegarde VACUUM INTO avant reset", "state": "Correctif prévu" },
-      { "id": "#5", "treatment": "Ignorer tout app/data/, protéger les permissions et tester git check-ignore", "state": "Correctif prévu" },
-      { "id": "#6", "treatment": "Normaliser les dates en UTC, corriger les contrats et tester le tri ; ingestion réelle reste au lot 5", "state": "Correctif du socle prévu" },
-      { "id": "#7", "treatment": "Versionner dès createSchema, transaction atomique, --demo explicite et check en lecture seule", "state": "Correctif prévu" },
-      { "id": "#8", "treatment": "Remplacer node --test tests/ par node --test et ajouter un package.json sans dépendances", "state": "Reproduit sur Node 22.24.0" },
-      { "id": "#9", "treatment": "Compléter les prototypes sans cocher les critères ni se substituer à la validation utilisateur", "state": "v7 couvre déjà le label absent ; autres maquettes à préparer" }
+      { "id": "#2", "treatment": "Contradictions du skill et YAML corrigés", "state": "Résolu dans 13149fe, 3 tests dédiés ; fermeture proposée" },
+      { "id": "#3", "treatment": "SF-104 et proposition D7 documentées sans créer le serveur", "state": "49f52cd ; validation humaine et tests HTTP du lot 4 encore requis, ticket ouvert" },
+      { "id": "#4", "treatment": "Reset avec --yes, volumes et sauvegarde VACUUM INTO", "state": "Résolu dans cbc07fd, tests API et CLI ; fermeture proposée" },
+      { "id": "#5", "treatment": "app/data/ ignoré, .gitkeep excepté, permissions 600/700", "state": "Résolu dans cbc07fd, tests git check-ignore et modes ; fermeture proposée" },
+      { "id": "#6", "treatment": "toUtcIso, tri avec offsets et contrats UTC documentés", "state": "fa574d4 ; socle corrigé, ingestion lot 5 et amendement SF-066 à valider, ticket ouvert" },
+      { "id": "#7", "treatment": "Version, transaction, --demo et check readOnly fiabilisés", "state": "Résolu dans 8bb07ca, 6 nouveaux cas ; fermeture proposée" },
+      { "id": "#8", "treatment": "node --test partout et package.json sans dépendances", "state": "Résolu dans ff2afd0, node --test et npm test verts ; fermeture proposée" },
+      { "id": "#9", "treatment": "Planche 08 avec les neuf compléments et modales natives", "state": "65499f3 + f90ea06 ; D-15 et revue navigateur à valider, ticket ouvert" }
     ],
     "entries": [
       { "id": "e01", "at": "2026-12-24T09:38:06Z", "category": "Cadrage", "title": "Inventaire GitHub initial", "body": "Recherche du dépôt et des tickets depuis le compte authentifié reboulip, sans dépôt présélectionné." },
@@ -230,14 +230,29 @@
       { "id": "e12", "at": null, "category": "Analyse", "title": "Reproduction des risques du socle", "body": "git check-ignore confirme que les sauvegardes .bak, .sqlite et le journal SQLite ne sont pas ignorés. Le code de reset ne demande ni confirmation ni sauvegarde ; init seed automatiquement et check ouvre la base en écriture." },
       { "id": "e13", "at": null, "category": "Branche", "title": "Branche du journal créée", "body": "vibe/journal-harnais-b82a39 est créée depuis develop dans un worktree séparé pour ne pas mélanger l’artefact de feedback avec les correctifs." },
       { "id": "e14", "at": null, "category": "Humain", "title": "Demande du journal de feedback", "body": "L’utilisateur demande un journal macro consultable : branches, étapes, décisions, interventions humaines, avec commentaires et export JSON pour configurer le harnais." },
-      { "id": "e15", "at": null, "category": "Livrable", "title": "Artefact HTML autonome ajouté", "body": "Le journal fonctionne hors ligne, conserve les commentaires localement et permet export/import JSON. Il sera livré dans une PR draft séparée." }
+      { "id": "e15", "at": null, "category": "Livrable", "title": "Artefact HTML autonome ajouté", "body": "Le journal fonctionne hors ligne, conserve les commentaires localement et permet export/import JSON. Il sera livré dans une PR draft séparée." },
+      { "id": "e16", "at": null, "category": "Branche", "title": "Branche de correctifs créée", "body": "vibe/review-fixes-b82a39 est créée depuis develop. Huit commits focalisés seront livrés dans une PR draft distincte du journal." },
+      { "id": "e17", "at": null, "category": "Livrable", "title": "Ticket #2 corrigé", "body": "Trois tests échouent d’abord sur le YAML, l’envoi et Calendar, puis passent après correction du skill. Commit 13149fe." },
+      { "id": "e18", "at": null, "category": "Livrable", "title": "Tickets #4 et #5 corrigés", "body": "Quatre tests de protection échouent avant implémentation. Reset confirmé et sauvegardé, permissions et ignore sont ensuite validés, y compris la CLI avec stdin fermé. Commit cbc07fd." },
+      { "id": "e19", "at": null, "category": "Livrable", "title": "Ticket #7 corrigé", "body": "Six tests couvrent version absente, version inconnue, rollback, check sans fichier et démo explicite. Les 39 tests passent à cette étape. Commit 8bb07ca." },
+      { "id": "e20", "at": null, "category": "Test", "title": "Ticket #6 et régression de message d’erreur", "body": "Les tests UTC passent. La suite complète détecte ensuite le changement Invalid time value → Date ISO 8601 invalide ; l’assertion est alignée et les 43 tests redeviennent verts. Commit fa574d4." },
+      { "id": "e21", "at": null, "category": "Livrable", "title": "Ticket #8 corrigé", "body": "La commande fautive est supprimée de neuf endroits. node --test et npm test exécutent chacun 43 tests avec succès sur Node 22.24.0. Commit ff2afd0." },
+      { "id": "e22", "at": null, "category": "Décision", "title": "Ticket #3 spécifié sans implémenter le lot 4", "body": "SF-104 et la proposition D7 exigent loopback, Host/Origin, JSON, racines statiques et CSP. Un test vérifie la spécification, pas le serveur. Validation humaine et tests HTTP restent requis. Commit 49f52cd." },
+      { "id": "e23", "at": null, "category": "Livrable", "title": "Ticket #9 préparé pour validation", "body": "La planche 08 couvre les neuf manques avec dialogues natifs. D-15 reste décochée. Les contrôles statiques passent sur huit pages ; aucun test navigateur n’est disponible. Commits 65499f3 et f90ea06." },
+      { "id": "e24", "at": null, "category": "Humain", "title": "Autorisation d’écriture après refus 403", "body": "Le premier push du journal est refusé avec Permission to reboulip/zero-mail.git denied to reboulip. Le travail s’arrête. Après autorisation de l’utilisateur, le même push aboutit ; aucune route de contournement n’est utilisée." },
+      { "id": "e25", "at": "2026-12-24T10:08:33Z", "category": "Test", "title": "Validation finale avant livraison", "body": "47 tests passent, SemVer est valide et les contrôles HTML/JS statiques sont verts. Node 26 et la revue visuelle navigateur restent à faire en CI ou par l’utilisateur." },
+      { "id": "e26", "at": null, "category": "Livrable", "title": "Livraison en cours", "body": "Les branches de correctifs et de journal sont préparées pour des PR draft vers develop. Les tickets #3, #6 et #9 restent ouverts ; #2, #4, #5, #7 et #8 sont proposés à la fermeture." }
     ],
     "checks": [
       { "check": "node --version", "result": "v22.24.0" },
       { "check": "node --test tests/", "result": "Échec reproduit : Cannot find module …/tests" },
       { "check": "node --test", "result": "25 tests réussis, 0 échec avant modifications" },
       { "check": "git check-ignore sur app/data/", "result": "Sauvegardes .bak, .sqlite et .db-journal non ignorées — ticket #5 confirmé" },
-      { "check": "VACUUM INTO avec paramètre sur Node 22", "result": "Fonctionne sur une base jetable ; base relue en readOnly" }
+      { "check": "VACUUM INTO avec paramètre sur Node 22", "result": "Fonctionne sur une base jetable ; base relue en readOnly" },
+      { "check": "node --test / npm test après correctifs", "result": "47 tests réussis, 0 échec sur Node 22.24.0" },
+      { "check": "node scripts/version.mjs check", "result": "Version SemVer 0.1.0 valide" },
+      { "check": "Contrôles statiques des prototypes", "result": "8 pages : ids uniques, labels reliés, liens locaux et scripts valides" },
+      { "check": "Revue navigateur et Node 26 local", "result": "Non exécutés ; CI Node 26 et validation visuelle humaines restantes" }
     ]
   }
   </script>
