@@ -124,6 +124,7 @@ test('un nouveau message invalide sans écraser la correction manuelle', async (
   const db = openDb(tempDb(t));
   let request = await confirmedRequest(db, 'reanalysis', { threadId: 'thread-1', generateDraft: true });
   await processRequest(db, request.id, { payload: mailPayload(), now: NOW });
+  db.prepare("UPDATE drafts SET remote_id = 'draft-remote-1', status = 'done'").run();
   correctAnalysis(db, 'thread-1', {
     type: 'action', theme: 'Client', importance: 'haute',
     deadlineAt: '2026-03-21T18:00:00+01:00', deadlineOrigin: 'confirmed', deadlineTimezone: 'Europe/Paris',
@@ -150,6 +151,8 @@ test('un nouveau message invalide sans écraser la correction manuelle', async (
   assert.equal(db.prepare('SELECT selected FROM analyses WHERE manual = 0 AND analysis_version = \'rules-2\'').get().selected, 0);
   assert.equal(db.prepare('SELECT needs_revalidation FROM conversations WHERE thread_id = \'thread-1\'').get().needs_revalidation, 1);
   assert.equal(db.prepare('SELECT needs_revalidation FROM drafts').get().needs_revalidation, 1);
+  assert.equal(db.prepare('SELECT remote_id FROM drafts').get().remote_id, 'draft-remote-1');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
   db.close();
 });
 

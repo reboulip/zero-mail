@@ -13,6 +13,7 @@
     <a class="logo" href="/">zero-mail</a>
     <div class="nav-group">
       <button class="nav-item" id="nav-dashboard" type="button" aria-current="page"><i class="i i-inbox" aria-hidden="true"></i><span>À traiter</span></button>
+      <button class="nav-item" id="nav-decisions" type="button"><i class="i i-check" aria-hidden="true"></i><span>Décisions</span></button>
       <button class="nav-item" id="nav-settings" type="button"><i class="i i-sliders" aria-hidden="true"></i><span>Réglages</span></button>
       <a class="nav-item" href="/proto/00-palette.html"><i class="i i-image" aria-hidden="true"></i><span>Prototypes validés</span></a>
     </div>
@@ -27,6 +28,7 @@
       </div>
       <div class="row">
         <button id="refresh-request" class="btn btn-primary" type="button"><i class="i i-refresh" aria-hidden="true"></i>Actualiser les mails</button>
+        <button id="apply-decisions" class="btn" type="button">Appliquer les décisions</button>
         <button id="reload-local" class="btn" type="button">Recharger la base locale</button>
       </div>
     </header>
@@ -256,6 +258,41 @@
         <div id="detail-slots"></div>
       </section>
 
+      <section class="panel" aria-labelledby="actions-title">
+        <h2 id="actions-title">Actions tracées, sans effet distant immédiat</h2>
+        <p id="action-labels" class="hint"></p>
+        <div class="row">
+          <button class="btn" type="button" data-decision-action="mark_read_archive">Marquer comme lu</button>
+          <button class="btn" type="button" data-decision-action="action_done" id="action-done-button">Action faite</button>
+          <button class="btn-tertiary" type="button" data-decision-action="ignore_archive">Ignorer et archiver</button>
+          <button class="btn-tertiary" type="button" data-decision-action="reply_external" id="reply-external-button">Je réponds dans Gmail</button>
+        </div>
+        <form id="draft-decision-form">
+          <div class="field">
+            <label for="draft-action">Action de brouillon</label>
+            <select id="draft-action">
+              <option value="create_draft">Créer un brouillon</option>
+              <option value="update_draft">Mettre à jour le brouillon</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="draft-id">Brouillon local à mettre à jour</label>
+            <select id="draft-id"></select>
+          </div>
+          <div class="field">
+            <label for="draft-content">Contenu exact relu</label>
+            <textarea id="draft-content" maxlength="100000" required></textarea>
+          </div>
+          <button class="btn" type="submit">Tracer le brouillon après relecture</button>
+        </form>
+        <form id="label-decision-form" class="row">
+          <label for="label-name">Nom exact du nouveau label ZeroMail/</label>
+          <input id="label-name" type="text" maxlength="255" required>
+          <button class="btn-tertiary" type="submit">Approuver et tracer le label</button>
+        </form>
+        <div id="decision-feedback" role="status"></div>
+      </section>
+
       <form id="task-form" class="panel" hidden>
         <h2>Tâche locale</h2>
         <p class="hint">Une seule tâche par conversation. Cette action ne modifie pas Gmail et ne crée aucune décision sortante.</p>
@@ -298,6 +335,33 @@
         <h2>Suivi local</h2>
         <div id="detail-tracking"></div>
       </section>
+    </section>
+
+    <section id="decisions-view" aria-labelledby="decisions-title" hidden>
+      <h1 id="decisions-title">Décisions et application</h1>
+      <p class="lead">L’historique et la revue sont locaux. Après confirmation, seul le skill peut exécuter la demande avec son adaptateur et le validateur D5.</p>
+      <form id="decision-filters" class="filters">
+        <label for="decision-status">Statut</label>
+        <select id="decision-status">
+          <option value="">Tous</option>
+          <option value="pending">En attente</option>
+          <option value="in_progress">En cours</option>
+          <option value="done">Terminé</option>
+          <option value="failed">Échec</option>
+          <option value="cancelled">Annulé</option>
+        </select>
+        <label for="decision-type">Type</label>
+        <input id="decision-type" type="text" maxlength="100">
+        <label for="decision-thread">Thread</label>
+        <input id="decision-thread" type="text" maxlength="200">
+        <label for="decision-from">Du</label>
+        <input id="decision-from" type="datetime-local">
+        <label for="decision-to">Au</label>
+        <input id="decision-to" type="datetime-local">
+        <button class="btn-tertiary" type="submit">Filtrer</button>
+      </form>
+      <div id="application-review" class="panel"></div>
+      <div id="decisions-list"></div>
     </section>
 
     <section id="settings-view" aria-labelledby="settings-title" hidden>

@@ -425,3 +425,99 @@ test('le REX HTTP déduplique la consultation et exige une décision pour les ra
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM rex_events').get().n, 3);
   db.close();
 });
+
+test('les décisions HTTP restent pending et la revue exclut les annulations', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  let response = await request('/api/decisions', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { threadId: 'thread-002', actionType: 'mark_read_archive' },
+  });
+  assert.equal(response.status, 201);
+  const decisionId = response.json.decision.id;
+  assert.equal(response.json.decision.status, 'pending');
+  assert.equal(response.json.decision.operations.length, 3);
+
+  response = await request('/api/decisions?status=pending&actionType=mark_read_archive&threadId=thread-002');
+  assert.equal(response.status, 200);
+  assert.equal(response.json.decisions.length, 1);
+  assert.equal(response.json.decisions[0].operations[0].payload.idempotencyKey.startsWith('zero-mail:decision:'), true);
+
+  response = await request('/api/application-requests', { method: 'POST', headers: WRITE_HEADERS, body: {} });
+  assert.equal(response.status, 201);
+  const requestId = response.json.request.id;
+  assert.equal(response.json.request.status, 'review');
+  assert.equal(response.json.request.payload.decisions.length, 1);
+  response = await request(`/api/application-requests/${requestId}/confirm`, {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: false },
+  });
+  assert.equal(response.status, 409);
+  response = await request(`/api/decisions/${decisionId}/cancel`, {
+    method: 'POST', headers: WRITE_HEADERS, body: {},
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.decision.status, 'cancelled');
+  response = await request(`/api/application-requests/${requestId}/confirm`, {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: true },
+  });
+  assert.equal(response.status, 409);
+  response = await request(`/api/application-requests/${requestId}/cancel`, {
+    method: 'POST', headers: WRITE_HEADERS, body: {},
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.request.status, 'cancelled');
+
+  const db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare('SELECT unread FROM messages WHERE thread_id = \'thread-002\'').get().unread, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decision_operations WHERE status = \'done\'').get().n, 0);
+  db.close();
+});
+
+test('la confirmation HTTP n’expose aucune exécution et les labels sensibles exigent une double validation', async (t) => {
+  const { request, dbPath } = await fixture(t);
+  let response = await request('/api/decisions', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: {
+      threadId: 'thread-002', actionType: 'create_label', labelName: 'ZeroMail/Test',
+      approvedName: 'ZeroMail/Test', doubleConfirm: false,
+    },
+  });
+  assert.equal(response.status, 409);
+  response = await request('/api/decisions', {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: {
+      threadId: 'thread-002', actionType: 'create_label', labelName: 'ZeroMail/Test',
+      approvedName: 'ZeroMail/Test', doubleConfirm: true,
+    },
+  });
+  assert.equal(response.status, 201);
+  const decisionId = response.json.decision.id;
+  assert.equal(response.json.decision.payload.riskLevel, 2);
+
+  response = await request('/api/application-requests', { method: 'POST', headers: WRITE_HEADERS, body: {} });
+  const requestId = response.json.request.id;
+  response = await request(`/api/application-requests/${requestId}/confirm`, {
+    method: 'POST', headers: WRITE_HEADERS, body: { confirm: true },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.json.request.status, 'confirmed');
+  response = await request(`/api/application-requests/${requestId}/execute`, {
+    method: 'POST', headers: WRITE_HEADERS, body: {},
+  });
+  assert.equal(response.status, 404);
+  response = await request(`/api/application-requests/${requestId}`);
+  assert.equal(response.json.request.status, 'confirmed');
+
+  const setup = openDb(dbPath);
+  setup.prepare("UPDATE decisions SET status = 'done' WHERE id = ?").run(decisionId);
+  setup.close();
+  response = await request(`/api/decisions/${decisionId}/inverse`, {
+    method: 'POST', headers: WRITE_HEADERS,
+    body: { actionType: 'restore_inbox', doubleConfirm: false },
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.json.decision.payload.inverseOf, decisionId);
+  assert.equal(response.json.decision.status, 'pending');
+  const db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare('SELECT status FROM decisions WHERE id = ?').get(decisionId).status, 'done');
+  db.close();
+});

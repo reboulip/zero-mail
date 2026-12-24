@@ -22,6 +22,7 @@ function mapConversation(row) {
     deadline_origin: row.deadline_origin,
     deadline_timezone: row.deadline_timezone,
     urgency_estimated_at: row.urgency_estimated_at,
+    proposed_labels: parseJson(row.proposed_labels_json, []),
     source_version: row.analysis_source_version,
     analysis_version: row.analysis_version,
     needs_revalidation: row.analysis_needs_revalidation,
@@ -73,7 +74,8 @@ const LIST_QUERY = `
       AND ma.attachments_json IS NOT NULL AND ma.attachments_json <> '[]') AS messages_with_attachments,
     a.one_liner, a.type, a.confidence, a.justification, a.theme, a.importance,
     a.deadline_at, a.deadline_source, a.deadline_origin, a.deadline_timezone,
-    a.urgency_estimated_at, a.source_version AS analysis_source_version, a.analysis_version,
+    a.urgency_estimated_at, a.proposed_labels_json,
+    a.source_version AS analysis_source_version, a.analysis_version,
     a.needs_revalidation AS analysis_needs_revalidation, a.selected,
     t.status AS task_status, t.title AS task_title, t.due_at AS task_due_at,
     (SELECT COUNT(*) FROM projection_gaps g

@@ -144,3 +144,27 @@ Le staging de lecture Calendar contient :
 `privacy` vaut `private`, `public` ou `unknown`. Les titres privés sont remplacés par
 « Occupé » dans les propositions. Les chevauchements sont conservés et signalés.
 Aucune écriture Calendar n'est permise avec ce format.
+
+## Revue et confirmation d'application
+
+Un `request` de type `application` est créé en `review` avant tout appel connecteur.
+Son `scope_json` identifie les décisions et l'éventuel retry ou trigger legacy :
+
+```json
+{
+  "decisionIds": [42],
+  "retryDecisionId": null,
+  "legacySyncRequested": false
+}
+```
+
+`payload_json` contient la version et le snapshot complet des décisions, avec leurs
+opérations, cibles, payloads approuvés et clés idempotentes. La confirmation fige le
+lot restant après annulations. Une nouvelle décision ou un payload modifié impose une
+nouvelle revue. `result_json` contient ensuite le rapport par décision/opération et
+les compteurs de gaps, sans modifier la charge confirmée.
+
+Si `legacySyncRequested` vaut `true`, la création de la revue met atomiquement
+`meta.sync_requested` à `0` et enregistre `sync_requested_review_request`. L'ancien
+drapeau n'est jamais restauré. Seules les demandes `confirmed` peuvent être données à
+`executeApplicationRequest` avec un adaptateur injecté et le validateur D5.

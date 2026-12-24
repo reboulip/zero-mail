@@ -25,8 +25,9 @@ test('le frontend rend les données comme du texte et ne charge aucun contenu ac
   assert.match(script, /createElement/);
   assert.doesNotMatch(script, /createElement\(['"]img/);
   assert.doesNotMatch(script, /fetch\(\s*['"]https?:\/\//);
-  assert.doesNotMatch(script, /\/api\/(?:decisions|ingest|calendar)(?:\/|['"])/);
-  assert.doesNotMatch(script, /\/api\/requests\/[^'"]*(?:process|execute)/);
+  assert.doesNotMatch(script, /\/api\/(?:ingest|calendar)(?:\/|['"])/);
+  assert.doesNotMatch(script, /\/api\/(?:requests|decisions|application-requests)\/[^'"]*(?:process|execute)/);
+  assert.doesNotMatch(script, /executeApplicationRequest|tools\.connector_/);
   assert.match(script, /body: \{ type, scope, confirm: true \}/);
   assert.match(script, /sessionStorage/);
 });
@@ -59,8 +60,20 @@ test('les demandes D4 et le REX local sont présents sans exécution externe', (
   assert.doesNotMatch(script, /tools\.connector_/);
 });
 
+test('les décisions et la revue sont présentes sans bouton d’exécution', () => {
+  for (const id of [
+    'apply-decisions', 'decisions-view', 'decision-filters', 'decisions-list',
+    'application-review', 'draft-decision-form', 'label-decision-form',
+  ]) {
+    assert.match(index, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(script, /createApplicationReview/);
+  assert.match(script, /renderApplicationReview/);
+  assert.doesNotMatch(index, /id="[^"]*execute[^"]*"/i);
+});
+
 test('les actions sortantes et les réglages de skill ne sont pas exposés', () => {
-  assert.doesNotMatch(index, /id="(?:apply-decisions|send-mail|create-event|refresh-gmail)"/);
+  assert.doesNotMatch(index, /id="(?:send-mail|create-event|refresh-gmail)"/);
   assert.doesNotMatch(script, /send_mail|create_event|update_event|delete_event|report_spam/);
   assert.doesNotMatch(index, /name="(?:prompt|analysis_version|skill)"/);
 });

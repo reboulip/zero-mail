@@ -104,6 +104,8 @@ phishing manqué — retour local » lève l'ambiguïté avec un signalement Gma
 
 ## Lot 6 — Registre des décisions & boucle de validation
 
+**Statut : implémentation locale terminée — 138 tests verts avec adaptateurs factices et preuves dans `docs/preuves-lot-6.md`. Aucun appel Gmail/Calendar réel ; la validation connecteur et la revue visuelle restent à planifier.**
+
 - **Objectif** : les actions du dashboard sont tracées puis exécutées côté Gmail
   sur demande explicite, après revue ; Calendar reste en lecture seule.
 - Livrables : boutons d'action avec niveaux de validation (D2), opérations typées

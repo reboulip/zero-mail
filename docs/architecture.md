@@ -108,9 +108,10 @@ La bascule du trigger sortant est explicite et étagée :
 - **Lot 5** : les `requests` de lecture et traitements locaux sont activées ;
   `meta.sync_requested` est conservé pour l'historique mais reste inutilisé.
 - **Lot 6** : les `requests` d'application sont activées après une bascule explicite.
-  Tout drapeau legacy en attente est d'abord revu puis annulé ou traité ; ensuite le
-  drapeau est ignoré et conservé pour l'historique. Les deux mécanismes ne peuvent
-  pas déclencher une même application concurremment.
+  Tout drapeau legacy en attente est d'abord revu, puis `sync_requested` passe à `0`
+  dans la même transaction que le `request`, qui conserve `sync_requested_review_request`.
+  Le drapeau n'est jamais restauré. Une décision confirmée est liée par `request_id`
+  et exclue des nouvelles revues, ce qui empêche deux lots actifs de la consommer.
 
 Limites documentées :
 - La **loop planifiée** ne consomme que des demandes explicites en attente et ne
@@ -140,11 +141,13 @@ Limites documentées :
   métadonnées seules par défaut ; tout aperçu est explicite, limité aux formats et à
   la taille validés en section 7 des spécifications, sans analyse LLM implicite.
   Les logs de sécurité ne reproduisent ni secrets ni charges malicieuses intégrales.
-- **Idempotence et refus fermé (précision lot 2)** : les opérations réussies ne sont
-  jamais rejouées. Si le validateur est indisponible ou en erreur, aucun appel
-  connecteur n'est effectué. Après un timeout ou un état distant incertain, la
-  reprise réconcilie d'abord l'existant ; un crash entre succès distant et écriture
-  locale ne doit pas dupliquer l'action.
+- **Idempotence et refus fermé (précision lot 2, implémentation lot 6)** : chaque
+  opération porte une `idempotencyKey` stable `zero-mail:decision:<id>:operation:<id>`.
+  Les opérations réussies ne sont jamais rejouées. Si le validateur est indisponible
+  ou en erreur, aucun appel connecteur n'est effectué. Après un timeout ou un état
+  distant incertain, `reconcileOperation` doit conclure `done` ou `missing` avant
+  toute reprise ; `unknown` bloque le rejeu. Un crash entre succès distant et
+  écriture locale est réconcilié sans dupliquer l'action.
 - Aucun secret dans le projet ; les données personnelles en base et les logs
   sont exclus du commit (`.gitignore`).
 

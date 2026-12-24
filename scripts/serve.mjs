@@ -18,6 +18,19 @@ import {
   recordFeedback,
 } from '../app/src/rex.mjs';
 import { createRequest, getRequest, listProposedSlots, listRequests } from './ingest.mjs';
+import {
+  cancelApplicationRequest,
+  cancelDecision,
+  confirmApplicationRequest,
+  createApplicationRequest,
+  createGapReconciliationDecision,
+  createInverseDecision,
+  createThreadDecision,
+  getApplicationRequest,
+  getDecision,
+  listApplicationRequests,
+  listDecisions,
+} from '../app/src/decisions.mjs';
 
 export const HOST = '127.0.0.1';
 export const PORT = 4319;
@@ -248,7 +261,7 @@ function serveStatic(req, res, rawPath, publicRoot, srcRoot) {
   }
 }
 
-async function routeApi(req, res, rawPath, dbPath, now) {
+async function routeApi(req, res, rawPath, dbPath, now, query) {
   if (rawPath === '/api/health' && req.method === 'GET') {
     const stats = withDb(dbPath, true, db => healthStats(db));
     send(res, 200, { status: 'ok', schemaVersion: SCHEMA_VERSION, ...stats });
@@ -268,6 +281,93 @@ async function routeApi(req, res, rawPath, dbPath, now) {
     const body = await readJson(req);
     const settings = withDb(dbPath, false, db => resetSettings(db, { now: now(), confirm: body.confirm }));
     send(res, 200, settings);
+    return true;
+  }
+  if (rawPath === '/api/decisions' && req.method === 'GET') {
+    const decisions = withDb(dbPath, true, db => listDecisions(db, {
+      status: query.get('status') || undefined,
+      actionType: query.get('actionType') || undefined,
+      threadId: query.get('threadId') || undefined,
+      dateFrom: query.get('dateFrom') || undefined,
+      dateTo: query.get('dateTo') || undefined,
+    }));
+    send(res, 200, { decisions });
+    return true;
+  }
+  if (rawPath === '/api/decisions' && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set([
+      'threadId', 'actionType', 'reason', 'doubleConfirm', 'mappingId', 'draftId',
+      'contentText', 'labelName', 'approvedName',
+    ]));
+    const { threadId, actionType, ...options } = body;
+    const decision = withDb(dbPath, false, db => createThreadDecision(db, threadId, actionType, options, {
+      now: now(),
+    }));
+    send(res, 201, { decision });
+    return true;
+  }
+  const decisionMatch = rawPath.match(/^\/api\/decisions\/(\d+)$/);
+  if (decisionMatch && req.method === 'GET') {
+    const decision = withDb(dbPath, true, db => getDecision(db, Number(decisionMatch[1])));
+    send(res, 200, { decision });
+    return true;
+  }
+  const decisionActionMatch = rawPath.match(/^\/api\/decisions\/(\d+)\/(cancel|inverse)$/);
+  if (decisionActionMatch && req.method === 'POST') {
+    const body = await readJson(req);
+    const action = decisionActionMatch[2];
+    const decision = withDb(dbPath, false, db => {
+      if (action === 'cancel') {
+        assertBodyKeys(body, new Set());
+        return cancelDecision(db, Number(decisionActionMatch[1]), { now: now() });
+      }
+      assertBodyKeys(body, new Set(['actionType', 'mappingId', 'reason', 'doubleConfirm']));
+      const { actionType, ...options } = body;
+      return createInverseDecision(db, Number(decisionActionMatch[1]), actionType, options, { now: now() });
+    });
+    send(res, action === 'inverse' ? 201 : 200, { decision });
+    return true;
+  }
+  if (rawPath === '/api/application-requests' && req.method === 'GET') {
+    send(res, 200, { requests: withDb(dbPath, true, db => listApplicationRequests(db)) });
+    return true;
+  }
+  if (rawPath === '/api/application-requests' && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set(['retryDecisionId']));
+    const request = withDb(dbPath, false, db => createApplicationRequest(db, {
+      now: now(), retryDecisionId: body.retryDecisionId ?? null,
+    }));
+    send(res, 201, { request });
+    return true;
+  }
+  const applicationMatch = rawPath.match(/^\/api\/application-requests\/(\d+)$/);
+  if (applicationMatch && req.method === 'GET') {
+    const request = withDb(dbPath, true, db => getApplicationRequest(db, Number(applicationMatch[1])));
+    send(res, 200, { request });
+    return true;
+  }
+  const applicationActionMatch = rawPath.match(/^\/api\/application-requests\/(\d+)\/(confirm|cancel)$/);
+  if (applicationActionMatch && req.method === 'POST') {
+    const body = await readJson(req);
+    const action = applicationActionMatch[2];
+    const request = withDb(dbPath, false, db => action === 'confirm'
+      ? (assertBodyKeys(body, new Set(['confirm'])), confirmApplicationRequest(db, Number(applicationActionMatch[1]), {
+        now: now(), confirmed: body.confirm,
+      }))
+      : (assertBodyKeys(body, new Set()), cancelApplicationRequest(db, Number(applicationActionMatch[1]), { now: now() })));
+    send(res, 200, { request });
+    return true;
+  }
+  const gapMatch = rawPath.match(/^\/api\/gaps\/(\d+)\/reconcile$/);
+  if (gapMatch && req.method === 'POST') {
+    const body = await readJson(req);
+    assertBodyKeys(body, new Set(['labelName', 'approvedName', 'doubleConfirm', 'reason']));
+    const decision = withDb(dbPath, false, db => createGapReconciliationDecision(db, Number(gapMatch[1]), body, {
+      now: now(),
+    }));
+    send(res, 201, { decision });
     return true;
   }
   if (rawPath === '/api/requests' && req.method === 'GET') {
@@ -402,7 +502,8 @@ export function createAppServer({
         if (contentType !== 'application/json') throw httpError(415, 'Content-Type application/json requis');
       }
       const rawPath = (req.url || '/').split('?')[0] || '/';
-      if (await routeApi(req, res, rawPath, dbPath, currentTime)) return;
+      const query = new URLSearchParams((req.url || '').split('?')[1] ?? '');
+      if (await routeApi(req, res, rawPath, dbPath, currentTime, query)) return;
       serveStatic(req, res, rawPath, publicRoot, srcRoot);
     } catch (error) {
       sendError(res, error, isWrite ? 400 : 500);

@@ -43,6 +43,9 @@ const state = {
   group: 'none',
   selected: null,
   rex: null,
+  decisions: [],
+  applicationRequests: [],
+  selectedApplication: null,
 };
 
 function byId(id) {
@@ -329,11 +332,16 @@ function showView(view) {
   byId('dashboard-view').hidden = view !== 'dashboard';
   byId('detail-view').hidden = view !== 'detail';
   byId('settings-view').hidden = view !== 'settings';
+  byId('decisions-view').hidden = view !== 'decisions';
   if (view === 'dashboard') byId('nav-dashboard').setAttribute('aria-current', 'page');
   else byId('nav-dashboard').removeAttribute('aria-current');
   if (view === 'settings') byId('nav-settings').setAttribute('aria-current', 'page');
   else byId('nav-settings').removeAttribute('aria-current');
-  byId('page-title').textContent = view === 'detail' ? 'Conversation' : view === 'settings' ? 'Réglages locaux' : 'À traiter';
+  if (view === 'decisions') byId('nav-decisions').setAttribute('aria-current', 'page');
+  else byId('nav-decisions').removeAttribute('aria-current');
+  byId('page-title').textContent = view === 'detail' ? 'Conversation'
+    : view === 'settings' ? 'Réglages locaux'
+      : view === 'decisions' ? 'Décisions et application' : 'À traiter';
   document.title = `zero-mail — ${byId('page-title').textContent}`;
 }
 
@@ -537,7 +545,7 @@ function renderTracking(container, detail) {
   addKv(container, 'Tâche locale', detail.task ? `${detail.task.title} · ${detail.task.status}` : 'Aucune');
   addKv(container, 'Écarts de projection', detail.gaps.length === 0 ? 'Aucun' : `${detail.gaps.length} · ${detail.gaps.map(gap => gap.status).join(', ')}`);
   addKv(container, 'Décisions tracées', detail.decisions.length === 0 ? 'Aucune' : `${detail.decisions.length} · ${detail.decisions.map(decision => decision.status).join(', ')}`);
-  container.append(make('p', 'hint', 'Les actions Gmail et leur exécution sont hors de ce lot. Aucun envoi de mail n’est possible.'));
+  container.append(make('p', 'hint', 'Les actions créées restent pending jusqu’à une revue confirmée et une exécution explicite par le skill. Aucun envoi de mail n’est possible.'));
 }
 
 function renderDetail(detail) {
@@ -562,6 +570,20 @@ function renderDetail(detail) {
   } catch {
     byId('correction-deadline').value = '';
   }
+  const proposedLabels = conversation.analysis?.proposed_labels ?? [];
+  byId('action-labels').textContent = proposedLabels.length > 0
+    ? `Labels annoncés dans les opérations : ${proposedLabels.map(label => typeof label === 'string' ? label : label.name).join(', ')}. Les labels absents seront signalés, jamais créés silencieusement.`
+    : 'Aucun label proposé. Les opérations et les labels manquants seront détaillés dans la revue.';
+  byId('action-done-button').hidden = conversation.type !== 'action';
+  byId('reply-external-button').hidden = conversation.type !== 'reponse';
+  const draftSelect = byId('draft-id');
+  draftSelect.replaceChildren();
+  for (const draft of detail.drafts) {
+    const option = make('option', '', `#${draft.id} · ${draft.remote_id ?? 'sans id distant'} · ${draft.status}`);
+    option.value = String(draft.id);
+    draftSelect.append(option);
+  }
+  byId('draft-content').value = detail.drafts.at(-1)?.content_text ?? '';
 
   const taskForm = byId('task-form');
   taskForm.hidden = !(conversation.type === 'action' || detail.task);
@@ -585,6 +607,258 @@ async function openDetail(threadId) {
     loadRex(threadId, true).catch(error => showToast(`REX local indisponible : ${error.message}`, true));
   } catch (error) {
     showToast(`Conversation indisponible : ${error.message}`, true);
+  }
+}
+
+function decisionFeedback(message, error = false) {
+  byId('decision-feedback').textContent = message;
+  showToast(message, error);
+}
+
+async function createThreadAction(actionType, options = {}) {
+  try {
+    const threadId = selectedThreadId();
+    const data = await api('/api/decisions', {
+      method: 'POST',
+      body: { threadId, actionType, ...options },
+    });
+    decisionFeedback(`Décision #${data.decision.id} créée en pending. Aucun appel Gmail n’a été effectué.`);
+    await loadDashboard();
+    return data.decision;
+  } catch (error) {
+    decisionFeedback(`Action refusée : ${error.message}`, true);
+    return null;
+  }
+}
+
+async function submitDraftDecision(event) {
+  event.preventDefault();
+  const actionType = byId('draft-action').value;
+  const contentText = byId('draft-content').value;
+  if (!window.confirm(`Valider le contenu exact du brouillon ?\n\n${contentText}`)) return;
+  const draftId = actionType === 'update_draft' ? Number(byId('draft-id').value) : undefined;
+  if (actionType === 'update_draft' && !Number.isSafeInteger(draftId)) {
+    decisionFeedback('Sélectionnez un brouillon local à mettre à jour.', true);
+    return;
+  }
+  await createThreadAction(actionType, { contentText, draftId, doubleConfirm: true });
+}
+
+async function submitLabelDecision(event) {
+  event.preventDefault();
+  const labelName = byId('label-name').value;
+  if (!window.confirm(`Approuver la création du label exact « ${labelName} » ?`)) return;
+  const decision = await createThreadAction('create_label', {
+    labelName,
+    approvedName: labelName,
+    doubleConfirm: true,
+  });
+  if (decision) byId('label-name').value = '';
+}
+
+async function loadDecisions(filters = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
+  try {
+    const [decisionData, applicationData] = await Promise.all([
+      api(`/api/decisions${query.size ? `?${query}` : ''}`),
+      api('/api/application-requests'),
+    ]);
+    state.decisions = decisionData.decisions;
+    state.applicationRequests = applicationData.requests;
+    if (state.selectedApplication) {
+      state.selectedApplication = state.applicationRequests.find(request => request.id === state.selectedApplication.id)
+        ?? state.selectedApplication;
+    } else if (state.applicationRequests.length > 0) {
+      state.selectedApplication = state.applicationRequests[0];
+    }
+    renderDecisions();
+    renderApplicationReview();
+  } catch (error) {
+    showToast(`Historique indisponible : ${error.message}`, true);
+  }
+}
+
+function applicationButton(label, handler, className = 'btn-tertiary') {
+  const button = make('button', className, label);
+  button.type = 'button';
+  button.addEventListener('click', handler);
+  return button;
+}
+
+function renderApplicationReview() {
+  const container = byId('application-review');
+  container.replaceChildren(make('h2', '', 'Revue et rapport d’application'));
+  const selector = make('div', 'row');
+  for (const request of state.applicationRequests) {
+    selector.append(applicationButton(`#${request.id} · ${request.status}`, async () => {
+      state.selectedApplication = request;
+      renderApplicationReview();
+    }));
+  }
+  container.append(selector);
+  const request = state.selectedApplication;
+  if (!request) {
+    container.append(make('p', 'hint', 'Aucune demande d’application. Le bouton « Appliquer les décisions » produit d’abord une revue.'));
+    return;
+  }
+  container.append(make('h3', '', `Demande #${request.id} · ${request.status}`));
+  const decisions = request.payload.decisions ?? [];
+  container.append(make('p', '', `${decisions.length} décision(s) dans cette revue${request.scope.legacySyncRequested ? ' · trigger legacy revu et désactivé' : ''}.`));
+  for (const decision of decisions) {
+    const target = decision.payload.threadId;
+    const operations = decision.operations.map(operation => operation.operation_type).join(', ');
+    container.append(make('p', '', `#${decision.id} · ${target} · ${decision.action_type} · ${operations}`));
+  }
+  if (request.status === 'review') {
+    container.append(applicationButton('Confirmer ce lot', async () => {
+      try {
+        const data = await api(`/api/application-requests/${request.id}/confirm`, {
+          method: 'POST', body: { confirm: true },
+        });
+        state.selectedApplication = data.request;
+        renderApplicationReview();
+        showToast('Lot confirmé. Le skill local peut maintenant l’exécuter avec D5 ; l’app ne l’exécute pas.');
+      } catch (error) {
+        showToast(`Confirmation refusée : ${error.message}`, true);
+      }
+    }, 'btn btn-primary'));
+    container.append(applicationButton('Annuler la revue', async () => {
+      try {
+        const data = await api(`/api/application-requests/${request.id}/cancel`, { method: 'POST', body: {} });
+        state.selectedApplication = data.request;
+        renderApplicationReview();
+      } catch (error) {
+        showToast(`Annulation refusée : ${error.message}`, true);
+      }
+    }));
+  }
+  if (['done', 'failed'].includes(request.status)) {
+    container.append(make('pre', '', JSON.stringify(request.result, null, 2)));
+  }
+}
+
+async function createApplicationReview(retryDecisionId = null) {
+  try {
+    const data = await api('/api/application-requests', {
+      method: 'POST',
+      body: retryDecisionId ? { retryDecisionId } : {},
+    });
+    state.selectedApplication = data.request;
+    showView('decisions');
+    await loadDecisions();
+    showToast('Revue créée. Aucune opération distante n’a été appelée.');
+  } catch (error) {
+    showToast(`Revue impossible : ${error.message}`, true);
+  }
+}
+
+function renderDecisions() {
+  const container = byId('decisions-list');
+  container.replaceChildren();
+  for (const decision of state.decisions) {
+    const article = make('article', 'panel decision-item');
+    article.append(make('h2', '', `#${decision.id} · ${decision.action_type} · ${decision.status}`));
+    article.append(make('p', '', `Thread : ${decision.payload.threadId} · risque ${decision.payload.riskLevel}`));
+    article.append(make('pre', '', JSON.stringify(decision.payload, null, 2)));
+    for (const operation of decision.operations) {
+      const result = operation.result?.error ?? operation.result?.remoteId ?? operation.remote_id ?? '';
+      article.append(make('p', '', `${operation.operation_type} · ${operation.status} · tentatives ${operation.attempts} ${result}`));
+    }
+    for (const gap of decision.gaps) {
+      const row = make('div', 'projection-gap');
+      row.append(make('p', '', `Gap #${gap.id} · mapping ${gap.mapping_id} · ${gap.status}${gap.reconciliationDecisionId ? ` · réconciliation #${gap.reconciliationDecisionId} (${gap.reconciliationStatus})` : ''}`));
+      if (gap.status === 'open') {
+        row.append(applicationButton('Réconcilier explicitement', async () => {
+          const missing = (decision.payload.missingMappings ?? []).find(mapping => mapping.mappingId === gap.mapping_id);
+          const operation = decision.operations.find(item => item.payload.mappingId === gap.mapping_id);
+          const suggested = missing?.labelName ?? operation?.payload.labelName ?? '';
+          const labelName = window.prompt('Nom exact du label à approuver', suggested);
+          if (!labelName || !window.confirm(`Approuver « ${labelName} » et créer une décision de réconciliation ?`)) return;
+          try {
+            await api(`/api/gaps/${gap.id}/reconcile`, {
+              method: 'POST',
+              body: { labelName, approvedName: labelName, doubleConfirm: true },
+            });
+            await loadDecisions();
+            showToast('Décision de réconciliation créée en pending. Le gap reste ouvert jusqu’au succès vérifié.');
+          } catch (error) {
+            showToast(`Réconciliation refusée : ${error.message}`, true);
+          }
+        }));
+      }
+      article.append(row);
+    }
+    const actions = make('div', 'row');
+    if (decision.status === 'pending') {
+      actions.append(applicationButton('Annuler', async () => {
+        if (!window.confirm(`Annuler la décision #${decision.id} ?`)) return;
+        try {
+          await api(`/api/decisions/${decision.id}/cancel`, { method: 'POST', body: {} });
+          await loadDecisions();
+        } catch (error) {
+          showToast(`Annulation refusée : ${error.message}`, true);
+        }
+      }));
+    }
+    if (decision.status === 'failed') {
+      actions.append(applicationButton('Réessayer après revue', () => createApplicationReview(decision.id)));
+    }
+    if (decision.status === 'done') {
+      actions.append(applicationButton('Remettre dans l’inbox', async () => {
+        try {
+          await api(`/api/decisions/${decision.id}/inverse`, {
+            method: 'POST', body: { actionType: 'restore_inbox' },
+          });
+          await loadDecisions();
+          showToast('Action inverse créée séparément en pending.');
+        } catch (error) {
+          showToast(`Action inverse refusée : ${error.message}`, true);
+        }
+      }));
+      const labelOperation = decision.operations.find(operation => operation.operation_type === 'apply_label');
+      if (labelOperation) {
+        actions.append(applicationButton('Retirer le label', async () => {
+          const labelName = labelOperation.payload.labelName;
+          if (!window.confirm(`Créer une décision séparée pour retirer « ${labelName} » ?`)) return;
+          try {
+            await api(`/api/decisions/${decision.id}/inverse`, {
+              method: 'POST',
+              body: { actionType: 'remove_label', mappingId: labelOperation.payload.mappingId, doubleConfirm: true },
+            });
+            await loadDecisions();
+          } catch (error) {
+            showToast(`Retrait refusé : ${error.message}`, true);
+          }
+        }));
+      }
+    }
+    article.append(actions);
+    container.append(article);
+  }
+  if (state.decisions.length === 0) container.append(make('p', 'hint', 'Aucune décision pour ces filtres.'));
+}
+
+async function submitDecisionFilters(event) {
+  event.preventDefault();
+  try {
+    const dateFrom = byId('decision-from').value
+      ? zonedDateTimeToUtc(byId('decision-from').value, state.settings.time_zone)
+      : '';
+    const dateTo = byId('decision-to').value
+      ? zonedDateTimeToUtc(byId('decision-to').value, state.settings.time_zone)
+      : '';
+    await loadDecisions({
+      status: byId('decision-status').value,
+      actionType: byId('decision-type').value,
+      threadId: byId('decision-thread').value,
+      dateFrom,
+      dateTo,
+    });
+  } catch (error) {
+    showToast(`Filtres refusés : ${error.message}`, true);
   }
 }
 
@@ -824,12 +1098,29 @@ function bindEvents() {
   byId('reset-filters').addEventListener('click', resetFilters);
   byId('reload-local').addEventListener('click', loadDashboard);
   byId('refresh-request').addEventListener('click', requestRefresh);
+  byId('apply-decisions').addEventListener('click', () => createApplicationReview());
+  document.querySelectorAll('[data-decision-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const actionType = button.dataset.decisionAction;
+      const options = actionType === 'ignore_archive'
+        ? { reason: window.prompt('Motif optionnel pour ignorer et archiver', '') ?? '' }
+        : {};
+      createThreadAction(actionType, options);
+    });
+  });
+  byId('draft-decision-form').addEventListener('submit', submitDraftDecision);
+  byId('label-decision-form').addEventListener('submit', submitLabelDecision);
+  byId('decision-filters').addEventListener('submit', submitDecisionFilters);
   byId('reanalysis-request').addEventListener('click', requestReanalysis);
   byId('correction-form').addEventListener('submit', saveCorrection);
   byId('feedback-form').addEventListener('submit', saveFeedback);
   byId('rex-report-form').addEventListener('submit', proposeRexReport);
   byId('calendar-form').addEventListener('submit', requestCalendar);
   byId('nav-dashboard').addEventListener('click', () => showView('dashboard'));
+  byId('nav-decisions').addEventListener('click', async () => {
+    showView('decisions');
+    await loadDecisions();
+  });
   byId('nav-settings').addEventListener('click', showSettings);
   byId('back-to-list').addEventListener('click', () => {
     showView('dashboard');

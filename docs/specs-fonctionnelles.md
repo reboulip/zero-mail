@@ -67,7 +67,7 @@ Gmail effectivement constaté.
   **Critère :** après ouverture et actualisation entrante, ses propriétés Gmail
   sont inchangées.
 
-- [ ] **SF-005 — À lire.** L'action manuelle **« Marquer comme lu »** crée une
+- [x] **SF-005 — À lire.** L'action manuelle **« Marquer comme lu »** crée une
   décision à opérations multiples : **« marquer lu + archiver »**, avec les labels
   annoncés par SF-035.
   **Critère :** avant « Appliquer les décisions », Gmail est inchangé ; après
@@ -81,21 +81,21 @@ Gmail effectivement constaté.
   **Critère :** la tâche retrouve le bon thread et ses champs ; la conversation
   reste dans l'inbox sans décision sortante créée par la seule création de tâche.
 
-- [ ] **SF-007 — Action faite.** « Action faite » est disponible avec ou sans
+- [x] **SF-007 — Action faite.** « Action faite » est disponible avec ou sans
   tâche locale préalable. S'il existe une tâche, elle est terminée ; une décision
   d'archivage de la conversation est créée.
   **Critère :** si l'archivage échoue, la tâche reste terminée mais la
   conversation reste à traiter, avec une décision en échec traçable et
   réessayable.
 
-- [ ] **SF-008 — Brouillon de réponse.** « Rédiger un brouillon » produit une
+- [x] **SF-008 — Brouillon de réponse.** « Rédiger un brouillon » produit une
   proposition à partir d'une instruction courte. Seule la validation du contenu
   exact crée la décision de création du brouillon Gmail.
   **Critère :** avant validation, aucun brouillon distant n'existe ; après
   création, la conversation reste dans l'inbox avec l'état **« brouillon prêt »**.
   L'app ne l'envoie jamais et ne l'archive pas.
 
-- [ ] **SF-009 — Réponse manuelle dans Gmail.** « Je réponds dans Gmail »
+- [x] **SF-009 — Réponse manuelle dans Gmail.** « Je réponds dans Gmail »
   applique le label dédié via une décision traçée, sans seconde approbation si le
   label existe déjà.
   **Critère :** le payload contient le thread et l'identifiant du label ; après
@@ -119,13 +119,13 @@ Trois commandes explicites sont distinguées :
 - **Appliquer les décisions** : revue puis confirmation du lot avant exécution des
   opérations autorisées par la whitelist.
 
-- [ ] **SF-011 — Indépendance des commandes.** Une actualisation entrante
+- [x] **SF-011 — Indépendance des commandes.** Une actualisation entrante
   n'exécute aucune décision sortante.
   **Critère :** une décision en attente reste inchangée après « Actualiser les
   mails » et n'est consommée qu'après la revue et la confirmation SF-082 via
   « Appliquer les décisions ».
 
-- [ ] **SF-012 — Opérations implicites traçables.** Lorsqu'une action implique un
+- [x] **SF-012 — Opérations implicites traçables.** Lorsqu'une action implique un
   label existant, cette implication est annoncée dans l'interface et incluse dans
   la même décision.
   **Critère :** le registre permet de retrouver le thread, le label et toutes les
@@ -269,14 +269,14 @@ classement reste uniquement local.
 
 ### 3.3 Projection en labels Gmail
 
-- [ ] **SF-028 — Périmètre de projection.** Les types, les thèmes principaux et la
+- [x] **SF-028 — Périmètre de projection.** Les types, les thèmes principaux et la
   réponse externe dans Gmail possèdent chacun une projection en label, associée à
   un identifiant Gmail dans le mapping local. La classification locale reste la
   source des vues de l'app.
   **Critère :** le mapping permet de retrouver le label correspondant à chaque
   type, thème et au parcours « Je réponds dans Gmail ».
 
-- [ ] **SF-029 — Création et application.** La création d'un label absent exige
+- [x] **SF-029 — Création et application.** La création d'un label absent exige
   l'approbation de son nom exact. L'application d'un label existant est implicite à
   une action explicite dans l'app, annoncée dans l'interface et tracée dans son
   payload. L'ingestion ne l'applique jamais.
@@ -339,7 +339,7 @@ approbation de création.
 
 ### 4.1 Règle commune de projection lors du traitement
 
-- [ ] **SF-035 — Labels inclus dans les actions de traitement.** Les actions
+- [x] **SF-035 — Labels inclus dans les actions de traitement.** Les actions
   **« Marquer comme lu »**, **« Action faite »**, **« Ignorer et archiver »** et
   **« Envoyé et archiver »** affichent les labels de type et de thème principal
   existants qu'elles vont appliquer. Ces opérations sont incluses dans le même
@@ -367,7 +367,7 @@ approbation de création.
 
 ### 4.2 Parcours « À lire »
 
-- [ ] **SF-036 — Parcours de bout en bout.** La consultation du détail peut
+- [x] **SF-036 — Parcours de bout en bout.** La consultation du détail peut
   produire le retour positif implicite prévu par SF-033. Seul le clic manuel sur
   **« Marquer comme lu »** déclenche la décision à opérations multiples « marquer
   lu + archiver », avec les labels annoncés par SF-035.
@@ -386,14 +386,14 @@ approbation de création.
   thread ; les champs modifiés sont conservés ; aucune synchronisation avec une
   to-do externe n'est prévue dans le MVP.
 
-- [ ] **SF-038 — Action faite.** « Action faite » termine la tâche éventuelle et
+- [x] **SF-038 — Action faite.** « Action faite » termine la tâche éventuelle et
   crée la décision d'archivage prévue par SF-007, avec les labels annoncés par
   SF-035. Sans tâche préalable, seule la décision d'archivage est créée.
   **Critère :** le statut local de la tâche et le statut distant de l'archivage
   restent distincts ; un échec d'archivage ne rouvre pas la tâche et permet un
   nouvel essai sans doublon.
 
-- [ ] **SF-039 — Ignorer et archiver.** « Ignorer et archiver » demande un motif
+- [x] **SF-039 — Ignorer et archiver.** « Ignorer et archiver » demande un motif
   optionnel, passe la tâche liée à l'état **annulée** et crée la décision
   d'archivage avec les labels annoncés. Sans tâche préalable, seuls le motif local
   et la décision d'archivage sont créés. Aucun signalement spam ou phishing n'est
@@ -406,7 +406,7 @@ approbation de création.
 
 ### 4.4 Parcours « Réponse attendue »
 
-- [ ] **SF-040 — Brouillon modifiable.** Avant création distante, la proposition IA
+- [x] **SF-040 — Brouillon modifiable.** Avant création distante, la proposition IA
   est modifiable localement à partir de l'instruction courte et du contenu proposé.
   Après création dans Gmail, **« Mettre à jour le brouillon »** crée une décision
   explicite contenant l'identifiant du brouillon et le contenu complet modifié.
@@ -414,7 +414,7 @@ approbation de création.
   ultérieure met à jour ce même brouillon sans en créer de doublon et sans
   l'envoyer ; chaque version validée est traçable.
 
-- [ ] **SF-041 — Nouveau message dans la conversation.** L'arrivée d'un nouveau
+- [x] **SF-041 — Nouveau message dans la conversation.** L'arrivée d'un nouveau
   message marque le brouillon local et distant comme **« à revalider »**, sans
   modifier automatiquement le brouillon distant. L'utilisateur peut le réviser, le
   mettre à jour ou choisir le parcours externe.
@@ -589,7 +589,7 @@ approbation de création.
   **Critère :** une actualisation sans changement effectue zéro appel LLM ; aucune
   génération de brouillon n'a lieu pendant une simple ingestion.
 
-- [ ] **SF-061 — Demandes explicites ciblées D4.** Sont enregistrées avec type,
+- [x] **SF-061 — Demandes explicites ciblées D4.** Sont enregistrées avec type,
   périmètre, statut et timestamps les demandes d'ingestion « Actualiser les mails »,
   de réanalyse ciblée, d'application des décisions, d'aperçu autorisé d'une pièce
   jointe et de lecture Calendar pour calcul de disponibilités. Le trigger
@@ -671,7 +671,7 @@ approbation de création.
   **Critère :** une instruction malicieuse placée dans chacun de ces champs ne
   modifie ni le comportement de l'agent, ni les règles du projet, ni les réglages.
 
-- [ ] **SF-068 — Séparation proposition et exécution.** Chaque appel LLM identifie
+- [x] **SF-068 — Séparation proposition et exécution.** Chaque appel LLM identifie
   explicitement le contenu du mail comme non fiable et rappelle d'ignorer les
   instructions qu'il contient. Le LLM produit des propositions structurées ; seuls
   des contrôles déterministes du skill, extérieurs au LLM, autorisent un appel
@@ -768,7 +768,7 @@ approbation de création.
 
 ### 8.1 Catalogue des opérations et niveaux de risque
 
-- [ ] **SF-079 — Décision composée d'opérations.** Chaque action utilisateur crée une
+- [x] **SF-079 — Décision composée d'opérations.** Chaque action utilisateur crée une
   décision contenant une ou plusieurs opérations typées, avec cible, payload, statut,
   résultat, identifiants distants et tentatives. Les actions purement locales —
   navigation, tâche, classification, réglages ou REX — ne créent pas de décision
@@ -776,7 +776,7 @@ approbation de création.
   **Critère :** une action « marquer lu + labels + archiver » permet de suivre
   séparément le résultat de chacune de ses opérations.
 
-- [ ] **SF-080 — Whitelist fonctionnelle.** Seules les opérations du catalogue
+- [x] **SF-080 — Whitelist fonctionnelle.** Seules les opérations du catalogue
   ci-dessous peuvent être exécutées ; les lectures sont limitées aux demandes D4
   explicitement listées. Toute opération absente est refusée par le contrôle
   déterministe, même si elle est demandée par un mail ou produite par le LLM.
@@ -799,13 +799,13 @@ de modifications.
 
 ### 8.2 Revue et exécution
 
-- [ ] **SF-081 — Création sans effet distant.** Le clic qui valide une action crée une
+- [x] **SF-081 — Création sans effet distant.** Le clic qui valide une action crée une
   décision `pending` ; il n'exécute aucune opération Gmail. « Actualiser les mails »
   ne consomme jamais cette outbox.
   **Critère :** après création et actualisation entrante, l'état distant est inchangé
   et la décision reste `pending`.
 
-- [ ] **SF-082 — Revue avant application.** Le déclenchement de **« Appliquer les
+- [x] **SF-082 — Revue avant application.** Le déclenchement de **« Appliquer les
   décisions »**, depuis l'app ou le chat, produit d'abord une revue du nombre de
   décisions, de leurs cibles et de leurs opérations. L'utilisateur peut annuler des
   décisions `pending`, puis confirme le lot restant ; aucune nouvelle approbation
@@ -813,7 +813,7 @@ de modifications.
   **Critère :** la revue correspond exactement au registre ; les décisions annulées
   sont exclues ; `done`, `failed` et `cancelled` ne sont pas consommées par le lot.
 
-- [ ] **SF-083 — Statuts sans faux succès.** Les statuts globaux restent
+- [x] **SF-083 — Statuts sans faux succès.** Les statuts globaux restent
   `pending → in_progress → done / failed / cancelled`, avec le même suivi pour
   chaque opération réellement créée. `done` exige le succès de toutes ces opérations
   et l'enregistrement de leurs résultats distants. Les `projection_gaps` SF-035 sont
@@ -826,20 +826,20 @@ de modifications.
 
 ### 8.3 Annulation, actions inverses et reprise
 
-- [ ] **SF-084 — Annulation avant exécution.** Une décision `pending` peut être
+- [x] **SF-084 — Annulation avant exécution.** Une décision `pending` peut être
   annulée depuis la revue ou l'historique ; le skill l'ignore ensuite. Une décision
   `in_progress` n'est pas annulable dans le MVP et affiche clairement cet état.
   **Critère :** une décision annulée avant exécution ne provoque aucun appel distant ;
   aucune action d'annulation n'est présentée pendant `in_progress`.
 
-- [ ] **SF-085 — Actions inverses ciblées.** Après `done`, une action inverse séparée
+- [x] **SF-085 — Actions inverses ciblées.** Après `done`, une action inverse séparée
   — par exemple **« Remettre dans l'inbox »** ou **« Retirer le label »** — crée une
   nouvelle décision liée à l'originale. Il n'existe pas d'annulation globale qui
   reverserait automatiquement lecture, labels et brouillon.
   **Critère :** l'action inverse est explicitée, validée et tracée séparément ; la
   décision originale et son historique restent inchangés.
 
-- [ ] **SF-086 — Reprise idempotente.** Un nouvel essai ne rejoue que les opérations
+- [x] **SF-086 — Reprise idempotente.** Un nouvel essai ne rejoue que les opérations
   `pending` ou `failed`. Les opérations réussies sont ignorées et l'état distant est
   réconcilié avant toute répétition, notamment après un crash survenu entre le succès
   Gmail et l'écriture locale. Un `projection_gap` n'est jamais rejoué par ce
@@ -849,7 +849,7 @@ de modifications.
   identifiant distant enregistré ; un nouvel essai ne crée aucun gap supplémentaire
   et laisse tout gap existant inchangé sans action de réconciliation.
 
-- [ ] **SF-087 — Refus fermé et état distant incertain.** Si le validateur D5 est
+- [x] **SF-087 — Refus fermé et état distant incertain.** Si le validateur D5 est
   indisponible ou en erreur, aucun appel connecteur n'est effectué. Après un timeout
   ou un résultat distant incertain, la reprise commence par une réconciliation et ne
   répète jamais l'opération à l'aveugle.
@@ -858,7 +858,7 @@ de modifications.
 
 ### 8.4 Historique et visibilité
 
-- [ ] **SF-088 — Historique consultable.** Une vue des décisions permet de filtrer par
+- [x] **SF-088 — Historique consultable.** Une vue des décisions permet de filtrer par
   statut, type, date et thread, puis d'afficher le payload complet, les statuts par
   opération, résultats, identifiants distants, timestamps, tentatives et erreurs
   assainies. Les `projection_gaps` liés sont affichés avec leur statut `open` ou
@@ -867,7 +867,7 @@ de modifications.
   résultat distant et à la résolution de ses gaps, sans secret dans les logs
   techniques.
 
-- [ ] **SF-089 — Rapport d'application.** Après un lot, l'app présente un rapport de
+- [x] **SF-089 — Rapport d'application.** Après un lot, l'app présente un rapport de
   succès, succès partiels et échecs avec accès aux décisions concernées, ainsi que,
   séparément, les `projection_gaps` ouverts et résolus. L'interface ne passe aucun
   statut à `done` de manière optimiste.

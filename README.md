@@ -77,6 +77,7 @@ zero-mail/
 │   ├── design.md              # style et prototypes d'écrans (lot 3)
 │   ├── preuves-lot-4.md       # preuves et limites du lot 4
 │   ├── preuves-lot-5.md       # preuves et limites du lot 5
+│   ├── preuves-lot-6.md       # preuves et limites du lot 6
 │   └── versioning.md          # règles SemVer et processus de release
 ├── tests/                     # tests automatisés node:test
 ├── logs/                      # logs techniques avec purge/rotation (D3)
@@ -87,7 +88,8 @@ zero-mail/
     ├── migration.mjs          # schéma cible D6 et migration v1 → v2 (lot 4)
     ├── migration-v3.mjs       # préparation des lots 5 et 6
     ├── migration-v4.mjs       # REX et résultats de demandes (lot 5)
-    └── ingest.mjs             # ingestion skill → SQLite (lot 5)
+    ├── ingest.mjs             # ingestion skill → SQLite (lot 5)
+    └── apply.mjs              # exécution D5 injectée par le skill (lot 6)
 ```
 
 **État après les validations du lot 3 (2026-12-24) :** les spécifications
@@ -100,10 +102,12 @@ Le lot 4 est implémenté : migration, serveur HTTP sécurisé et frontend local
 consultation, filtres, tâches et réglages. Le lot 5 ajoute l'ingestion SQLite
 explicite, le cache à double version, les corrections et le REX, les aperçus
 encadrés et les disponibilités Calendar déterministes. Les preuves et limites sont
-dans `docs/preuves-lot-4.md` et `docs/preuves-lot-5.md` (**116 tests verts**).
-Les actions sortantes restent au lot 6. Les cases d’implémentation ne sont cochées
-qu’avec une preuve : **un prototype ne coche aucun critère fonctionnel** (annexe B
-des specs).
+dans `docs/preuves-lot-4.md`, `docs/preuves-lot-5.md` et `docs/preuves-lot-6.md`
+(**138 tests verts**). Le lot 6 ajoute les décisions typées, la revue confirmée,
+l'exécution D5 par adaptateur injecté, les reprises réconciliées, les gaps et les
+actions inverses. **Travail arrêté après le lot 6 pour revue utilisateur ; le lot 7
+n'est pas implémenté.** Les cases d’implémentation ne sont cochées qu’avec une
+preuve : **un prototype ne coche aucun critère fonctionnel** (annexe B des specs).
 
 **SF-104/D7 et l'amendement SF-066 sont validés utilisateur le 2026-12-24.** Le lot 4
 pourra donc implémenter le serveur local restreint (loopback, `Host`/`Origin`, JSON,

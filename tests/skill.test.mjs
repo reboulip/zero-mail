@@ -18,3 +18,14 @@ test('le skill ne propose aucun appel de modification Calendar', () => {
   assert.match(skill, /Calendar est en lecture seule/);
   assert.doesNotMatch(skill, /tools\.connector_google_calendar\.(?:create_event|update_event|delete_event|invite_participants)/);
 });
+
+test('le skill D5 borne la whitelist, la reprise et la loop explicite', () => {
+  assert.match(skill, /createD5Validator/);
+  assert.match(skill, /reconcileOperation/);
+  assert.match(skill, /au plus un/);
+  assert.match(skill, /sessionActive: true/);
+  assert.match(skill, /explicitTrigger: true/);
+  assert.match(skill, /sync_requested_review_request/);
+  assert.doesNotMatch(skill, /tools\.connector_gmail\.(?:send|delete|report_spam)/);
+  assert.doesNotMatch(skill, /executeApplicationRequest\(db, requestId, \{\s*adapter,\s*validator: null/);
+});
