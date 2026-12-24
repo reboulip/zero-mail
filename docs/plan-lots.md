@@ -16,15 +16,16 @@ puis développement en TDD.
 
 ## Lot 1 — Data & socle SQLite (sans l'app)
 
-- **Objectif** : la base locale est prête, peuplée de données de démo, vérifiable
-  en SQL pur. Aucun serveur web à ce stade.
-- Livrables : `scripts/db.mjs` (init, schéma physique initial du lot 1, seed de
-  démo, reset), base `app/data/zero-mail.db` générée, requêtes SQL de contrôle
-  documentées.
+- **Objectif** : la base locale est prête et vérifiable en SQL pur, avec un jeu de
+  démo explicitement demandé. Aucun serveur web à ce stade.
+- Livrables : `scripts/db.mjs` (init atomique, schéma physique initial versionné du
+  lot 1, seed de démo sur `--demo`, reset confirmé avec sauvegarde), base
+  `app/data/zero-mail.db` générée, requêtes SQL de contrôle documentées en lecture seule.
 - Dépendances : phase 0.
-- Critère d'acceptation : `node scripts/db.mjs init` crée la base avec le schéma
-  physique initial et le jeu de démo ; les requêtes de contrôle retournent les
-  résultats attendus.
+- Critère d'acceptation : `node scripts/db.mjs init` crée le schéma sans démo et
+  `node scripts/db.mjs init --demo` ajoute le jeu sur une base vide ; les requêtes de
+  contrôle retournent les résultats attendus sans créer de base manquante. `reset`
+  sans `--yes` ne modifie rien ; avec `--yes`, il sauvegarde avant de recréer.
 
 ## Lot 2 — Spécifications fonctionnelles de l'app
 
@@ -50,6 +51,10 @@ puis développement en TDD.
 écran par écran, `docs/design.md` finalisé (décisions D-01→D-13), specs SF-098→101
 amendées (agenda personnel : durées larges, lieu, chevauchements signalés).
 
+**Revue du 2026-12-24 : critère rouvert pour les compléments D-15.** La planche 08
+propose les maquettes manquantes du ticket #9, sans validation présumée. Le lot 3 ne
+sera de nouveau clos que lorsque chaque élément sera validé ou explicitement reporté.
+
 - **Objectif** : fixer le style visuel et prototyper les écrans **avant** le
   développement.
 - Livrables : `docs/design.md` (palette, typographie, composants, principes
@@ -67,20 +72,23 @@ amendées (agenda personnel : durées larges, lieu, chevauchements signalés).
 - Livrables : `scripts/serve.mjs`, frontend (`app/public/`, `app/src/`), tests
   automatisés, migration versionnée de `scripts/db.mjs` avec sauvegarde locale,
   rapport et mapping de l'annexe A des spécifications, lecture de la base migrée.
-- Dépendances : lots 1, 2 et 3.
+- Dépendances : lots 1, 2 et 3, ainsi que la validation préalable de SF-104
+  (proposition de revue du 2026-12-24) pour la sécurité du serveur local.
 - Critère d'acceptation : les critères côté app sont cochés avec test automatisé ou
   vérification manuelle documentée ; SF-066 et les tests de migration, y compris
-  conflits, sauvegarde et absence de rejeu distant, sont verts. `sync_requested`
-  est préservé sans activer de demande d'application sortante. Les critères qui
-  dépendent du skill ou d'actions distantes restent ouverts pour les lots 5 et 6.
+  conflits, sauvegarde et absence de rejeu distant, sont verts. Les tests HTTP de
+  SF-104 refusent `Host`/`Origin` étrangers, contenu non JSON et traversal vers
+  `app/data/`, et vérifient l'écoute loopback et la CSP. `sync_requested` est préservé
+  sans activer de demande d'application sortante. Les critères qui dépendent du skill
+  ou d'actions distantes restent ouverts pour les lots 5 et 6.
 
 ## Lot 5 — Ingestion, traitements IA et lectures Calendar par le skill
 
 - **Objectif** : le skill Vibe alimente la base migrée avec les données réelles et
   exécute les traitements locaux et lectures ciblées spécifiés.
 - Livrables : SKILL.md aligné sur D1–D6 et les spécifications (SQLite au lieu des
-  exports JSON finaux), `scripts/ingest.mjs`, cache versionné, classification et
-  thèmes, collecte REX avec rapport et propositions appliquées uniquement après
+  exports JSON finaux), `scripts/ingest.mjs` avec normalisation UTC via `toUtcIso()`,
+  cache versionné, classification et thèmes, collecte REX avec rapport et propositions appliquées uniquement après
   validation explicite et avec annulation possible, assainissement, aperçu ciblé de
   pièces jointes, calcul déterministe de disponibilités Calendar et demandes D4 de
   lecture ou traitements locaux. Le trigger sortant legacy reste inchangé à ce lot.

@@ -184,6 +184,12 @@ tables existantes plutôt que d'imposer de nouveaux noms physiques.
   `sync_requested`, préservés au lot 4 sans activation de nouvelle exécution, puis
   conservés pour l'historique après la bascule explicite du lot 6 définie en D4.
 
+Tous les timestamps persistés sont normalisés en UTC avec `toUtcIso()` dès le
+stockage ou l'ingestion. Le fuseau IANA est conservé séparément pour l'affichage.
+La migration du lot 4 convertit les valeurs existantes et ajoute les contraintes
+`CHECK` de format UTC aux nouvelles colonnes temporelles, sans tri lexical sur des
+offsets hétérogènes.
+
 Toute évolution passe par une **migration versionnée sans `reset`**, assignée au lot
 4 et détaillée en annexe A des spécifications, avec sauvegarde locale préalable. Les
 données impossibles à rétrofiller sont marquées inconnues ou à revalider, jamais
@@ -204,6 +210,16 @@ inventées.
   modification Calendar.
 - **REX** : retours versionnés → action dédiée → rapport et propositions → validation
   explicite → nouvelle version du skill et des analyses.
+
+## Proposition D7 — Serveur HTTP local (revue 2026-12-24, à valider)
+
+Le futur `scripts/serve.mjs` devra établir une frontière explicite contre les pages
+web ouvertes dans le navigateur et le DNS rebinding : écoute IPv4 loopback seule,
+allowlist stricte de `Host`, `Origin` et `Content-Type` sur les écritures, racines
+statiques résolues dans `app/public/` et `app/src/` uniquement, et CSP restrictive.
+`app/data/` ne sera jamais une racine servie. Les critères HTTP et le traitement des
+scripts inline sont détaillés dans SF-104 ; aucune implémentation ne précède sa
+validation utilisateur et les tests TDD du lot 4.
 
 ## Vision long terme (documentée, non implémentée)
 

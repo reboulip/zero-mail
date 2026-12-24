@@ -6,7 +6,7 @@ requêtes ci-dessous s'appliquent à `schema_version = 1` avant migration. La ci
 le mapping de migration sont dans `docs/architecture.md` et l'annexe A de
 `docs/specs-fonctionnelles.md`.
 
-Vérification de la base `app/data/zero-mail.db` après `node scripts/db.mjs init`.
+Vérification de la base `app/data/zero-mail.db` après `node scripts/db.mjs init --demo`.
 Deux façons de les exécuter :
 
 - **Sans client SQL** : `node scripts/db.mjs check` (exécute exactement les
@@ -14,8 +14,8 @@ Deux façons de les exécuter :
 - **En SQL pur** : avec n'importe quel client SQLite (CLI `sqlite3`, DB Browser…)
   en ouvrant `app/data/zero-mail.db`.
 
-Les résultats attendus ci-dessous correspondent à une base **neuve** (init ou
-reset). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
+Les résultats attendus ci-dessous correspondent à une base **neuve avec démo**
+(`init --demo` ou `reset --yes --demo`, qui crée une sauvegarde horodatée préalable). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
 chaque réinitialisation, mais les volumes et distributions sont stables.
 
 ## Schéma physique initial du lot 1 (sous-ensemble de l'ancienne D6)
@@ -32,8 +32,9 @@ chaque réinitialisation, mais les volumes et distributions sont stables.
   `pending`), `result` (JSON : ids distants), `created_at`, `updated_at`.
 - `meta` : `key` (PK), `value` — dont `sync_requested` (D4) et `schema_version`.
 
-Choix physiques : dates en TEXT ISO 8601 à fuseau explicite (tri lexical = tri
-chronologique) ; JSON stocké en TEXT ; la whitelist des `action_type` est
+Choix physiques : dates en TEXT ISO 8601 UTC normalisées par `toUtcIso()`
+(tri lexical = tri chronologique), avec le fuseau IANA conservé séparément pour
+l'affichage ; JSON stocké en TEXT ; la whitelist des `action_type` est
 appliquée par le skill (D5), pas par une contrainte SQL. Index sur
 `mails(unread)`, `mails(priority)`, `decisions(status)`.
 
@@ -104,7 +105,7 @@ Attendu : `schema_version` = 1, `sync_requested` = 0, `seeded_at` = date du seed
 
 ## Tests automatisés
 
-`node --test tests/` couvre le schéma physique initial du lot 1, le seed (volumes, priorités, threads,
+`node --test` couvre le schéma physique initial du lot 1, le seed (volumes, priorités, threads,
 JSON des labels, cohérence des dates), l'idempotence de `init`, le `reset`, les
 contraintes CHECK et la CLI bout en bout. Les tests utilisent des bases
 jetables dans le dossier temporaire : ils ne touchent jamais `app/data/`.

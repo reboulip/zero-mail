@@ -1,0 +1,11 @@
+{
+  "name": "zero-mail",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.3"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

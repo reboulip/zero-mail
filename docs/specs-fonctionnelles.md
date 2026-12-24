@@ -645,6 +645,10 @@ approbation de création.
   multiples et d'anciens créneaux, la migration préserve identifiants et volumes,
   crée la sauvegarde, conserve les décisions et signale les conflits ou champs non
   renseignables selon l'annexe A.
+  **Amendement proposé le 2026-12-24, à valider :** les timestamps migrés sont
+  normalisés en UTC `toISOString()` et les nouvelles colonnes temporelles imposent
+  le suffixe `Z` par `CHECK`. Le fuseau IANA reste conservé séparément pour
+  l'affichage ; aucun tri lexical ne compare des offsets hétérogènes.
 
 ## Section 7 — Sécurité fonctionnelle
 
@@ -1043,6 +1047,26 @@ de modifications.
   action comme réussie sans constat.
   **Critère :** un envoi manuel détecté propose seulement « Envoyé et archiver » selon
   SF-042 et ne déclenche aucun archivage automatique.
+
+- [ ] **SF-104 — Serveur HTTP local restreint à la machine et à son origine.**
+  **Proposition de revue du 2026-12-24, à valider avant le lot 4.** Le serveur écoute
+  uniquement sur `127.0.0.1:4319`, jamais sur toutes les interfaces. Tout en-tête
+  `Host` autre que `localhost:4319` ou `127.0.0.1:4319` est refusé avant toute lecture
+  ou écriture. Toute requête d'écriture exige une `Origin` exactement égale à
+  `http://localhost:4319` ou `http://127.0.0.1:4319` et un `Content-Type:
+  application/json` ; une origine absente ou étrangère et un type de contenu différent
+  sont refusés. Les fichiers statiques sont limités à `app/public/` et `app/src/` après
+  résolution et vérification du chemin ; `app/data/`, les fichiers cachés et toute
+  sortie de ces racines sont refusés. La CSP inclut au minimum `default-src 'self'`,
+  `img-src 'self' data:`, `object-src 'none'`, `base-uri 'none'` et
+  `frame-ancestors 'none'`. Les scripts inline des prototypes sont externalisés ou
+  couverts par nonce/hash, sans `unsafe-inline` pour l'app.
+  **Critère :** au lot 4, des tests HTTP réels vérifient l'adresse d'écoute, refusent
+  un `Host` étranger, une `Origin` étrangère ou absente sur une écriture, un
+  `Content-Type` non JSON et `GET /../data/zero-mail.db` ; ils vérifient aussi que
+  aucun contenu de `app/data/` n'est servi et que la CSP est présente sur les réponses.
+  Tant que cette spécification n'est pas validée, le total de référence reste de
+  103 cases ; son acceptation portera ce total à 104.
 
 **Note de mise en œuvre du lot 2 :** ce document spécifie la cible fonctionnelle. Il
 ne modifie ni le code de l'app, ni le schéma physique existant, ni le skill. Les cases

@@ -24,4 +24,4 @@ jobs:
       - name: Check SemVer
         run: node scripts/version.mjs check
       - name: Run tests
-        run: node --test tests/
+        run: node --test

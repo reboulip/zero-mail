@@ -52,10 +52,11 @@ zero-mail/
 ├── README.md                  # ce fichier
 ├── LICENSE                    # licence Apache 2.0
 ├── VERSION                    # version SemVer courante (0.1.0)
+├── package.json               # script de test, privé et sans dépendances
 ├── AGENTS.md                  # règles du projet pour les agents
 ├── .github/
 │   └── workflows/
-│       └── ci.yml             # job test : node --test tests/
+│       └── ci.yml             # job test : node --test
 ├── .vibe/
 │   └── skills/
 │       └── mail-assistant/    # skill Vibe : mails/calendar (aligné au lot 5)
@@ -63,7 +64,7 @@ zero-mail/
 │           └── export-format.md
 ├── app/                       # mini app web locale
 │   ├── public/                # fichiers statiques servis
-│   │   └── proto/             # prototypes HTML/CSS validés du lot 3 (00→07)
+│   │   └── proto/             # prototypes 00→08 (08 = proposition D-15 à valider)
 │   ├── src/                   # code source de l'app (modules JS)
 │   └── data/                  # zero-mail.db (SQLite) + staging JSON jetable
 ├── docs/
@@ -91,6 +92,15 @@ Le socle et les tests du lot 1 sont présents ; `scripts/serve.mjs` (lot 4) et
 au lot 5 et les cases d'implémentation restent décochées : **un prototype ne coche
 aucun critère fonctionnel** (annexe B des specs).
 
+La revue du 2026-12-24 rouvre le critère du lot 3 pour des compléments : la planche
+`08-complements.html` propose les maquettes manquantes sous **D-15, à valider**.
+Elle ne clôt pas le ticket #9 tant que chaque élément n'est pas validé ou reporté.
+
+La sécurité du futur serveur local fait l'objet de **SF-104, proposée à validation**
+(`docs/specs-fonctionnelles.md`) : loopback, `Host`/`Origin`, JSON, racines statiques
+et CSP. Le serveur du lot 4 ne devra pas être implémenté avant cette validation et
+ses tests HTTP associés.
+
 **Voir les prototypes :** ouvrir directement `app/public/proto/*.html` dans un
 navigateur (fonctionne hors ligne). À partir du lot 4, `node scripts/serve.mjs`
 les servira sur `http://localhost:4319/proto/`. **Aucun déploiement**, règle du
@@ -99,28 +109,41 @@ projet : « en ligne » signifie ici **localhost** uniquement.
 ## Commandes de lancement
 
 Après le lot 3, seules les commandes du socle lot 1 ci-dessous sont actuellement
-exécutables. Prérequis : Node.js récent avec `node:sqlite` natif (validé sur v26).
+exécutables. Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI sur v26).
 Aucune dépendance à installer.
 
 ```bash
-# Initialiser la base et les données de démo (lot 1)
+# Initialiser le schéma sans données de démo (lot 1)
 node scripts/db.mjs init
 
-# Vérifier la base : requêtes de contrôle (détail : docs/requetes-controle.md)
+# Ajouter le jeu de démo sur une base vide
+node scripts/db.mjs init --demo
+
+# Vérifier la base en lecture seule (détail : docs/requetes-controle.md)
 node scripts/db.mjs check
 
-# Réinitialiser la base (schéma + démo, efface l'existant)
-node scripts/db.mjs reset
+# Réinitialiser après sauvegarde horodatée ; ajouter --demo pour recréer la démo
+node scripts/db.mjs reset --yes
 
 # Vérifier la version SemVer
 node scripts/version.mjs check
 
-# Lancer tous les tests
-node --test tests/
+# Lancer tous les tests, au choix
+node --test
+npm test
 
 # Lot 4, fichier pas encore créé : lancer l'app sur http://localhost:4319
 node scripts/serve.mjs
 ```
+
+La démo n’est ajoutée que sur demande explicite avec `--demo`. L’initialisation du
+schéma et de la démo est atomique, et `createSchema` écrit puis contrôle `schema_version`.
+`check` ouvre la base en lecture seule et ne crée aucun fichier si le chemin n’existe pas.
+
+Sans `--yes`, `reset` affiche les volumes présents, ne modifie rien et sort en erreur.
+Avec `--yes`, une sauvegarde horodatée est créée par `VACUUM INTO` dans `app/data/`
+avant suppression. Tout le dossier `app/data/` est exclu du commit, sauf `.gitkeep` ;
+les bases et sauvegardes sont créées avec des permissions restreintes (`600`, dossier `700`).
 
 Une fois le serveur du lot 4 créé, ouvrir http://localhost:4319 dans le navigateur
 (ou un onglet Browser de Vibe Desktop).
@@ -136,7 +159,7 @@ Une fois le serveur du lot 4 créé, ouvrir http://localhost:4319 dans le naviga
   de `develop`. Les changements passent par une PR vers `develop`, puis par une PR de
   `develop` vers `main` après validation.
 - La CI (`.github/workflows/ci.yml`) exécute `node scripts/version.mjs check` puis
-  `node --test tests/`. La règle cible pour `main` est une PR avec le check `test`
+  `node --test`. La règle cible pour `main` est une PR avec le check `test`
   strict ; force-pushs et suppressions seront interdits une fois la protection appliquée.
 - Versionnement **SemVer** strict `X.Y.Z` : `VERSION` est la source unique, les tags
   sont `vX.Y.Z` sur `main`, et les bumps sont manuels sur `develop`. Détails :

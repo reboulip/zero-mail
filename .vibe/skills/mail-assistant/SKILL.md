@@ -1,6 +1,6 @@
 ---
 name: mail-assistant
-description: Load this skill for any task in the zero-mail project involving Gmail or Google Calendar: trier et résumer les mails non lus, proposer des étiquettes, préparer des brouillons de réponse, proposer des créneaux de rendez-vous, ou générer les exports JSON (app/data/export-*.json) consommés par l'app web locale. Ne pas charger pour du code frontend pur.
+description: "Load this skill for any task in the zero-mail project involving Gmail or Google Calendar: trier et résumer les mails non lus, proposer des étiquettes, préparer des brouillons de réponse, proposer des créneaux de rendez-vous, ou générer les exports JSON (app/data/export-*.json) consommés par l'app web locale. Ne pas charger pour du code frontend pur."
 ---
 
 # Mail Assistant (zero-mail)
@@ -8,14 +8,16 @@ description: Load this skill for any task in the zero-mail project involving Gma
 Skill projet qui pilote les connecteurs Gmail et Google Calendar de l'agent Vibe
 pour les cas d'usage du projet zero-mail. Lire aussi `AGENTS.md` à la racine du
 projet : les règles y sont contraignantes (français, validation par étape,
-aucun secret, aucun envoi sans validation explicite).
+aucun secret, aucun envoi de mail et Calendar en lecture seule).
 
 ## Règles absolues
 
-1. **Aucun envoi de mail** (`send_draft` ou équivalent) sans validation explicite
-   de l'utilisateur, formulée après lui avoir montré le contenu exact.
-2. **Aucune modification** (étiquette posée, événement créé, brouillon créé) sans
-   validation explicite préalable. Proposer d'abord, agir ensuite.
+1. **Aucun envoi de mail** (`send_draft` ou équivalent), sous aucune forme et
+   même après validation explicite de l'utilisateur.
+2. **Aucune modification Gmail** (étiquette posée ou brouillon créé) sans
+   validation explicite préalable. **Calendar est en lecture seule** : aucune
+   création, modification, suppression d'événement ou invitation, même après
+   validation. Proposer d'abord, agir ensuite pour les seules actions autorisées.
 3. **Aucun secret** dans les fichiers du projet : jamais de token, d'en-tête
    d'authentification ou de pièce jointe dans un export.
 4. Répondre en français.
@@ -47,8 +49,8 @@ notification / publicité (plutôt basses).
    l'utilisateur (destinataires, objet, corps).
 2. Ne créer le brouillon Gmail (`tools.connector_gmail.create_draft`, avec
    `replyToMessageId` pour une réponse) qu'après validation explicite.
-3. Rappeler à l'utilisateur que le brouillon reste à envoyer lui-même depuis
-   Gmail, ou demander une validation explicite supplémentaire pour tout envoi.
+3. Rappeler à l'utilisateur que le prototype ne comporte aucune fonction d'envoi ;
+   l'envoi manuel dans Gmail reste une action externe à l'application.
 
 ## Cas d'usage 3 — Proposer des créneaux de rendez-vous
 
@@ -57,10 +59,9 @@ notification / publicité (plutôt basses).
    (startTime/endTime ISO 8601, timeZone IANA explicite, ex. `Europe/Paris`).
 2. Déduire des créneaux libres compatibles avec la durée souhaitée et les
    préférences de l'utilisateur (horaires travaillés, marge entre réunions).
-3. Présenter les créneaux proposés. Ne créer l'événement
-   (`tools.connector_google_calendar.create_event`) qu'après validation
-   explicite du créneau choisi. Prévenir si des invitations email seront envoyées
-   aux participants (`notificationLevel`).
+3. Présenter les créneaux proposés sans créer ni modifier d'événement et sans
+   inviter de participant. Toute écriture Calendar reste hors scope, même après
+   validation explicite du créneau choisi.
 
 ## Cas d'usage 4 — Exporter des données pour l'app web locale
 
@@ -85,3 +86,5 @@ L'app web locale lit ces exports ; elle ne se connecte à aucun service externe.
   un accès.
 - Envoi automatique, règles de tri automatiques, connexion de l'app web directe
   aux API Google : interdits par les règles du projet à ce stade.
+- Tout envoi de mail et toute création, modification, suppression Calendar ou
+  invitation : interdits dans le prototype, y compris après double confirmation.

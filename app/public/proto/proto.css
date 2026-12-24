@@ -156,13 +156,13 @@ button:disabled { opacity: .45; cursor: not-allowed; text-decoration: none; }
 .filters .search { flex: 1 1 120px; max-width: 196px; }   /* cède sa place pour qu'un filtre actif ne décale pas la liste */
 .search .i { position: absolute; left: 10px; top: 9px; color: var(--text-tertiary); pointer-events: none; }
 .search input[type=search] { width: 100%; padding-left: 32px; }
-input[type=text], input[type=search], input[type=number], input[type=datetime-local], textarea { background: var(--bg-base); border: 1px solid var(--control); border-radius: var(--radius); padding: 6px 10px; min-height: 34px; font-size: 14px; color: var(--text-primary); }
+input[type=text], input[type=search], input[type=number], input[type=date], input[type=datetime-local], textarea { background: var(--bg-base); border: 1px solid var(--control); border-radius: var(--radius); padding: 6px 10px; min-height: 34px; font-size: 14px; color: var(--text-primary); }
 input::placeholder, textarea::placeholder { color: var(--text-tertiary); opacity: 1; }
 input[type=checkbox], input[type=radio] { accent-color: var(--bleu); width: 16px; height: 16px; }
 .field label, .field .label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 5px; }
 .field .hint { margin-top: 5px; }
 .field + .field { margin-top: 16px; }
-.field input[type=text], .field input[type=datetime-local], .field textarea { width: 100%; }
+.field input[type=text], .field input[type=date], .field input[type=datetime-local], .field textarea { width: 100%; }
 .field input[type=number] { width: 96px; font-variant-numeric: tabular-nums; }
 .field textarea { min-height: 220px; line-height: 1.6; resize: vertical; }
 .field .dz { width: 100%; max-width: 320px; }
@@ -325,6 +325,13 @@ pre.payload { font: 12px/1.6 var(--mono); color: var(--text-secondary); backgrou
 .empty p { max-width: 48ch; margin: 0 auto 16px; font-size: 13px; }
 .empty-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border-block: 1px solid var(--border); margin-bottom: 24px; }
 .empty-grid .empty { background: var(--bg-base); }
+
+.review-list { margin: 10px 0 10px 20px; color: var(--text-secondary); }
+.review-list li { margin: 5px 0; padding-left: 4px; }
+dialog { width: min(560px, calc(100% - 32px)); padding: 22px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-raised); color: var(--text-primary); box-shadow: 0 16px 48px #0009; }
+dialog::backdrop { background: #000b; }
+dialog .row { justify-content: flex-end; margin-top: 18px; }
+dialog .field textarea { min-height: 120px; }
 
 @media (max-width: 1439px) { .filters .sort { width: 100%; justify-content: flex-end; } }
 
