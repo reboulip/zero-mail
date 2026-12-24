@@ -3,13 +3,13 @@
 //
 // Usage :
 //   node scripts/db.mjs init   [--db chemin]   crée le schéma + seed si base vide
-//   node scripts/db.mjs reset  [--db chemin]   supprime la base et la recrée (démo)
+//   node scripts/db.mjs reset  --yes [--db chemin]  sauvegarde puis recrée (démo)
 //   node scripts/db.mjs check  [--db chemin]   exécute les requêtes de contrôle
 //
 // Le fichier est aussi un module : les tests importent openDb/initDb/resetDb…
 // et travaillent sur des bases jetables dans le dossier temporaire.
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -25,11 +25,22 @@ const MIN = 60 * 1000;
 // Connexion (D1 : WAL + busy_timeout, deux writers : skill + serveur de l'app)
 // ---------------------------------------------------------------------------
 
-export function openDb(dbPath = DEFAULT_DB_PATH) {
-  mkdirSync(dirname(dbPath), { recursive: true });
-  const db = new DatabaseSync(dbPath);
-  db.exec('PRAGMA journal_mode = WAL;');
+export function openDb(dbPath = DEFAULT_DB_PATH, { readOnly = false } = {}) {
+  const directory = dirname(dbPath);
+  if (readOnly) {
+    if (!existsSync(dbPath)) throw new Error(`Base introuvable : ${dbPath}`);
+  } else {
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    if (resolve(dbPath) === resolve(DEFAULT_DB_PATH)) chmodSync(directory, 0o700);
+  }
+  const db = new DatabaseSync(dbPath, { readOnly });
   db.exec('PRAGMA busy_timeout = 5000;');
+  if (!readOnly) {
+    db.exec('PRAGMA journal_mode = WAL;');
+    for (const suffix of ['', '-wal', '-shm']) {
+      if (existsSync(dbPath + suffix)) chmodSync(dbPath + suffix, 0o600);
+    }
+  }
   db.exec('PRAGMA foreign_keys = ON;');
   return db;
 }
@@ -240,12 +251,54 @@ export function initDb(dbPath = DEFAULT_DB_PATH, { now } = {}) {
   }
 }
 
-// Supprime la base (fichiers principaux + WAL/SHM) puis la recrée avec le seed.
-export function resetDb(dbPath = DEFAULT_DB_PATH, { now } = {}) {
-  for (const suffix of ['', '-wal', '-shm']) {
+function readVolumes(dbPath) {
+  const db = openDb(dbPath, { readOnly: true });
+  try {
+    return Object.fromEntries(DATA_TABLES.map(table => {
+      const exists = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+        .get(table);
+      const count = exists ? db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n : 0;
+      return [table, count];
+    }));
+  } finally {
+    db.close();
+  }
+}
+
+export function backupDb(dbPath = DEFAULT_DB_PATH, now = Date.now()) {
+  if (!existsSync(dbPath)) return null;
+  const stamp = new Date(now).toISOString().replace(/[:.]/g, '-');
+  const base = join(dirname(dbPath), `zero-mail-backup-${stamp}`);
+  let backupPath = `${base}.sqlite`;
+  let suffix = 1;
+  while (existsSync(backupPath)) {
+    backupPath = `${base}-${suffix}.sqlite`;
+    suffix++;
+  }
+  const db = openDb(dbPath, { readOnly: true });
+  try {
+    db.prepare('VACUUM INTO ?').run(backupPath);
+  } finally {
+    db.close();
+  }
+  chmodSync(backupPath, 0o600);
+  return backupPath;
+}
+
+export function resetDb(dbPath = DEFAULT_DB_PATH, { now, yes = false } = {}) {
+  if (!yes) {
+    const volumes = existsSync(dbPath) ? readVolumes(dbPath) : null;
+    const detail = volumes
+      ? Object.entries(volumes).map(([table, count]) => `${table}=${count}`).join(', ')
+      : 'base inexistante';
+    throw new Error(`Réinitialisation refusée : ajouter --yes. Volumes actuels : ${detail}. Aucune modification effectuée.`);
+  }
+  const backupPath = backupDb(dbPath, now ?? Date.now());
+  for (const suffix of ['', '-wal', '-shm', '-journal']) {
     rmSync(dbPath + suffix, { force: true });
   }
-  return initDb(dbPath, { now });
+  return { ...initDb(dbPath, { now }), backupPath };
 }
 
 // ---------------------------------------------------------------------------
@@ -298,23 +351,26 @@ export function runControlQueries(db) {
 
 function usage() {
   console.error(`Usage :
-  node scripts/db.mjs init   [--db chemin]   crée le schéma + seed si base vide
-  node scripts/db.mjs reset  [--db chemin]   supprime la base et la recrée (démo)
-  node scripts/db.mjs check  [--db chemin]   exécute les requêtes de contrôle`);
+  node scripts/db.mjs init   [--db chemin]         crée le schéma + seed si base vide
+  node scripts/db.mjs reset  --yes [--db chemin]  sauvegarde puis recrée la base (démo)
+  node scripts/db.mjs check  [--db chemin]        exécute les requêtes de contrôle`);
 }
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
   let dbPath = DEFAULT_DB_PATH;
+  let yes = false;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--db' && rest[i + 1]) {
       dbPath = resolve(rest[i + 1]);
       i++;
+    } else if (rest[i] === '--yes') {
+      yes = true;
     } else {
       return null;
     }
   }
-  return { command, dbPath };
+  return { command, dbPath, yes };
 }
 
 function main(argv) {
@@ -324,7 +380,7 @@ function main(argv) {
     process.exitCode = 1;
     return;
   }
-  const { command, dbPath } = args;
+  const { command, dbPath, yes } = args;
 
   if (command === 'init') {
     const { seeded } = initDb(dbPath);
@@ -332,8 +388,14 @@ function main(argv) {
       ? `Base initialisée (schéma D6 + jeu de démo) : ${dbPath}`
       : `Base déjà initialisée, aucun seed appliqué : ${dbPath}`);
   } else if (command === 'reset') {
-    resetDb(dbPath);
-    console.log(`Base réinitialisée (schéma D6 + jeu de démo) : ${dbPath}`);
+    try {
+      const { backupPath } = resetDb(dbPath, { yes });
+      console.log(`Base réinitialisée (schéma D6 + jeu de démo) : ${dbPath}`);
+      if (backupPath) console.log(`Sauvegarde créée : ${backupPath}`);
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
   } else {
     const db = openDb(dbPath);
     try {

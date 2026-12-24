@@ -156,7 +156,7 @@ test('reset supprime la base et la recrée avec le jeu de démo', (t) => {
   ).run();
   db.close();
 
-  resetDb(tmp.dbPath, { now: NOW });
+  resetDb(tmp.dbPath, { now: NOW, yes: true });
   const db2 = tmp.open();
   assert.deepEqual(counts(db2), DEMO_COUNTS);
   assert.equal(db2.prepare("SELECT COUNT(*) AS n FROM mails WHERE id = 'mail-x'").get().n, 0);
@@ -295,7 +295,7 @@ test('CLI : init, check et reset bout en bout sur une base neuve', (t) => {
   assert.match(r.stdout, /mails/);
   assert.match(r.stdout, /7/, 'le contrôle affiche le volume de mails de démo');
 
-  r = spawnSync(process.execPath, [SCRIPT, 'reset', '--db', dbPath], { encoding: 'utf8' });
+  r = spawnSync(process.execPath, [SCRIPT, 'reset', '--yes', '--db', dbPath], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
 });
 

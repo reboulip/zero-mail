@@ -109,8 +109,8 @@ node scripts/db.mjs init
 # Vérifier la base : requêtes de contrôle (détail : docs/requetes-controle.md)
 node scripts/db.mjs check
 
-# Réinitialiser la base (schéma + démo, efface l'existant)
-node scripts/db.mjs reset
+# Réinitialiser la base après sauvegarde horodatée (schéma + démo)
+node scripts/db.mjs reset --yes
 
 # Vérifier la version SemVer
 node scripts/version.mjs check
@@ -121,6 +121,11 @@ node --test tests/
 # Lot 4, fichier pas encore créé : lancer l'app sur http://localhost:4319
 node scripts/serve.mjs
 ```
+
+Sans `--yes`, `reset` affiche les volumes présents, ne modifie rien et sort en erreur.
+Avec `--yes`, une sauvegarde horodatée est créée par `VACUUM INTO` dans `app/data/`
+avant suppression. Tout le dossier `app/data/` est exclu du commit, sauf `.gitkeep` ;
+les bases et sauvegardes sont créées avec des permissions restreintes (`600`, dossier `700`).
 
 Une fois le serveur du lot 4 créé, ouvrir http://localhost:4319 dans le navigateur
 (ou un onglet Browser de Vibe Desktop).

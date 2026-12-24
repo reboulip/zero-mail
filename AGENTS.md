@@ -120,8 +120,9 @@ zero-mail/
   pour une validation complète : `node --test tests/`.
 - Les critères fonctionnels sont cochés uniquement avec une preuve automatisée ou
   une vérification manuelle documentée. Un prototype ne coche aucun critère.
-- Ne pas utiliser `node scripts/db.mjs reset` sans demande explicite : cette
-  commande efface la base existante.
+- Ne pas utiliser `node scripts/db.mjs reset --yes` sans demande explicite : cette
+  commande sauvegarde puis efface la base existante. Sans `--yes`, elle affiche les
+  volumes, ne modifie rien et sort en erreur.
 
 ## 9. Modèle de branches et commits
 

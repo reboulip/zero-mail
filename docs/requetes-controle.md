@@ -15,7 +15,7 @@ Deux façons de les exécuter :
   en ouvrant `app/data/zero-mail.db`.
 
 Les résultats attendus ci-dessous correspondent à une base **neuve** (init ou
-reset). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
+`reset --yes`, qui crée une sauvegarde horodatée préalable). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
 chaque réinitialisation, mais les volumes et distributions sont stables.
 
 ## Schéma physique initial du lot 1 (sous-ensemble de l'ancienne D6)

@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+import { initDb, openDb, resetDb } from '../scripts/db.mjs';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../scripts/db.mjs', import.meta.url));
+const NOW = Date.parse('2025-01-15T09:30:00.000Z');
+
+function tempDir(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'zero-mail-protection-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function addPrivateData(dbPath) {
+  const db = openDb(dbPath);
+  db.prepare("INSERT INTO mails (id, thread_id, sender, subject, date) VALUES ('mail-private', 'thread-private', 'Private <private@example.com>', 'Privé', '2025-01-15T09:00:00Z')").run();
+  db.prepare("INSERT INTO decisions (action_type, payload, status, created_at, updated_at) VALUES ('archive_thread', '{}', 'done', '2025-01-15T09:00:00Z', '2025-01-15T09:00:00Z')").run();
+  db.close();
+}
+
+test('tous les fichiers dérivés de la base sont ignorés sauf .gitkeep', () => {
+  for (const file of [
+    'app/data/zero-mail.db',
+    'app/data/zero-mail.db-wal',
+    'app/data/zero-mail.db-shm',
+    'app/data/zero-mail.db-journal',
+    'app/data/zero-mail.db.bak',
+    'app/data/zero-mail.db.2026-12-24.bak',
+    'app/data/zero-mail-backup-20261224.sqlite',
+    'app/data/export-mails.json',
+    'app/data/other-local-file.txt',
+  ]) {
+    const result = spawnSync('git', ['check-ignore', '-q', file], { cwd: ROOT });
+    assert.equal(result.status, 0, `${file} doit être ignoré`);
+  }
+  const keep = spawnSync('git', ['check-ignore', '-q', 'app/data/.gitkeep'], { cwd: ROOT });
+  assert.equal(keep.status, 1, '.gitkeep doit rester commitable');
+});
+
+test('reset sans --yes refuse la suppression et affiche les volumes', (t) => {
+  const dbPath = join(tempDir(t), 'test.db');
+  initDb(dbPath, { now: NOW });
+  addPrivateData(dbPath);
+
+  assert.throws(
+    () => resetDb(dbPath, { now: NOW }),
+    error => {
+      assert.match(error.message, /--yes/);
+      assert.match(error.message, /mails=8/);
+      assert.match(error.message, /decisions=1/);
+      assert.match(error.message, /Aucune modification/);
+      return true;
+    },
+  );
+
+  const db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM mails WHERE id = 'mail-private'").get().n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 1);
+  db.close();
+});
+
+test('reset avec --yes sauvegarde les données avant de recréer la base', (t) => {
+  const dbPath = join(tempDir(t), 'test.db');
+  initDb(dbPath, { now: NOW });
+  addPrivateData(dbPath);
+
+  const result = resetDb(dbPath, { now: NOW, yes: true });
+  assert.ok(result.backupPath);
+  assert.ok(existsSync(result.backupPath));
+  assert.equal(statSync(result.backupPath).mode & 0o777, 0o600);
+
+  const backup = openDb(result.backupPath, { readOnly: true });
+  assert.equal(backup.prepare("SELECT COUNT(*) AS n FROM mails WHERE id = 'mail-private'").get().n, 1);
+  assert.equal(backup.prepare("SELECT COUNT(*) AS n FROM decisions WHERE status = 'done'").get().n, 1);
+  backup.close();
+
+  const current = openDb(dbPath, { readOnly: true });
+  assert.equal(current.prepare("SELECT COUNT(*) AS n FROM mails WHERE id = 'mail-private'").get().n, 0);
+  assert.equal(current.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
+  current.close();
+});
+
+test('les nouveaux répertoires et fichiers de base sont privés', (t) => {
+  const dbPath = join(tempDir(t), 'private', 'zero-mail.db');
+  const db = openDb(dbPath);
+  db.close();
+
+  assert.equal(statSync(dirname(dbPath)).mode & 0o777, 0o700);
+  assert.equal(statSync(dbPath).mode & 0o777, 0o600);
+});
+
+test('la CLI reset sans --yes sort en erreur sans toucher à la base', (t) => {
+  const dbPath = join(tempDir(t), 'test.db');
+  initDb(dbPath, { now: NOW });
+  addPrivateData(dbPath);
+
+  const result = spawnSync(process.execPath, [SCRIPT, 'reset', '--db', dbPath], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--yes/);
+  assert.match(result.stderr, /mails=8/);
+  assert.match(result.stderr, /decisions=1/);
+
+  const db = openDb(dbPath, { readOnly: true });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM mails WHERE id = 'mail-private'").get().n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 1);
+  db.close();
+});
