@@ -505,9 +505,10 @@ function migrateSettings(db, now) {
 
 export function migrateInPlace(db, { now: nowValue = Date.now() } = {}) {
   const previousVersion = getSchemaVersion(db);
-  if (previousVersion && ![INITIAL_SCHEMA_VERSION, SCHEMA_VERSION].includes(previousVersion)) {
-    throw new Error(`Version de schéma ${previousVersion} non supportée (version attendue : ${SCHEMA_VERSION})`);
+  if (previousVersion && ![INITIAL_SCHEMA_VERSION, SCHEMA_VERSION, '3'].includes(previousVersion)) {
+    throw new Error(`Version de schéma ${previousVersion} non supportée`);
   }
+  const targetVersion = previousVersion === '3' ? '3' : SCHEMA_VERSION;
   const now = toUtcIso(new Date(nowValue));
   const invalid = { count: 0 };
   alterLegacyTables(db);
@@ -523,16 +524,16 @@ export function migrateInPlace(db, { now: nowValue = Date.now() } = {}) {
   db.prepare("UPDATE proposed_slots SET status = 'revalidate', needs_revalidation = 1 WHERE request_id IS NULL").run();
   const insertMeta = db.prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)');
   insertMeta.run('sync_requested', '0');
-  insertMeta.run('migration_version', SCHEMA_VERSION);
-  if (previousVersion !== SCHEMA_VERSION) insertMeta.run('migrated_at', now);
-  db.prepare("UPDATE meta SET value = ? WHERE key = 'schema_version'").run(SCHEMA_VERSION);
+  insertMeta.run('migration_version', targetVersion);
+  if (previousVersion !== targetVersion) insertMeta.run('migrated_at', now);
+  db.prepare("UPDATE meta SET value = ? WHERE key = 'schema_version'").run(targetVersion);
   if (!db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get()) {
-    insertMeta.run('schema_version', SCHEMA_VERSION);
+    insertMeta.run('schema_version', targetVersion);
   }
 
   return {
     fromVersion: previousVersion ?? INITIAL_SCHEMA_VERSION,
-    toVersion: SCHEMA_VERSION,
+    toVersion: targetVersion,
     migratedAt: now,
     volumes: {
       read: {
@@ -570,10 +571,10 @@ export function createCurrentSchema(db, options = {}) {
   if (version === INITIAL_SCHEMA_VERSION) {
     throw new Error('Migration requise depuis la version 1 : utiliser migrateDb ou la CLI migrate');
   }
-  if (version && version !== SCHEMA_VERSION) {
+  if (version && ![SCHEMA_VERSION, '3'].includes(version)) {
     throw new Error(`Version de schéma ${version} non supportée (version attendue : ${SCHEMA_VERSION})`);
   }
-  if (version === SCHEMA_VERSION) {
+  if (version === SCHEMA_VERSION || version === '3') {
     const now = toUtcIso(new Date(options.now ?? Date.now()));
     alterLegacyTables(db);
     createTargetTables(db);

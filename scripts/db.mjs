@@ -15,14 +15,16 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   INITIAL_SCHEMA_VERSION,
-  SCHEMA_VERSION,
-  createCurrentSchema,
+  SCHEMA_VERSION as V2_SCHEMA_VERSION,
+  createInitialSchema,
   getSchemaVersion,
   migrateInPlace,
   toUtcIso,
 } from './migration.mjs';
+import { SCHEMA_VERSION, createCurrentSchema, migrateV2ToV3 } from './migration-v3.mjs';
 
-export { INITIAL_SCHEMA_VERSION, SCHEMA_VERSION, createInitialSchema, toUtcIso } from './migration.mjs';
+export { INITIAL_SCHEMA_VERSION, createInitialSchema, toUtcIso } from './migration.mjs';
+export { SCHEMA_VERSION } from './migration-v3.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_DB_PATH = join(SCRIPT_DIR, '..', 'app', 'data', 'zero-mail.db');
@@ -208,8 +210,8 @@ export function initDb(dbPath = DEFAULT_DB_PATH, { now, demo = false } = {}) {
     db.exec('BEGIN IMMEDIATE;');
     try {
       const version = getSchemaVersion(db);
-      if (version === INITIAL_SCHEMA_VERSION) {
-        throw new Error('Migration requise pour cette base v1 : node scripts/db.mjs migrate');
+      if (version === INITIAL_SCHEMA_VERSION || version === V2_SCHEMA_VERSION) {
+        throw new Error(`Migration requise pour cette base v${version} : node scripts/db.mjs migrate`);
       }
       if (version && version !== SCHEMA_VERSION) {
         throw new Error(`Version de schéma ${version} non supportée (version attendue : ${SCHEMA_VERSION})`);
@@ -279,7 +281,7 @@ function migrationReportPath(dbPath, now) {
   return reportPath;
 }
 
-export function migrateDb(dbPath = DEFAULT_DB_PATH, { now = Date.now() } = {}) {
+export function migrateDb(dbPath = DEFAULT_DB_PATH, { now = Date.now(), targetVersion = SCHEMA_VERSION } = {}) {
   const current = openDb(dbPath, { readOnly: true });
   let version;
   try {
@@ -287,11 +289,12 @@ export function migrateDb(dbPath = DEFAULT_DB_PATH, { now = Date.now() } = {}) {
   } finally {
     current.close();
   }
-  if (version === SCHEMA_VERSION) {
+  if (!['2', '3'].includes(targetVersion)) throw new Error(`Version cible non supportée : ${targetVersion}`);
+  if (version === targetVersion) {
     return { changed: false, backupPath: null, reportPath: null, report: null };
   }
-  if (version !== INITIAL_SCHEMA_VERSION) {
-    throw new Error(`Migration impossible : version de schéma ${version ?? 'absente'} non supportée`);
+  if (!['1', '2'].includes(version) || Number(targetVersion) < Number(version)) {
+    throw new Error(`Migration impossible : version ${version ?? 'absente'} vers ${targetVersion}`);
   }
 
   const backupPath = backupDb(dbPath, now);
@@ -300,7 +303,25 @@ export function migrateDb(dbPath = DEFAULT_DB_PATH, { now = Date.now() } = {}) {
   try {
     db.exec('BEGIN IMMEDIATE;');
     try {
-      report = migrateInPlace(db, { now });
+      const steps = [];
+      if (version === INITIAL_SCHEMA_VERSION) {
+        report = migrateInPlace(db, { now });
+        steps.push('1->2');
+      }
+      if (targetVersion === SCHEMA_VERSION) {
+        const latest = migrateV2ToV3(db, { now });
+        report = {
+          ...latest,
+          fromVersion: version,
+          volumes: report?.volumes ?? latest.volumes,
+          conflicts: report?.conflicts ?? { analyses: 0, drafts: 0, decisions: 0 },
+          invalidDates: report?.invalidDates ?? 0,
+          revalidate: report?.revalidate ?? latest.revalidate,
+          steps: [...steps, '2->3'],
+        };
+      } else {
+        report = { ...report, steps };
+      }
       db.exec('COMMIT;');
     } catch (error) {
       try { db.exec('ROLLBACK;'); } catch {}

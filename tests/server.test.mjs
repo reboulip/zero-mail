@@ -115,7 +115,7 @@ test('le serveur écoute en loopback et sert les racines autorisées avec une CS
 
   const health = await request('/api/health');
   assert.equal(health.status, 200);
-  assert.equal(health.json.schemaVersion, '2');
+  assert.equal(health.json.schemaVersion, '3');
 });
 
 test('tout Host étranger est refusé avant le service des fichiers', async (t) => {

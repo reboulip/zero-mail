@@ -50,7 +50,7 @@ test('la migration sauvegarde la v1 et préserve les données sans exécution so
 
   const result = migrateDb(dbPath, { now: NOW });
   assert.equal(result.changed, true);
-  assert.equal(SCHEMA_VERSION, '2');
+  assert.equal(SCHEMA_VERSION, '3');
   assert.ok(existsSync(result.backupPath));
   assert.ok(existsSync(result.reportPath));
   assert.equal(statSync(result.reportPath).mode & 0o777, 0o600);
@@ -61,7 +61,7 @@ test('la migration sauvegarde la v1 et préserve les données sans exécution so
   backup.close();
 
   const db = openDb(dbPath, { readOnly: true });
-  assert.equal(meta(db).schema_version, '2');
+  assert.equal(meta(db).schema_version, '3');
   assert.equal(meta(db).sync_requested, '1');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 7);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM conversations').get().n, 6);
@@ -74,7 +74,7 @@ test('la migration sauvegarde la v1 et préserve les données sans exécution so
 
   const report = JSON.parse(readFileSync(result.reportPath, 'utf8'));
   assert.equal(report.fromVersion, '1');
-  assert.equal(report.toVersion, '2');
+  assert.equal(report.toVersion, '3');
   assert.equal(report.volumes.read.mails, 7);
   assert.equal(report.volumes.written.messages, 7);
   assert.doesNotMatch(JSON.stringify(report), /thread-001|Alice Martin|Relance devis/);
@@ -183,7 +183,7 @@ test('une base neuve est créée directement au schéma courant avec sa démo mi
   const result = initDb(dbPath, { now: NOW, demo: true });
   assert.equal(result.seeded, true);
   const db = openDb(dbPath, { readOnly: true });
-  assert.equal(meta(db).schema_version, '2');
+  assert.equal(meta(db).schema_version, '3');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 7);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM conversations').get().n, 6);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM requests').get().n, 0);
@@ -197,6 +197,6 @@ test('la CLI migrate sauvegarde puis migre une base v1', (t) => {
   assert.match(result.stdout, /Sauvegarde créée/);
   assert.match(result.stdout, /Rapport/);
   const db = openDb(dbPath, { readOnly: true });
-  assert.equal(meta(db).schema_version, '2');
+  assert.equal(meta(db).schema_version, '3');
   db.close();
 });
