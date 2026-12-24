@@ -34,6 +34,7 @@ function mapConversation(row) {
     source_version: row.source_version,
     last_message_at: row.last_message_at,
     last_synced_at: row.last_synced_at,
+    oldest_message_at: row.oldest_message_at,
     needs_revalidation: row.needs_revalidation,
     subject: row.subject,
     sender: row.sender,
@@ -53,7 +54,9 @@ function mapConversation(row) {
       due_at: row.task_due_at,
       status: row.task_status,
     } : null,
-    decision_status: null,
+    decision_status: row.decision_status ?? null,
+    draft_status: row.draft_count > 0 ? 'ready' : null,
+    has_drafts: row.draft_count > 0,
     open_gaps: row.open_gaps,
   };
 }
@@ -61,6 +64,10 @@ function mapConversation(row) {
 const LIST_QUERY = `
   SELECT c.*,
     m.subject, m.sender, m.unread,
+    (SELECT MIN(m0.date) FROM messages m0 WHERE m0.thread_id = c.thread_id) AS oldest_message_at,
+    (SELECT d.status FROM decisions d JOIN decision_operations o ON o.decision_id = d.id
+      WHERE o.target = c.thread_id ORDER BY d.updated_at DESC, d.id DESC LIMIT 1) AS decision_status,
+    (SELECT COUNT(*) FROM drafts dr WHERE dr.thread_id = c.thread_id) AS draft_count,
     (SELECT COUNT(*) FROM messages mc WHERE mc.thread_id = c.thread_id) AS message_count,
     (SELECT COUNT(*) FROM messages ma WHERE ma.thread_id = c.thread_id
       AND ma.attachments_json IS NOT NULL AND ma.attachments_json <> '[]') AS messages_with_attachments,

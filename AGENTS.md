@@ -181,6 +181,6 @@ node scripts/version.mjs check
 # Lancer tous les tests
 node --test
 
-# Lancer l'app locale lorsque le lot 4 l'aura créée
+# Lancer l'app locale sur http://localhost:4319 (loopback uniquement)
 node scripts/serve.mjs
 ```

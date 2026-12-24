@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const index = readFileSync(new URL('../app/public/index.html', import.meta.url), 'utf8');
+const script = readFileSync(new URL('../app/src/app.js', import.meta.url), 'utf8');
+const styles = readFileSync(new URL('../app/public/app.css', import.meta.url), 'utf8');
+const links = readFileSync(new URL('../app/src/links.mjs', import.meta.url), 'utf8');
+
+test('la page utilise des modules locaux sans script inline ni ressource externe', () => {
+  assert.match(index, /<script type="module" src="\/src\/app\.js"><\/script>/);
+  assert.doesNotMatch(index, /<script(?![^>]*src=)[^>]*>/i);
+  assert.doesNotMatch(index, /(?:src|href)=["']https?:\/\//i);
+  assert.doesNotMatch(index, /\son[a-z]+\s*=/i);
+  assert.match(index, /href="\/proto\/proto\.css"/);
+  assert.match(index, /href="\/app\.css"/);
+});
+
+test('le frontend rend les données comme du texte et ne charge aucun contenu actif', () => {
+  for (const pattern of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\beval\s*\(/, /window\.open/, /new Image/, /XMLHttpRequest/]) {
+    assert.doesNotMatch(script, pattern);
+    assert.doesNotMatch(links, pattern);
+  }
+  assert.match(script, /textContent/);
+  assert.match(script, /createElement/);
+  assert.doesNotMatch(script, /createElement\(['"]img/);
+  assert.doesNotMatch(script, /fetch\(\s*['"]https?:\/\//);
+  assert.doesNotMatch(script, /\/api\/(?:decisions|requests|ingest|calendar)/);
+  assert.match(script, /sessionStorage/);
+});
+
+test('les vues, filtres, détail, tâche et réglages sont présents et étiquetés', () => {
+  for (const id of [
+    'conversation-list', 'result-count', 'empty-state', 'detail-view', 'settings-view',
+    'filters', 'search', 'sort', 'group', 'task-form', 'settings-form', 'freshness',
+  ]) {
+    assert.match(index, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(index, /role="tablist"/);
+  assert.match(index, /aria-label="Rechercher dans la base locale/);
+  assert.match(index, /<label for="settings-time-zone"/);
+  assert.match(index, /<label for="task-title"/);
+  assert.match(styles, /@media\s*\(max-width:\s*900px\)/);
+  assert.match(styles, /:focus-visible/);
+});
+
+test('les actions sortantes et les réglages de skill ne sont pas exposés', () => {
+  assert.doesNotMatch(index, /id="(?:apply-decisions|send-mail|create-event|refresh-gmail)"/);
+  assert.doesNotMatch(script, /send_mail|create_event|update_event|delete_event|report_spam/);
+  assert.doesNotMatch(index, /name="(?:prompt|analysis_version|skill)"/);
+});

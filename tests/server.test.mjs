@@ -235,6 +235,9 @@ test('les réglages HTTP sont persistants, validés et réinitialisables sans ef
 
 test('une tâche locale est unique par thread et ne crée aucune décision', async (t) => {
   const { request, dbPath } = await fixture(t);
+  const setup = openDb(dbPath);
+  setup.prepare("UPDATE conversations SET inbox = 1 WHERE thread_id = 'thread-001'").run();
+  setup.close();
   let response = await request('/api/tasks/thread-001', {
     method: 'PUT',
     headers: WRITE_HEADERS,
@@ -266,6 +269,7 @@ test('une tâche locale est unique par thread et ne crée aucune décision', asy
   const db = openDb(dbPath, { readOnly: true });
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM tasks').get().n, 1);
   assert.equal(db.prepare('SELECT title FROM tasks').get().title, 'Relancer Alice demain');
+  assert.equal(db.prepare("SELECT inbox FROM conversations WHERE thread_id = 'thread-001'").get().inbox, 1);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM decisions').get().n, 0);
   db.close();
 });

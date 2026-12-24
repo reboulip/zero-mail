@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>zero-mail — À traiter</title>
+  <link rel="stylesheet" href="/proto/proto.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="app">
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <nav class="sidebar" aria-label="Navigation principale">
+    <a class="logo" href="/">zero-mail</a>
+    <div class="nav-group">
+      <button class="nav-item" id="nav-dashboard" type="button" aria-current="page"><i class="i i-inbox" aria-hidden="true"></i><span>À traiter</span></button>
+      <button class="nav-item" id="nav-settings" type="button"><i class="i i-sliders" aria-hidden="true"></i><span>Réglages</span></button>
+      <a class="nav-item" href="/proto/00-palette.html"><i class="i i-image" aria-hidden="true"></i><span>Prototypes validés</span></a>
+    </div>
+    <p class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Aucune action Gmail dans ce lot</p>
+  </nav>
+
+  <main id="main">
+    <header class="page-head">
+      <div>
+        <h1 id="page-title">À traiter</h1>
+        <p id="freshness" class="freshness" role="status">Chargement de la base locale…</p>
+      </div>
+      <button id="reload-local" class="btn" type="button"><i class="i i-refresh" aria-hidden="true"></i>Recharger la base locale</button>
+    </header>
+
+    <section id="dashboard-view" aria-label="Conversations à traiter">
+      <div class="tabs" role="tablist" aria-label="Types de conversation">
+        <button class="tab" id="tab-all" type="button" role="tab" data-type-tab="all" aria-controls="conversation-list" aria-selected="true">À traiter <span class="count">0</span></button>
+        <button class="tab" id="tab-alire" type="button" role="tab" data-type-tab="alire" aria-controls="conversation-list" aria-selected="false"><span class="bar-type bar-alire" aria-hidden="true"></span>À lire <span class="count">0</span></button>
+        <button class="tab" id="tab-action" type="button" role="tab" data-type-tab="action" aria-controls="conversation-list" aria-selected="false"><span class="bar-type bar-action" aria-hidden="true"></span>Action à faire <span class="count">0</span></button>
+        <button class="tab" id="tab-reponse" type="button" role="tab" data-type-tab="reponse" aria-controls="conversation-list" aria-selected="false"><span class="bar-type bar-reponse" aria-hidden="true"></span>Réponse attendue <span class="count">0</span></button>
+        <button class="tab" id="tab-inclassable" type="button" role="tab" data-type-tab="inclassable" aria-controls="conversation-list" aria-selected="false"><span class="bar-type bar-inclassable" aria-hidden="true"></span>Inclassable <span class="count">0</span></button>
+      </div>
+
+      <form id="filters" class="filters" role="group" aria-label="Filtres combinables">
+        <div class="search">
+          <i class="i i-search" aria-hidden="true"></i>
+          <label class="sr" for="search">Rechercher dans la base locale</label>
+          <input type="search" id="search" placeholder="Rechercher en local" aria-label="Rechercher dans la base locale, sans interroger Gmail">
+        </div>
+        <label class="sr" for="filter-read">Lu ou non lu</label>
+        <select id="filter-read" class="dz" aria-label="Filtrer par lu ou non lu">
+          <option value="">Lu / non lu</option>
+          <option value="unread">Non lus</option>
+          <option value="read">Lus</option>
+        </select>
+        <label class="sr" for="filter-theme">Thème</label>
+        <select id="filter-theme" class="dz" aria-label="Filtrer par thème"><option value="">Thème</option></select>
+        <label class="sr" for="filter-sender">Expéditeur</label>
+        <select id="filter-sender" class="dz" aria-label="Filtrer par expéditeur"><option value="">Expéditeur</option></select>
+        <label class="sr" for="filter-attention">Niveau d’attention</label>
+        <select id="filter-attention" class="dz" aria-label="Filtrer par niveau d’attention">
+          <option value="">Attention</option>
+          <option value="failed">Décision en échec</option>
+          <option value="late">En retard</option>
+          <option value="urgent">Urgent</option>
+          <option value="soon">Échéance proche</option>
+          <option value="aging_strong">Ancienneté forte</option>
+          <option value="estimated">Urgence estimée</option>
+          <option value="aging_watch">Ancienneté à surveiller</option>
+        </select>
+        <label class="sr" for="filter-decision">Statut de décision</label>
+        <select id="filter-decision" class="dz" aria-label="Filtrer par statut de décision">
+          <option value="">Décision</option>
+          <option value="pending">En attente</option>
+          <option value="failed">Échec</option>
+          <option value="done">Terminé</option>
+          <option value="cancelled">Annulé</option>
+          <option value="none">Sans décision</option>
+        </select>
+        <label class="sr" for="filter-treatment">État de traitement</label>
+        <select id="filter-treatment" class="dz" aria-label="Filtrer par état de traitement">
+          <option value="">Traitement</option>
+          <option value="task">Tâche créée</option>
+          <option value="draft">Brouillon prêt</option>
+          <option value="decision">Décision active</option>
+          <option value="revalider">À revalider</option>
+          <option value="none">Sans traitement</option>
+        </select>
+        <button id="filter-gap" class="toggle" type="button" aria-pressed="false"><i class="i i-warn" aria-hidden="true"></i>Écarts ouverts</button>
+        <label class="tri" for="sort">Trier
+          <select id="sort" class="dz">
+            <option value="priority">Priorité de traitement</option>
+            <option value="date">Date, récente d’abord</option>
+            <option value="sender">Expéditeur</option>
+            <option value="subject">Objet</option>
+            <option value="urgency">Urgence</option>
+            <option value="aging">Ancienneté</option>
+          </select>
+        </label>
+        <label class="tri" for="group">Grouper
+          <select id="group" class="dz">
+            <option value="none">Aucun</option>
+            <option value="theme">Thème principal</option>
+            <option value="sender">Expéditeur</option>
+            <option value="subject">Objet normalisé</option>
+            <option value="date">Date</option>
+          </select>
+        </label>
+        <button id="reset-filters" class="btn-tertiary" type="button">Réinitialiser</button>
+      </form>
+      <p class="hint">Recherche limitée aux données stockées dans SQLite. Elle n’interroge jamais Gmail.</p>
+
+      <div class="col-head">
+        <div><strong id="result-count" role="status">0 conversation</strong></div>
+        <span aria-hidden="true">Traitement</span>
+        <span aria-hidden="true">Date</span>
+      </div>
+      <div id="empty-state" class="empty-state" role="status" hidden></div>
+      <div id="conversation-list" class="conversation-list" role="tabpanel"></div>
+    </section>
+
+    <section id="detail-view" aria-labelledby="detail-title" hidden>
+      <button id="back-to-list" class="btn-tertiary" type="button">← Retour à la liste</button>
+      <h1 id="detail-title"></h1>
+      <p id="detail-meta" class="lead"></p>
+      <div id="detail-analysis" class="panel"></div>
+
+      <form id="task-form" class="panel" hidden>
+        <h2>Tâche locale</h2>
+        <p class="hint">Une seule tâche par conversation. Cette action ne modifie pas Gmail et ne crée aucune décision sortante.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="task-title">Intitulé</label>
+            <input id="task-title" name="title" type="text" required maxlength="200">
+          </div>
+          <div class="field">
+            <label for="task-due">Échéance locale</label>
+            <input id="task-due" type="datetime-local">
+          </div>
+        </div>
+        <div class="field">
+          <label for="task-status">Statut</label>
+          <select id="task-status">
+            <option value="todo">À faire</option>
+            <option value="done">Terminée</option>
+            <option value="cancelled">Annulée</option>
+          </select>
+        </div>
+        <p id="task-timezone" class="hint"></p>
+        <button class="btn btn-primary" type="submit">Enregistrer la tâche locale</button>
+      </form>
+
+      <section class="panel">
+        <h2>Messages</h2>
+        <div id="detail-messages"></div>
+      </section>
+      <section class="panel">
+        <h2>Liens détectés</h2>
+        <p class="hint">Les URL réelles sont affichées. Aucun lien n’est ouvert ou préchargé automatiquement.</p>
+        <div id="detail-links"></div>
+      </section>
+      <section class="panel">
+        <h2>Analyses et brouillons</h2>
+        <div id="detail-candidates"></div>
+      </section>
+      <section class="panel">
+        <h2>Suivi local</h2>
+        <div id="detail-tracking"></div>
+      </section>
+    </section>
+
+    <section id="settings-view" aria-labelledby="settings-title" hidden>
+      <h1 id="settings-title">Réglages locaux</h1>
+      <p class="lead">Ces valeurs sont stockées dans SQLite. Leur modification ne crée aucune décision sortante et ne change aucun prompt ou fichier du skill.</p>
+      <form id="settings-form" class="panel">
+        <div class="grid-2">
+          <div class="field">
+            <label for="settings-time-zone">Fuseau IANA</label>
+            <input id="settings-time-zone" type="text" required>
+          </div>
+          <div class="field">
+            <label for="settings-initial-sort">Tri initial</label>
+            <select id="settings-initial-sort">
+              <option value="priority">Priorité de traitement</option>
+              <option value="date">Date</option>
+              <option value="sender">Expéditeur</option>
+              <option value="subject">Objet</option>
+              <option value="urgency">Urgence</option>
+              <option value="aging">Ancienneté</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="settings-urgency-hours">Urgence (heures)</label>
+            <input id="settings-urgency-hours" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-soon-days">Échéance proche (jours)</label>
+            <input id="settings-soon-days" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-aging-watch-days">Ancienneté à surveiller (jours)</label>
+            <input id="settings-aging-watch-days" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-aging-strong-days">Ancienneté forte (jours)</label>
+            <input id="settings-aging-strong-days" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-cache-days">Rétention du cache (jours)</label>
+            <input id="settings-cache-days" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-rex-days">Rétention du REX (jours)</label>
+            <input id="settings-rex-days" type="number" min="1" step="1" required>
+          </div>
+        </div>
+        <div class="field">
+          <label><input id="settings-attachment-preview" type="checkbox"> Autoriser les aperçus de pièces jointes</label>
+          <p class="hint">Formats fixe TXT, PNG, JPEG, GIF, WebP et PDF, 5 Mo maximum. Les images distantes restent bloquées. Dans ce lot, le réglage est persisté mais aucun aperçu n’est récupéré.</p>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Enregistrer les réglages</button>
+          <button id="reset-settings" class="btn btn-danger" type="button">Réinitialiser les réglages</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

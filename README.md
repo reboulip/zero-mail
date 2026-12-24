@@ -65,8 +65,8 @@ zero-mail/
 ├── app/                       # mini app web locale
 │   ├── public/                # fichiers statiques servis
 │   │   ├── proto/             # prototypes 00→08 validés (v7 + compléments)
-│   │   ├── index.html         # application locale (lot 4, en cours)
-│   │   └── app.css            # styles de l’application (lot 4, en cours)
+│   │   ├── index.html         # application locale (lot 4)
+│   │   └── app.css            # styles de l’application (lot 4)
 │   ├── src/                   # code source de l'app (modules JS)
 │   └── data/                  # zero-mail.db (SQLite) + staging JSON jetable
 ├── docs/
@@ -75,6 +75,7 @@ zero-mail/
 │   ├── requetes-controle.md   # requêtes SQL de contrôle du socle (lot 1)
 │   ├── specs-fonctionnelles.md # specs co-construites à cocher (lot 2)
 │   ├── design.md              # style et prototypes d'écrans (lot 3)
+│   ├── preuves-lot-4.md       # preuves et limites du lot 4
 │   └── versioning.md          # règles SemVer et processus de release
 ├── tests/                     # tests automatisés node:test
 ├── logs/                      # logs techniques avec purge/rotation (D3)
@@ -92,9 +93,10 @@ le **design est validé de D-01 à D-15** : `docs/design.md`, la révision v7 et
 prototypes `app/public/proto/00→08` couvrent tous les écrans et compléments. Le
 libellé « Marquer comme phishing manqué — retour local » lève l'ambiguïté avec un
 signalement Gmail. Le socle et les tests du lot 1 sont présents ;
-La migration v2 et `scripts/serve.mjs` sont implémentés et testés ; le frontend du
-lot 4 est en cours d’implémentation, et `scripts/ingest.mjs` (lot 5) n’est pas encore
-créé. Les cases d’implémentation ne sont cochées qu’avec une preuve : **un prototype
+Le lot 4 est implémenté : migration v2, serveur HTTP sécurisé et frontend local de
+consultation, filtres, tâches et réglages. Les preuves et limites sont dans
+`docs/preuves-lot-4.md` (**95 tests verts**). `scripts/ingest.mjs` et les actions
+sortantes restent respectivement aux lots 5 et 6. Les cases d’implémentation ne sont cochées qu’avec une preuve : **un prototype
 ne coche aucun critère fonctionnel** (annexe B des specs).
 
 **SF-104/D7 et l'amendement SF-066 sont validés utilisateur le 2026-12-24.** Le lot 4
@@ -109,9 +111,9 @@ projet : « en ligne » signifie ici **localhost** uniquement.
 
 ## Commandes de lancement
 
-Après le lot 3, seules les commandes du socle lot 1 ci-dessous sont actuellement
-exécutables. Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI sur v26).
-Aucune dépendance à installer.
+Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI sur v26). Aucune
+dépendance à installer. Les bases neuves sont en v2 ; une base v1 existante se migre
+avec `node scripts/db.mjs migrate` avant de lancer le serveur.
 
 ```bash
 # Initialiser le schéma courant sans données de démo
@@ -151,8 +153,9 @@ Avec `--yes`, une sauvegarde horodatée est créée par `VACUUM INTO` dans `app/
 avant suppression. Tout le dossier `app/data/` est exclu du commit, sauf `.gitkeep` ;
 les bases et sauvegardes sont créées avec des permissions restreintes (`600`, dossier `700`).
 
-Une fois le serveur du lot 4 créé, ouvrir http://localhost:4319 dans le navigateur
-(ou un onglet Browser de Vibe Desktop).
+L’application est disponible sur http://localhost:4319 et les prototypes sur
+http://localhost:4319/proto/. Le serveur écoute uniquement sur `127.0.0.1` ; rien
+n’est déployé.
 
 ## Conventions du dépôt
 

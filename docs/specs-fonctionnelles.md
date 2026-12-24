@@ -6,6 +6,9 @@ répartition des vérifications par lot est précisée en annexe B.
 
 **Acceptation globale : référentiel validé par l'utilisateur après revues de cohérence.**
 
+Les preuves datées et les commandes associées sont consignées dans `docs/preuves-lot-4.md`.
+Les cases non cochées restent assignées aux lots indiqués en annexe B.
+
 Les cases à cocher représentent les **vérifications fonctionnelles** à effectuer
 lors des lots ultérieurs. Elles ne sont pas cochées lors de la validation des
 spécifications. Chaque section porte un statut de validation explicite.
@@ -28,7 +31,7 @@ spécifications. Chaque section porte un statut de validation explicite.
 
 ### 1.1 Périmètre et unité de traitement
 
-- [ ] **SF-001 — Inbox complète.** Sont « à traiter » toutes les conversations
+- [x] **SF-001 — Inbox complète.** Sont « à traiter » toutes les conversations
   présentes dans Gmail `in:inbox`, lues ou non lues. Les conversations archivées
   sont exclues.
   **Critère :** avec une conversation lue dans l'inbox, une non lue dans l'inbox
@@ -48,7 +51,7 @@ spécifications. Chaque section porte un statut de validation explicite.
   analyses comme « à revalider », sans perdre l'historique ni écraser une
   correction manuelle ; le payload d'une demande déjà confirmée reste inchangé.
 
-- [ ] **SF-003 — Distinction des informations.** Le **type**, l'**avancement du
+- [x] **SF-003 — Distinction des informations.** Le **type**, l'**avancement du
   traitement local** et le **statut des décisions sortantes** sont distincts.
   **Critère :** une conversation peut être « Réponse attendue », avoir un
   brouillon prêt et une décision d'archivage en échec sans être déclarée traitée.
@@ -59,7 +62,7 @@ Gmail effectivement constaté.
 
 ### 1.2 Transitions du cycle de vie
 
-- [ ] **SF-004 — Consultation sans effet.** Ouvrir une conversation ou lancer une
+- [x] **SF-004 — Consultation sans effet.** Ouvrir une conversation ou lancer une
   analyse ne change ni son statut lu, ni ses labels, ni son archivage.
   **Critère :** après ouverture et actualisation entrante, ses propriétés Gmail
   sont inchangées.
@@ -72,7 +75,7 @@ Gmail effectivement constaté.
   de l'inbox ; après échec, elle reste à traiter avec l'échec visible et
   réessayable.
 
-- [ ] **SF-006 — Création d'une tâche locale.** Pour une **Action à faire**,
+- [x] **SF-006 — Création d'une tâche locale.** Pour une **Action à faire**,
   « Créer une tâche » enregistre localement l'intitulé, l'échéance et la
   référence à la conversation. Cela ne modifie pas Gmail et n'archive pas le mail.
   **Critère :** la tâche retrouve le bon thread et ses champs ; la conversation
@@ -135,13 +138,13 @@ Trois commandes explicites sont distinguées :
 
 ### 2.1 Vues et compteurs
 
-- [ ] **SF-013 — Vues.** Une vue globale **« À traiter »** regroupe toute l'inbox ;
+- [x] **SF-013 — Vues.** Une vue globale **« À traiter »** regroupe toute l'inbox ;
   quatre vues dédiées correspondent à **À lire**, **Action à faire**, **Réponse
   attendue** et **Inclassable**.
   **Critère :** le total global égale la somme des quatre types ; une conversation
   n'apparaît que dans la vue de son type et dans la vue globale.
 
-- [ ] **SF-014 — Compteurs.** Les onglets affichent le total non filtré de chaque
+- [x] **SF-014 — Compteurs.** Les onglets affichent le total non filtré de chaque
   type ; l'en-tête de liste affiche le nombre de conversations correspondant aux
   filtres actifs, y compris hors page visible.
   **Critère :** avec plus de conversations que la taille d'une page, le compteur
@@ -149,7 +152,7 @@ Trois commandes explicites sont distinguées :
 
 ### 2.2 Liste et détail
 
-- [ ] **SF-015 — Ligne de conversation.** Chaque ligne présente : objet,
+- [x] **SF-015 — Ligne de conversation.** Chaque ligne présente : objet,
   expéditeur, date du dernier message, one-liner ou état d'analyse, type, thème
   principal, lu/non lu, indicateurs d'urgence et d'ancienneté, état de traitement
   ou de décision, présence de pièces jointes.
@@ -157,7 +160,7 @@ Trois commandes explicites sont distinguées :
   « indisponible » ; une analyse absente n'est jamais présentée comme un résumé
   vide.
 
-- [ ] **SF-016 — Détail de la conversation.** Les messages sont affichés
+- [x] **SF-016 — Détail de la conversation.** Les messages sont affichés
   chronologiquement, du plus ancien au plus récent, avec le dernier mis en
   évidence. L'en-tête porte les analyses de la conversation ; chaque message donne
   accès à ses métadonnées, son contenu et ses pièces jointes selon la politique de
@@ -168,7 +171,7 @@ Trois commandes explicites sont distinguées :
 
 ### 2.3 Filtres, recherche, tri et groupements
 
-- [ ] **SF-017 — Filtres combinables.** Les filtres disponibles sont : type,
+- [x] **SF-017 — Filtres combinables.** Les filtres disponibles sont : type,
   lu/non lu, thème principal, expéditeur, urgence/ancienneté, état de traitement ou
   de décision et écart de projection ouvert. Ils sont combinables, visibles et
   réinitialisables.
@@ -176,13 +179,13 @@ Trois commandes explicites sont distinguées :
   conversations correspondant aux trois critères ; une action réinitialise tous
   les filtres.
 
-- [ ] **SF-018 — Recherche locale dans le MVP.** La recherche porte sur
+- [x] **SF-018 — Recherche locale dans le MVP.** La recherche porte sur
   l'expéditeur, l'objet, le résumé et le contenu réellement stocké dans SQLite.
   Elle n'interroge pas Gmail directement et affiche son périmètre.
   **Critère :** un terme présent dans une donnée locale est trouvé ; l'interface
   ne présente jamais cette recherche comme exhaustive sur Gmail.
 
-- [ ] **SF-019 — Tris et groupements.** Tris disponibles : priorité de traitement,
+- [x] **SF-019 — Tris et groupements.** Tris disponibles : priorité de traitement,
   date, expéditeur, objet, urgence et ancienneté. Groupements : aucun, thème
   principal, expéditeur, objet normalisé et date.
   **Critère :** chaque groupement est sans doublon ; les conversations sans thème
@@ -201,13 +204,13 @@ Trois commandes explicites sont distinguées :
   l'avertissement apparaît et la date de dernière réussite ne change pas ; un écart
   de projection ouvert est compté séparément des décisions en échec.
 
-- [ ] **SF-021 — États vides distingués.** L'app distingue : inbox vide, aucun
+- [x] **SF-021 — États vides distingués.** L'app distingue : inbox vide, aucun
   résultat pour les filtres, analyse en attente ou indisponible, absence de
   conversations inclassables.
   **Critère :** chaque situation affiche un message spécifique ; « aucun résultat »
   propose de réinitialiser les filtres.
 
-- [ ] **SF-022 — Actions sur plusieurs conversations hors MVP.** Le MVP ne propose
+- [x] **SF-022 — Actions sur plusieurs conversations hors MVP.** Le MVP ne propose
   que les actions individuelles de la section 1 sur une conversation à la fois.
   Toute action portant sur plusieurs conversations fera l'objet d'une
   spécification supplémentaire avec revue explicite des conversations et des
@@ -251,7 +254,7 @@ classement reste uniquement local.
 
 ### 3.2 Thème principal et cycle de vie
 
-- [ ] **SF-026 — Thème principal unique.** Une conversation possède au maximum un
+- [x] **SF-026 — Thème principal unique.** Une conversation possède au maximum un
   thème principal. L'IA peut lui affecter localement un thème existant ; sans
   affectation, elle appartient au groupe **« Sans thème »**.
   **Critère :** les groupements par thème ne contiennent aucun doublon et le total
@@ -374,7 +377,7 @@ approbation de création.
 
 ### 4.3 Parcours « Action à faire »
 
-- [ ] **SF-037 — Tâche locale unique.** L'IA peut préremplir l'intitulé de
+- [x] **SF-037 — Tâche locale unique.** L'IA peut préremplir l'intitulé de
   l'action, son échéance et la référence à la conversation. L'utilisateur vérifie
   et modifie ces champs avant de créer **au maximum une tâche locale par
   conversation**. Une tâche existante peut être modifiée localement sans créer de
@@ -440,7 +443,7 @@ approbation de création.
 
 ### 4.6 Report explicite
 
-- [ ] **SF-044 — Snooze hors MVP.** Aucune fonction snooze n'est incluse dans le
+- [x] **SF-044 — Snooze hors MVP.** Aucune fonction snooze n'est incluse dans le
   prototype initial. Une évolution ultérieure devra spécifier sa visibilité, ses
   filtres, sa persistance et l'absence ou la trace de ses effets Gmail.
   **Critère :** aucune action ou aucun réglage snooze n'est présenté dans le MVP.
@@ -451,7 +454,7 @@ approbation de création.
 
 ### 5.1 Signaux distincts et sources
 
-- [ ] **SF-045 — Trois signaux indépendants.** L'app conserve séparément :
+- [x] **SF-045 — Trois signaux indépendants.** L'app conserve séparément :
   l'**importance** (`haute`, `moyenne`, `basse`) avec justification, l'**urgence
   temporelle** et l'**ancienneté dans l'inbox**. Aucun score unique opaque ne les
   remplace.
@@ -459,7 +462,7 @@ approbation de création.
   « sans échéance déclarée » et « ancienneté forte » simultanément, avec trois
   informations distinctes.
 
-- [ ] **SF-046 — Origine des échéances.** Une échéance est distinguée comme
+- [x] **SF-046 — Origine des échéances.** Une échéance est distinguée comme
   **déclarée** dans le mail, **estimée** par l'IA ou **confirmée** par
   l'utilisateur. L'enregistrement conserve la date résolue, le fuseau, le texte
   source, l'origine, la confiance et la version d'analyse.
@@ -475,7 +478,7 @@ approbation de création.
 
 ### 5.2 Seuils et estimations
 
-- [ ] **SF-048 — Seuils par défaut.** Avec le fuseau **Europe/Paris** modifiable :
+- [x] **SF-048 — Seuils par défaut.** Avec le fuseau **Europe/Paris** modifiable :
   retard si l'échéance déclarée ou confirmée est strictement antérieure à l'instant
   d'évaluation ; urgence si le temps restant est compris entre 0 et **48 h incluses** ;
   échéance proche si le temps restant est strictement supérieur à 48 h et inférieur
@@ -484,7 +487,7 @@ approbation de création.
   sont inclus dans leurs seuils respectifs ; à 0 h, l'échéance est urgente et non en
   retard ; une échéance estimée ne devient jamais « en retard ».
 
-- [ ] **SF-049 — Urgence estimée distincte.** L'IA peut proposer une date estimée
+- [x] **SF-049 — Urgence estimée distincte.** L'IA peut proposer une date estimée
   ou une urgence potentielle sans date, toujours accompagnée d'une justification et
   du libellé **« à vérifier »**. Elle ne peut pas écraser une échéance déclarée ou
   confirmée.
@@ -508,7 +511,7 @@ approbation de création.
   **Critère :** l'ajout d'une réponse ne rajeunit pas la conversation ; après
   archivage puis retour dans l'inbox, le nouvel âge est calculé depuis ce retour.
 
-- [ ] **SF-052 — Repli et seuils d'ancienneté.** Si le début du séjour est
+- [x] **SF-052 — Repli et seuils d'ancienneté.** Si le début du séjour est
   indisponible, l'app utilise la date du plus ancien message du thread et affiche
   **« âge estimé »**. Les seuils par défaut sont : **à surveiller à 15 jours**,
   **marquage fort à 30 jours**.
@@ -518,7 +521,7 @@ approbation de création.
 
 ### 5.4 Tri initial et présentation
 
-- [ ] **SF-053 — Ordre « priorité de traitement ».** Le tri initial applique les
+- [x] **SF-053 — Ordre « priorité de traitement ».** Le tri initial applique les
   niveaux suivants : **1.** décision en échec ; **2.** retard déclaré ou confirmé ;
   **3.** urgence dans le seuil inclusif de 48 h de SF-048 ; **4.** échéance proche
   dans le seuil inclusif de 7 j de SF-048 ; **5.** ancienneté forte ; **6.** urgence
@@ -527,7 +530,7 @@ approbation de création.
   estimation ne passe jamais devant un retard ou une urgence déclarée ; un
   `projection_gap` seul n'entre pas dans le niveau « décision en échec ».
 
-- [ ] **SF-054 — Départage et justification.** À niveau d'attention égal, le tri
+- [x] **SF-054 — Départage et justification.** À niveau d'attention égal, le tri
   utilise l'importance `haute → moyenne → basse`, puis la date du dernier message
   par ordre décroissant, le plus récent d'abord. Chaque indicateur possède un libellé textuel et une justification
   accessible ; la forme et les couleurs seront définies au lot 3.
@@ -687,21 +690,21 @@ approbation de création.
 
 ### 7.2 Rendu du contenu et liens
 
-- [ ] **SF-070 — Rendu assaini.** Le texte brut est privilégié par défaut. Tout HTML
+- [x] **SF-070 — Rendu assaini.** Le texte brut est privilégié par défaut. Tout HTML
   est assaini avec une liste blanche ; scripts, iframe, object, embed, formulaires,
   meta refresh, gestionnaires d'événements et URL `javascript:` sont supprimés. Une
   CSP restrictive complète ce rendu.
   **Critère :** les charges XSS de test sont inertes et ne provoquent aucune
   exécution ni requête réseau lors de l'affichage.
 
-- [ ] **SF-071 — Images distantes et traceurs.** Les images distantes et pixels de
+- [x] **SF-071 — Images distantes et traceurs.** Les images distantes et pixels de
   suivi sont bloqués par défaut. Leur affichage nécessite une action explicite sur le
   message concerné, avec avertissement ; ils ne sont jamais chargés automatiquement à
   l'ouverture ou à l'actualisation.
   **Critère :** un pixel de test ne génère aucune requête avant l'action explicite ;
   après refus ou simple consultation, aucune requête n'est émise.
 
-- [ ] **SF-072 — Liens non suivis automatiquement.** L'app ne suit, n'ouvre, n'étend
+- [x] **SF-072 — Liens non suivis automatiquement.** L'app ne suit, n'ouvre, n'étend
   ni ne prévisualise automatiquement un lien. Elle affiche l'URL réelle et son
   domaine, signale les divergences entre texte et destination, et laisse toute
   ouverture externe à une action explicite de l'utilisateur.
@@ -878,7 +881,7 @@ de modifications.
 
 ### 9.1 Principes et valeurs par défaut
 
-- [ ] **SF-090 — Réglages locaux et persistants.** Une vue de réglages regroupe
+- [x] **SF-090 — Réglages locaux et persistants.** Une vue de réglages regroupe
   fuseau, seuils, tri, sécurité et rétention. Les valeurs sont stockées dans SQLite
   avec version et timestamps ; leur modification est locale, persistante après
   redémarrage et ne crée aucune décision outbound.
@@ -913,7 +916,7 @@ de modifications.
   les fuseaux, seuils, cohérences, rétentions, tris et valeurs invalides, avec
   preservation de la configuration précédente.
 
-- [ ] **SF-092 — Effet des modifications.** Les changements de seuils recalculent
+- [x] **SF-092 — Effet des modifications.** Les changements de seuils recalculent
   urgence, ancienneté et tri sans appel LLM. Les changements de rétention
   s'appliquent à la prochaine évaluation de purge. Les règles, prompts et versions
   d'analyse ne sont pas modifiables depuis cette vue : ils suivent uniquement le
@@ -966,7 +969,7 @@ de modifications.
 
 ### 10.1 Proposition de créneaux, sans création
 
-- [ ] **SF-097 — Calendar en lecture seule.** Le MVP permet de lire les événements et
+- [x] **SF-097 — Calendar en lecture seule.** Le MVP permet de lire les événements et
   de proposer des créneaux. Aucune création, modification ou suppression d'événement,
   aucun ajout de participant et aucune invitation ou notification ne sont autorisés.
   **Critère :** toute opération Calendar de modification est absente de la whitelist
@@ -1032,7 +1035,7 @@ de modifications.
 
 ### 10.2 Registre consolidé des limites du MVP
 
-- [ ] **SF-102 — Hors périmètre explicite.** Les fonctions du tableau ci-dessous sont
+- [x] **SF-102 — Hors périmètre explicite.** Les fonctions du tableau ci-dessous sont
   absentes du MVP ou nécessitent une nouvelle spécification validée ; aucune ne peut
   être contournée par une instruction mail ou une proposition LLM.
   **Critère :** chaque fonction est absente de l'interface ou de la whitelist
