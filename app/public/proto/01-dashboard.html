@@ -3,275 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>zero-mail — Prototype 01 · Dashboard « À traiter » (v4)</title>
-<style>
-  :root {
-    --bg-base: #0F0D13;
-    --bg-raised: #1A1622;
-    --bg-subtle: #252030;
-    --border: #332C40;
-    --border-strong: #4A4160;
-    --text-primary: #EDEAF2;
-    --text-secondary: #A39DB0;
-    --text-tertiary: #6E6880;
-    --rose: #F472B6;
-    --violet: #A78BFA;
-    --violet-clair: #C4B5FD;
-    --bleu: #60A5FA;
-    --link: #60A5FA;
-    --focus-ring: #60A5FA;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg-base);
-    color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 14px; line-height: 1.5;
-    display: grid; grid-template-columns: 224px 1fr; min-height: 100vh;
-  }
-  button, select, input { font-family: inherit; font-size: 14px; }
-  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, .mail:focus-visible {
-    outline: 2px solid var(--focus-ring); outline-offset: 2px;
-  }
-
-  /* ===== Sidebar ===== */
-  .sidebar { border-right: 1px solid var(--border); padding: 20px 12px; display: flex; flex-direction: column; gap: 24px; }
-  .logo { font-size: 18px; font-weight: 600; padding: 0 10px; }
-  .logo span { color: var(--rose); }
-  .nav-group { display: flex; flex-direction: column; gap: 2px; }
-  .nav-label { font-size: 12px; font-weight: 500; color: var(--text-tertiary); padding: 0 10px 6px; }
-  .nav-item {
-    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px;
-    color: var(--text-secondary); text-decoration: none; font-size: 14px; border: none; background: none;
-    cursor: pointer; text-align: left; width: 100%;
-  }
-  .nav-item:hover { background: var(--bg-subtle); color: var(--text-primary); }
-  .nav-item.active { background: var(--bg-subtle); color: var(--text-primary); font-weight: 600; }
-  .nav-item .n { margin-left: auto; font-size: 12px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; line-height: 18px; }
-  .nav-item .n.rose { color: var(--rose); border-color: #F472B666; }
-  .sidebar .foot { margin-top: auto; font-size: 12px; color: var(--text-tertiary); padding: 0 10px; line-height: 1.6; }
-
-  /* ===== Main ===== */
-  main { padding: 28px 32px; max-width: 1400px; width: 100%; }
-  h1 { font-size: 24px; font-weight: 600; }
-  .freshness { color: var(--text-secondary); font-size: 13px; margin: 6px 0 20px; }
-  .freshness .rose { color: var(--rose); }
-  .freshness .violet { color: var(--violet); }
-
-  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
-  .btn { border-radius: 6px; cursor: pointer; padding: 0 16px; height: 38px; font-weight: 600; }
-  .btn-primary { background: var(--text-primary); color: var(--bg-base); border: 1px solid var(--text-primary); }
-  .btn-primary:hover { background: #FFF; }
-  .btn-secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); font-weight: 500; }
-  .btn-secondary:hover { background: var(--bg-subtle); }
-  .btn .count { font-size: 12px; background: #0F0D1326; border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
-  .search { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-  .search input {
-    background: var(--bg-raised); border: 1px solid var(--border); color: var(--text-primary);
-    border-radius: 6px; height: 38px; padding: 0 12px; width: 300px;
-  }
-  .search input::placeholder { color: var(--text-tertiary); }
-  .search .scope { font-size: 12px; color: var(--text-tertiary); }
-
-  /* ===== Onglets ===== */
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
-  .tab {
-    padding: 8px 14px; color: var(--text-secondary); font-size: 14px; background: none; border: none;
-    border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer;
-  }
-  .tab:hover { color: var(--text-primary); }
-  .tab.active { color: var(--text-primary); border-bottom-color: var(--text-primary); font-weight: 600; }
-  .tab .count { font-size: 12px; background: var(--bg-subtle); border-radius: 999px; padding: 0 8px; line-height: 20px; }
-  .tab .ico-rose { color: var(--rose); } .tab .ico-violet { color: var(--violet); }
-  .tab .ico-bleu { color: var(--bleu); } .tab .ico-neutre { color: var(--text-secondary); }
-
-  /* ===== Filtres ===== */
-  .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-  .filters select {
-    background: var(--bg-raised); color: var(--text-secondary); border: 1px solid var(--border);
-    border-radius: 6px; height: 32px; padding: 0 8px; font-size: 13px; cursor: pointer;
-  }
-  .filters select.active { color: var(--text-primary); border-color: var(--border-strong); background: var(--bg-subtle); }
-  .chip-toggle {
-    background: var(--bg-raised); color: var(--text-secondary); border: 1px solid var(--border);
-    border-radius: 999px; height: 32px; padding: 0 12px; font-size: 13px; cursor: pointer;
-  }
-  .chip-toggle.active { color: var(--violet); border-color: #A78BFA66; background: #A78BFA14; }
-  .btn-reset { background: none; border: none; color: var(--link); font-size: 13px; cursor: pointer; padding: 0 6px; height: 32px; }
-  .btn-reset:hover { text-decoration: underline; }
-  .filters .spacer { flex: 1; }
-  .filters .tri { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-tertiary); }
-
-  .list-header { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 10px; }
-  .list-header .n { font-size: 16px; font-weight: 600; }
-  .list-header .detail { font-size: 13px; color: var(--text-tertiary); }
-
-  /* ===== Badges (réservés aux signaux d'attention et aux états de traitement) ===== */
-  .badge {
-    display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 1px 8px;
-    font-size: 12px; font-weight: 500; line-height: 18px; border: 1px solid; white-space: nowrap;
-  }
-  .b-rose { color: var(--rose); border-color: #F472B666; background: #F472B614; }
-  .b-rose-fort { color: var(--rose); border-color: var(--rose); background: #F472B633; }
-  .b-violet { color: var(--violet); border-color: #A78BFA66; background: #A78BFA14; }
-  .b-violet-clair { color: var(--violet-clair); border-color: #C4B5FD66; background: #C4B5FD0D; border-style: dashed; }
-  .b-bleu { color: var(--bleu); border-color: #60A5FA66; background: #60A5FA14; }
-  .b-neutre { color: var(--text-secondary); border-color: #A39DB066; background: #A39DB014; }
-
-  /* ===== Liste : anatomie v4 =====
-     [barre TYPE] [pastille lu NEUTRE] [contenu MAIL] [colonne TRAITEMENT] [date + ancienneté + PJ] */
-  .col-head {
-    display: grid; grid-template-columns: 4px 20px 1fr 150px 110px; gap: 12px;
-    padding: 0 16px 6px; font-size: 12px; color: var(--text-tertiary);
-  }
-  .col-head .t { grid-column: 4; }
-  .col-head .d { grid-column: 5; text-align: right; }
-  .mail-list { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-raised); }
-  .mail {
-    display: grid; grid-template-columns: 4px 20px 1fr 150px 110px; gap: 12px; align-items: center;
-    padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer;
-  }
-  .mail:last-child { border-bottom: none; }
-  .mail:hover { background: var(--bg-subtle); }
-
-  /* Barre latérale = code couleur du TYPE (plus de l'importance) */
-  .bar-type { width: 3px; height: 40px; border-radius: 2px; justify-self: center; }
-  .bar-action { background: var(--rose); }
-  .bar-alire { background: var(--bleu); }
-  .bar-reponse { background: var(--violet); }
-  .bar-inclassable { background: var(--rose); }
-
-  /* Pastille lu/non lu : NEUTRE (plus de bleu) */
-  .mail .unread-dot { width: 9px; height: 9px; border-radius: 50%; justify-self: center; }
-  .dot-unread { background: var(--text-secondary); }
-  .dot-read { border: 1.5px solid var(--text-tertiary); width: 7px; height: 7px; }
-  .mail .subject { font-weight: 600; font-size: 14px; }
-  .mail.read .subject { font-weight: 400; }
-  .mail .from { color: var(--text-secondary); font-size: 13px; margin-left: 8px; font-weight: 400; }
-  .mail .oneliner { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
-
-  /* Méta sobre : thème + libellé de type coloré (plus de badge plein de type) */
-  .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: 12px; }
-  .meta .theme { color: var(--text-tertiary); }
-  .meta .sep { color: var(--border-strong); }
-  .meta .type { font-weight: 500; }
-  .type-action { color: var(--rose); }
-  .type-alire { color: var(--bleu); }
-  .type-reponse { color: var(--violet); }
-  .type-inclassable { color: var(--rose); }
-  .meta .badges { display: flex; gap: 6px; flex-wrap: wrap; }
-  .revalidate { color: var(--violet-clair); font-size: 12px; }
-
-  /* Colonne TRAITEMENT : états des décisions et de l'avancement local, pas du mail */
-  .treatment { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-  .treatment .local { font-size: 12px; color: var(--text-secondary); display: inline-flex; gap: 5px; align-items: center; }
-
-  /* Droite : date, ancienneté colorée avec sa durée, pièces jointes */
-  .right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-  .mail .date { color: var(--text-tertiary); font-size: 12px; white-space: nowrap; }
-  .age { font-size: 12px; white-space: nowrap; cursor: help; }
-  .age-forte { color: var(--violet); }
-  .age-surveiller { color: var(--bleu); }
-  .mail .indicators { display: flex; gap: 8px; color: var(--text-tertiary); font-size: 12px; }
-  .mail .indicators span { cursor: help; }
-  .hidden { display: none !important; }
-
-  .empty { padding: 48px 20px; text-align: center; color: var(--text-secondary); }
-  .empty .big { font-size: 16px; color: var(--text-primary); font-weight: 600; margin-bottom: 6px; }
-  .empty .btn { margin-top: 14px; }
-
-  .legend { margin-top: 14px; font-size: 12px; color: var(--text-tertiary); line-height: 1.7; max-width: 90ch; }
-  .legend strong { color: var(--text-secondary); font-weight: 600; }
-  .proto-note { margin-top: 12px; font-size: 12px; color: var(--text-tertiary); max-width: 90ch; line-height: 1.6; }
-
-  /* ===== Menus déroulants dans le thème (composant custom, design.md §4.5) ===== */
-  .dz { position: relative; display: inline-block; min-width: 170px; }
-  .dz-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; background: var(--bg-raised); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; height: 36px; padding: 0 12px; font-size: 13px; cursor: pointer; text-align: left; }
-  .dz-btn:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
-  .dz.open .dz-btn { border-color: var(--border-strong); background: var(--bg-subtle); }
-  .dz.active .dz-btn { border-color: var(--link); }
-  .dz-chev { color: var(--text-tertiary); font-size: 10px; transition: transform .15s; }
-  .dz.open .dz-chev { transform: rotate(180deg); }
-  .dz-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 10px; padding: 6px; margin: 0; list-style: none; z-index: 50; box-shadow: 0 14px 34px #00000070; max-height: 264px; overflow-y: auto; }
-  .dz-menu li { padding: 8px 10px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
-  .dz-menu li:hover, .dz-menu li.hl { background: var(--bg-subtle); color: var(--text-primary); }
-  .dz-menu li.sel { color: var(--text-primary); font-weight: 600; }
-  .dz-menu li.sel::after { content: "✓"; float: right; margin-left: 16px; color: var(--bleu); }
-  .filters .dz-btn, .field .dz-btn { height: 32px; }
-</style>
+<title>zero-mail : À traiter</title>
+<link rel="stylesheet" href="proto.css">
 </head>
-<body>
+<body class="app">
+
+<div class="protobar">
+  <span>Prototype 01, jetable</span>
+  <nav aria-label="Prototypes">
+    <a href="00-palette.html">Style</a>
+    <a href="01-dashboard.html" aria-current="page">Liste</a>
+    <a href="03-detail.html">Détail</a>
+    <a href="04-parcours.html">Parcours</a>
+    <a href="05-vues-secondaires.html">Vues secondaires</a>
+    <a href="06-calendar.html">Créneaux</a>
+    <a href="07-revue-etats.html">Revue et états vides</a>
+  </nav>
+  <label><input type="checkbox" id="annot"> Annotations (SF, notes)</label>
+</div>
 
 <nav class="sidebar" aria-label="Navigation principale">
-  <div class="logo">zero<span>·</span>mail</div>
+  <a class="logo" href="01-dashboard.html">zero-mail</a>
   <div class="nav-group">
-    <div class="nav-label">TRAITEMENT</div>
-    <button class="nav-item active">✦ À traiter <span class="n">12</span></button>
-    <button class="nav-item">▤ Thèmes</button>
-    <button class="nav-item">≡ Historique <span class="n rose">1</span></button>
+    <a class="nav-item" href="01-dashboard.html" aria-current="page"><i class="i i-inbox" aria-hidden="true"></i><span>À traiter</span><span class="n">12</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-themes"><i class="i i-tag" aria-hidden="true"></i><span>Thèmes</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-historique"><i class="i i-history" aria-hidden="true"></i><span>Historique</span><span class="n rose" title="1 décision en échec">1 échec</span></a>
   </div>
   <div class="nav-group">
-    <div class="nav-label">PILOTAGE</div>
-    <button class="nav-item">◎ Retour d'expérience</button>
-    <button class="nav-item">⚙ Réglages</button>
+    <a class="nav-item" href="05-vues-secondaires.html#v-rex"><i class="i i-chat" aria-hidden="true"></i><span>Retour d'expérience</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-reglages"><i class="i i-sliders" aria-hidden="true"></i><span>Réglages</span></a>
   </div>
-  <div class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Calendar en lecture seule</div>
+  <p class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Calendar en lecture seule</p>
 </nav>
 
 <main>
-  <h1>À traiter</h1>
-  <p class="freshness">
-    Dernière synchro : il y a 5 min •
-    <span class="rose">3 décisions en attente (1 en échec)</span> •
-    <span class="violet">1 écart de projection ouvert ⚠</span>
-  </p>
-
-  <div class="toolbar">
-    <button class="btn btn-secondary" title="Demande D4 : ingestion Gmail → SQLite, sans aucune action sortante">⟳ Actualiser les mails</button>
-    <button class="btn btn-primary" title="Ouvre d'abord une revue des décisions en attente (SF-082), puis confirmation du lot">Appliquer les décisions<span class="count">3</span></button>
-    <div class="search">
-      <input type="search" id="search" placeholder="Rechercher…" aria-label="Recherche locale">
-      <span class="scope">Recherche locale (SQLite) — pas une recherche Gmail</span>
+  <header class="page-head">
+    <div>
+      <h1>À traiter</h1>
+      <p class="freshness">
+        <span>Synchronisé il y a 5 min</span>
+        <span>3 décisions en attente, <span class="rose">dont 1 en échec</span></span>
+        <span class="violet">1 écart de projection ouvert</span>
+      </p>
     </div>
-  </div>
+    <div class="row">
+      <button class="btn" title="Lit Gmail et met à jour la base locale, sans aucune action sortante"><i class="i i-refresh" aria-hidden="true"></i>Actualiser les mails</button>
+      <button class="btn btn-primary" title="Ouvre d'abord une revue des décisions en attente, puis demande confirmation du lot">Appliquer les décisions <span class="count">3</span></button>
+    </div>
+  </header>
 
   <div class="tabs" role="tablist" aria-label="Vues">
-    <button class="tab active" role="tab" data-view="all" aria-selected="true">À traiter <span class="count">12</span></button>
-    <button class="tab" role="tab" data-view="alire" aria-selected="false"><span class="ico-bleu">○</span> À lire <span class="count">4</span></button>
-    <button class="tab" role="tab" data-view="action" aria-selected="false"><span class="ico-rose">◆</span> Action à faire <span class="count">4</span></button>
-    <button class="tab" role="tab" data-view="reponse" aria-selected="false"><span class="ico-violet">◉</span> Réponse attendue <span class="count">3</span></button>
-    <button class="tab" role="tab" data-view="inclassable" aria-selected="false"><span class="ico-rose">?</span> Inclassable <span class="count">1</span></button>
+    <button class="tab" role="tab" data-view="all" aria-controls="list" aria-selected="true">À traiter <span class="count">12</span></button>
+    <button class="tab" role="tab" data-view="alire" aria-controls="list" aria-selected="false"><span class="bar-type bar-alire" aria-hidden="true"></span> À lire <span class="count">4</span></button>
+    <button class="tab" role="tab" data-view="action" aria-controls="list" aria-selected="false"><span class="bar-type bar-action" aria-hidden="true"></span> Action à faire <span class="count">4</span></button>
+    <button class="tab" role="tab" data-view="reponse" aria-controls="list" aria-selected="false"><span class="bar-type bar-reponse" aria-hidden="true"></span> Réponse attendue <span class="count">3</span></button>
+    <button class="tab" role="tab" data-view="inclassable" aria-controls="list" aria-selected="false"><span class="bar-type bar-inclassable" aria-hidden="true"></span> Inclassable <span class="count">1</span></button>
   </div>
 
-  <div class="filters" aria-label="Filtres combinables">
-    <select id="f-lu" class="dz" aria-label="Filtrer par statut lu">
-      <option value="">Lu / non lu</option>
+  <div class="filters" role="group" aria-label="Filtres combinables">
+    <div class="search">
+      <i class="i i-search" aria-hidden="true"></i>
+      <input type="search" id="search" placeholder="Rechercher en local" aria-label="Rechercher dans la base locale (n'interroge pas Gmail)">
+    </div>
+    <button class="toggle filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filter-panel"><i class="i i-sliders" aria-hidden="true"></i> Filtrer et trier <span id="filters-count"></span></button>
+    <div class="filter-panel" id="filter-panel">
+    <select id="f-lu" class="dz" aria-label="Filtrer par lu / non lu">
+      <option value="" data-menu="Tous">Lu / non lu</option>
       <option value="unread">Non lus</option>
       <option value="read">Lus</option>
     </select>
     <select id="f-theme" class="dz" aria-label="Filtrer par thème">
-      <option value="">Thème</option>
+      <option value="" data-menu="Tous">Thème</option>
       <option value="client">Client</option>
       <option value="facturation">Facturation</option>
       <option value="produit">Produit</option>
     </select>
     <select id="f-attention" class="dz" aria-label="Filtrer par niveau d'attention">
-      <option value="">Attention</option>
-      <option value="critique">Critique (rose)</option>
-      <option value="intermediaire">Intermédiaire (violet)</option>
-      <option value="info">Informatif (bleu)</option>
+      <option value="" data-menu="Tous">Attention</option>
+      <option value="critique">Critique</option>
+      <option value="intermediaire">Intermédiaire</option>
+      <option value="info">Informatif</option>
     </select>
     <select id="f-etat" class="dz" aria-label="Filtrer par état de traitement">
-      <option value="">État de traitement</option>
+      <option value="" data-menu="Tous">État de traitement</option>
       <option value="decision">Décision en attente ou en échec</option>
       <option value="tache">Tâche créée</option>
       <option value="brouillon">Brouillon prêt</option>
       <option value="revalider">Analyses à revalider</option>
     </select>
-    <button class="chip-toggle" id="f-gap" aria-pressed="false">⚠ Écarts ouverts</button>
-    <button class="btn-reset" id="reset">Réinitialiser les filtres</button>
-    <span class="spacer"></span>
-    <label class="tri">Trier :
+    <button class="toggle" id="f-gap" aria-pressed="false"><i class="i i-warn" aria-hidden="true"></i> Écarts ouverts</button>
+    <div class="sort">
+    <label class="tri">Trier
       <select id="tri" class="dz" aria-label="Tri">
         <option>Priorité de traitement</option>
         <option>Date (récente d'abord)</option>
@@ -281,7 +103,7 @@
         <option>Ancienneté</option>
       </select>
     </label>
-    <label class="tri">Grouper :
+    <label class="tri">Grouper
       <select id="group" class="dz" aria-label="Groupement">
         <option>Aucun</option>
         <option>Thème principal</option>
@@ -290,265 +112,282 @@
         <option>Date</option>
       </select>
     </label>
+    </div>
+    </div>
   </div>
 
-  <div class="list-header">
-    <span class="n" id="list-count">12 conversations</span>
-    <span class="detail" id="list-detail">triées par priorité de traitement</span>
+  <div class="col-head">
+    <div><span role="status"><strong id="list-count">12 conversations</strong> <span id="list-detail">triées par priorité de traitement</span></span> <button class="btn-tertiary" id="reset" hidden>Réinitialiser</button></div>
+    <span aria-hidden="true">Traitement</span>
+    <span aria-hidden="true">Date</span>
   </div>
 
-  <div class="col-head" aria-hidden="true">
-    <span>Conversation</span>
-    <span class="t">Traitement</span>
-    <span class="d">Date · ancienneté</span>
-  </div>
-
-  <div class="mail-list" id="list">
+  <div id="list">
 
     <!-- Niv 1 : décision en échec (colonne traitement, pas dans les infos du mail) -->
-    <article class="mail" tabindex="0" data-type="action" data-lu="unread" data-theme="client" data-attention="critique" data-etat="decision" data-gap="no"
+    <article class="mail" data-type="action" data-lu="unread" data-theme="client" data-attention="critique" data-etat="decision" data-gap="no"
       data-search="refonte du contrat client validation avant vendredi léa martin relecture contrat v2 points juridiques">
-      <div class="bar-type bar-action" title="Type : Action à faire" role="img" aria-label="Type : Action à faire"></div>
-      <div class="unread-dot dot-unread" title="Non lu"></div>
+      <span class="bar-type bar-action" role="img" title="Type : Action à faire" aria-label="Type : Action à faire"></span>
+      <span class="unread-dot dot-unread" role="img" title="Non lu" aria-label="Non lu"></span>
       <div>
-        <div class="subject">Refonte du contrat client — validation avant vendredi <span class="from">Léa Martin</span></div>
-        <div class="oneliner">Elle demande une relecture du contrat V2 avant vendredi 18 h, avec deux points juridiques ouverts.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="03-detail.html">Refonte du contrat client — validation avant vendredi</a></h2>
+          <span class="from">Léa Martin</span>
           <span class="theme">Client</span>
-          <span class="badges"><span class="badge b-violet" title="Échéance déclarée dans le seuil de 7 jours">◐ Échéance proche</span></span>
         </div>
+        <p class="oneliner"><span class="badge b-violet" title="Échéance déclarée dans le seuil de 7 jours"><i class="i i-half" aria-hidden="true"></i> Échéance proche</span>Elle demande une relecture du contrat V2 avant vendredi 18 h, avec deux points juridiques ouverts.</p>
       </div>
       <div class="treatment">
-        <span class="badge b-rose-fort" title="Niveau 1 du tri : la décision d'archivage a échoué — réessayable. État du TRAITEMENT, pas du mail.">✗ Échec</span>
-        <span class="local" title="Tâche locale créée">☑ Tâche</span>
+        <span class="badge b-rose-fort" title="Niveau 1 du tri : la décision d'archivage a échoué — réessayable. État du TRAITEMENT, pas du mail."><i class="i i-x" aria-hidden="true"></i> Échec</span>
+          <span class="badge" title="Tâche locale créée"><i class="i i-task" aria-hidden="true"></i> Tâche</span>
       </div>
-      <div class="right"><span class="date" title="17 mars 2026, 14:32">il y a 2 h</span><span class="indicators"><span title="2 pièces jointes (métadonnées seules)">📎 2</span></span></div>
+      <div class="right">
+        <span class="date" title="17 mars 2026, 14:32">il y a 2 h</span>
+        <span title="2 pièces jointes (métadonnées seules)"><i class="i i-clip" aria-hidden="true"></i> 2</span>
+      </div>
     </article>
 
     <!-- Niv 2 : retard -->
-    <article class="mail" tabindex="0" data-type="reponse" data-lu="unread" data-theme="facturation" data-attention="critique" data-etat="" data-gap="no"
+    <article class="mail" data-type="reponse" data-lu="unread" data-theme="facturation" data-attention="critique" data-etat="" data-gap="no"
       data-search="facture impayée relance n° 2026-031 client compta réglé échue">
-      <div class="bar-type bar-reponse" title="Type : Réponse attendue" role="img" aria-label="Type : Réponse attendue"></div>
-      <div class="unread-dot dot-unread" title="Non lu"></div>
+      <span class="bar-type bar-reponse" role="img" title="Type : Réponse attendue" aria-label="Type : Réponse attendue"></span>
+      <span class="unread-dot dot-unread" role="img" title="Non lu" aria-label="Non lu"></span>
       <div>
-        <div class="subject">Facture impayée n° 2026-031 — relance <span class="from">Compta Dupont SAS</span></div>
-        <div class="oneliner">Facture échue le 10 mars, deux relances sans réponse ; échéance déclarée dépassée.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-reponse">Facture impayée n° 2026-031 — relance</a></h2>
+          <span class="from">Compta Dupont SAS</span>
           <span class="theme">Facturation</span>
-          <span class="badges"><span class="badge b-rose" title="Niveau 2 du tri : échéance déclarée strictement passée">▲ En retard</span></span>
         </div>
+        <p class="oneliner"><span class="badge b-rose" title="Niveau 2 du tri : échéance déclarée strictement passée"><i class="i i-late" aria-hidden="true"></i> En retard</span>Facture échue le 10 mars, deux relances sans réponse ; échéance déclarée dépassée.</p>
       </div>
       <div class="treatment"></div>
-      <div class="right"><span class="date" title="17 mars 2026, 09:15">il y a 7 h</span></div>
+      <div class="right">
+        <span class="date" title="17 mars 2026, 09:15">il y a 7 h</span>
+      </div>
     </article>
 
     <!-- Niv 3 : urgence -->
-    <article class="mail" tabindex="0" data-type="reponse" data-lu="unread" data-theme="facturation" data-attention="critique" data-etat="brouillon" data-gap="no"
+    <article class="mail" data-type="reponse" data-lu="unread" data-theme="facturation" data-attention="critique" data-etat="brouillon" data-gap="no"
       data-search="question facture de mars détail ligne facturation avant règlement client">
-      <div class="bar-type bar-reponse" title="Type : Réponse attendue" role="img" aria-label="Type : Réponse attendue"></div>
-      <div class="unread-dot dot-unread" title="Non lu"></div>
+      <span class="bar-type bar-reponse" role="img" title="Type : Réponse attendue" aria-label="Type : Réponse attendue"></span>
+      <span class="unread-dot dot-unread" role="img" title="Non lu" aria-label="Non lu"></span>
       <div>
-        <div class="subject">Question sur la facture de mars <span class="from">Karim B.</span></div>
-        <div class="oneliner">Le client demande un détail sur une ligne de facturation avant règlement sous 48 h.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-reponse">Question sur la facture de mars</a></h2>
+          <span class="from">Karim B.</span>
           <span class="theme">Facturation</span>
-          <span class="badges"><span class="badge b-rose" title="Niveau 3 du tri : échéance dans le seuil inclusif de 48 h">● Urgent</span></span>
         </div>
+        <p class="oneliner"><span class="badge b-rose" title="Niveau 3 du tri : échéance dans le seuil inclusif de 48 h"><i class="i i-dot" aria-hidden="true"></i> Urgent</span>Le client demande un détail sur une ligne de facturation avant règlement sous 48 h.</p>
       </div>
       <div class="treatment">
-        <span class="local" title="Brouillon prêt (local + distant) — avancement local, pas une décision en cours">✎ Brouillon prêt</span>
+        <span class="badge" title="Brouillon prêt (local + distant) — avancement local, pas une décision en cours"><i class="i i-pencil" aria-hidden="true"></i> Brouillon prêt</span>
       </div>
-      <div class="right"><span class="date" title="17 mars 2026, 08:03">il y a 8 h</span></div>
+      <div class="right">
+        <span class="date" title="17 mars 2026, 08:03">il y a 8 h</span>
+      </div>
     </article>
 
     <!-- Niv 3 : urgence (départage importance puis date, SF-054) -->
-    <article class="mail read" tabindex="0" data-type="action" data-lu="read" data-theme="produit" data-attention="critique" data-etat="" data-gap="no"
+    <article class="mail read" data-type="action" data-lu="read" data-theme="produit" data-attention="critique" data-etat="" data-gap="no"
       data-search="disponibilités démo produit prospect créneaux rendez-vous">
-      <div class="bar-type bar-action" title="Type : Action à faire" role="img" aria-label="Type : Action à faire"></div>
-      <div class="unread-dot dot-read" title="Lu"></div>
+      <span class="bar-type bar-action" role="img" title="Type : Action à faire" aria-label="Type : Action à faire"></span>
+      <span class="unread-dot dot-read" role="img" title="Lu" aria-label="Lu"></span>
       <div>
-        <div class="subject">Disponibilités pour une démo produit <span class="from">Sophie Lambert</span></div>
-        <div class="oneliner">Le prospect souhaite une démo sous 48 h ; créneaux à proposer (Calendar en lecture seule).</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-action">Disponibilités pour une démo produit</a></h2>
+          <span class="from">Sophie Lambert</span>
           <span class="theme">Produit</span>
-          <span class="badges"><span class="badge b-rose">● Urgent</span></span>
         </div>
+        <p class="oneliner"><span class="badge b-rose"><i class="i i-dot" aria-hidden="true"></i> Urgent</span>Le prospect souhaite une démo sous 48 h ; créneaux à proposer (Calendar en lecture seule).</p>
       </div>
       <div class="treatment"></div>
-      <div class="right"><span class="date" title="16 mars 2026, 18:40">hier</span></div>
+      <div class="right">
+        <span class="date" title="16 mars 2026, 18:40">hier</span>
+      </div>
     </article>
 
     <!-- Niv 4 : échéance proche -->
-    <article class="mail read" tabindex="0" data-type="alire" data-lu="read" data-theme="produit" data-attention="intermediaire" data-etat="" data-gap="no"
+    <article class="mail read" data-type="alire" data-lu="read" data-theme="produit" data-attention="intermediaire" data-etat="" data-gap="no"
       data-search="compte rendu réunion relecture avant jeudi équipe">
-      <div class="bar-type bar-alire" title="Type : À lire" role="img" aria-label="Type : À lire"></div>
-      <div class="unread-dot dot-read" title="Lu"></div>
+      <span class="bar-type bar-alire" role="img" title="Type : À lire" aria-label="Type : À lire"></span>
+      <span class="unread-dot dot-read" role="img" title="Lu" aria-label="Lu"></span>
       <div>
-        <div class="subject">Compte rendu de réunion — relecture <span class="from">Équipe Produit</span></div>
-        <div class="oneliner">Relecture demandée avant jeudi ; échéance déclarée dans le seuil de 7 jours.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-alire">Compte rendu de réunion — relecture</a></h2>
+          <span class="from">Équipe Produit</span>
           <span class="theme">Produit</span>
-          <span class="badges"><span class="badge b-violet" title="Niveau 4 du tri : échéance entre 48 h et 7 j">◐ Échéance proche</span></span>
         </div>
+        <p class="oneliner"><span class="badge b-violet" title="Niveau 4 du tri : échéance entre 48 h et 7 j"><i class="i i-half" aria-hidden="true"></i> Échéance proche</span>Relecture demandée avant jeudi ; échéance déclarée dans le seuil de 7 jours.</p>
       </div>
       <div class="treatment"></div>
-      <div class="right"><span class="date" title="16 mars 2026, 11:20">hier</span></div>
+      <div class="right">
+        <span class="date" title="16 mars 2026, 11:20">hier</span>
+      </div>
     </article>
 
     <!-- Niv 5 : ancienneté forte — petit avertissement coloré À DROITE, avec la durée -->
-    <article class="mail read" tabindex="0" data-type="action" data-lu="read" data-theme="client" data-attention="intermediaire" data-etat="revalider" data-gap="no"
+    <article class="mail read" data-type="action" data-lu="read" data-theme="client" data-attention="intermediaire" data-etat="revalider" data-gap="no"
       data-search="proposition commerciale suite relance client sans réponse">
-      <div class="bar-type bar-action" title="Type : Action à faire" role="img" aria-label="Type : Action à faire"></div>
-      <div class="unread-dot dot-read" title="Lu"></div>
+      <span class="bar-type bar-action" role="img" title="Type : Action à faire" aria-label="Type : Action à faire"></span>
+      <span class="unread-dot dot-read" role="img" title="Lu" aria-label="Lu"></span>
       <div>
-        <div class="subject">Proposition commerciale — suite <span class="from">Marc D.</span></div>
-        <div class="oneliner">Sans réponse depuis 32 jours dans l'inbox ; à relancer, traiter ou archiver.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-action">Proposition commerciale — suite</a></h2>
+          <span class="from">Marc D.</span>
           <span class="theme">Client</span>
-          <span class="revalidate" title="Nouveau message reçu : analyses à revalider (SF-002) — concerne l'analyse, pas une décision">⟳ Analyses à revalider</span>
         </div>
+        <p class="oneliner"><span class="badge b-violet-clair" title="Nouveau message reçu : analyses à revalider (SF-002) — concerne l'analyse, pas une décision"><i class="i i-refresh" aria-hidden="true"></i> Analyses à revalider</span>Sans réponse depuis 32 jours dans l'inbox ; à relancer, traiter ou archiver.</p>
       </div>
       <div class="treatment"></div>
       <div class="right">
         <span class="date" title="Dernier message : 12 février 2026">12 fév.</span>
-        <span class="age age-forte" title="Niveau 5 du tri : séjour continu dans l'inbox ≥ 30 jours (seuil modifiable en réglages)">⏳ 32 j</span>
+        <span class="age violet" title="Niveau 5 du tri : séjour continu dans l'inbox ≥ 30 jours (seuil modifiable en réglages)"><i class="i i-wait" aria-hidden="true"></i> 32 j</span>
       </div>
     </article>
 
     <!-- Niv 6 : urgence estimée -->
-    <article class="mail" tabindex="0" data-type="alire" data-lu="unread" data-theme="" data-attention="intermediaire" data-etat="" data-gap="no"
+    <article class="mail" data-type="alire" data-lu="unread" data-theme="" data-attention="intermediaire" data-etat="" data-gap="no"
       data-search="offre de partenariat collaboration proposition">
-      <div class="bar-type bar-alire" title="Type : À lire" role="img" aria-label="Type : À lire"></div>
-      <div class="unread-dot dot-unread" title="Non lu"></div>
+      <span class="bar-type bar-alire" role="img" title="Type : À lire" aria-label="Type : À lire"></span>
+      <span class="unread-dot dot-unread" role="img" title="Non lu" aria-label="Non lu"></span>
       <div>
-        <div class="subject">Offre de partenariat <span class="from">Studio Alta</span></div>
-        <div class="oneliner">L'IA estime une réponse souhaitée sous une semaine — estimation sans date déclarée.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-alire">Offre de partenariat</a></h2>
+          <span class="from">Studio Alta</span>
           <span class="theme">Sans thème</span>
-          <span class="badges"><span class="badge b-violet-clair" title="Niveau 6 du tri : urgence estimée par l'IA, jamais déclarée — à vérifier (SF-049)">◌ À vérifier</span></span>
         </div>
+        <p class="oneliner"><span class="badge b-violet-clair" title="Niveau 6 du tri : urgence estimée par l'IA, jamais déclarée — à vérifier (SF-049)"><i class="i i-dashed" aria-hidden="true"></i> À vérifier</span>L'IA estime une réponse souhaitée sous une semaine — estimation sans date déclarée.</p>
       </div>
       <div class="treatment"></div>
-      <div class="right"><span class="date" title="15 mars 2026">15 mars</span></div>
+      <div class="right">
+        <span class="date" title="15 mars 2026">15 mars</span>
+      </div>
     </article>
 
     <!-- Niv 7 : ancienneté à surveiller — texte bleu à droite -->
-    <article class="mail read" tabindex="0" data-type="alire" data-lu="read" data-theme="produit" data-attention="info" data-etat="" data-gap="no"
+    <article class="mail read" data-type="alire" data-lu="read" data-theme="produit" data-attention="info" data-etat="" data-gap="no"
       data-search="newsletter hebdo produit nouveautés résumé semaine">
-      <div class="bar-type bar-alire" title="Type : À lire" role="img" aria-label="Type : À lire"></div>
-      <div class="unread-dot dot-read" title="Lu"></div>
+      <span class="bar-type bar-alire" role="img" title="Type : À lire" aria-label="Type : À lire"></span>
+      <span class="unread-dot dot-read" role="img" title="Lu" aria-label="Lu"></span>
       <div>
-        <div class="subject">Newsletter hebdo — produit <span class="from">Product Weekly</span></div>
-        <div class="oneliner">Résumé des nouveautés produit de la semaine.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-alire">Newsletter hebdo — produit</a></h2>
+          <span class="from">Product Weekly</span>
           <span class="theme">Produit</span>
         </div>
+        <p class="oneliner">Résumé des nouveautés produit de la semaine.</p>
       </div>
       <div class="treatment"></div>
       <div class="right">
         <span class="date" title="Dernier message : 2 mars 2026">2 mars</span>
-        <span class="age age-surveiller" title="Niveau 7 du tri : séjour inbox ≥ 15 jours">🕐 15 j</span>
+        <span class="age bleu" title="Niveau 7 du tri : séjour inbox ≥ 15 jours"><i class="i i-clock" aria-hidden="true"></i> 15 j</span>
       </div>
     </article>
 
     <!-- Niv 8 : autres -->
-    <article class="mail" tabindex="0" data-type="action" data-lu="unread" data-theme="" data-attention="" data-etat="tache" data-gap="no"
+    <article class="mail" data-type="action" data-lu="unread" data-theme="" data-attention="" data-etat="tache" data-gap="no"
       data-search="notes de frais validation remboursement administratif">
-      <div class="bar-type bar-action" title="Type : Action à faire" role="img" aria-label="Type : Action à faire"></div>
-      <div class="unread-dot dot-unread" title="Non lu"></div>
+      <span class="bar-type bar-action" role="img" title="Type : Action à faire" aria-label="Type : Action à faire"></span>
+      <span class="unread-dot dot-unread" role="img" title="Non lu" aria-label="Non lu"></span>
       <div>
-        <div class="subject">Notes de frais — validation <span class="from">Admin</span></div>
-        <div class="oneliner">Validation demandée de deux notes de frais ; aucune échéance détectée.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-action">Notes de frais — validation</a></h2>
+          <span class="from">Admin</span>
           <span class="theme">Sans thème</span>
         </div>
+        <p class="oneliner">Validation demandée de deux notes de frais ; aucune échéance détectée.</p>
       </div>
       <div class="treatment">
-        <span class="local" title="Tâche locale créée">☑ Tâche</span>
+        <span class="badge" title="Tâche locale créée"><i class="i i-task" aria-hidden="true"></i> Tâche</span>
       </div>
-      <div class="right"><span class="date" title="17 mars 2026, 10:05">il y a 6 h</span><span class="indicators"><span title="1 pièce jointe (métadonnées seules)">📎 1</span></span></div>
-    </article>
-
-    <article class="mail read" tabindex="0" data-type="alire" data-lu="read" data-theme="" data-attention="" data-etat="" data-gap="no"
-      data-search="confirmation inscription newsletter bienvenue">
-      <div class="bar-type bar-alire" title="Type : À lire" role="img" aria-label="Type : À lire"></div>
-      <div class="unread-dot dot-read" title="Lu"></div>
-      <div>
-        <div class="subject">Confirmation d'inscription <span class="from">Service X</span></div>
-        <div class="oneliner">Inscription confirmée, aucun suivi nécessaire.</div>
-        <div class="meta">
-          <span class="theme">Sans thème</span>
-        </div>
+      <div class="right">
+        <span class="date" title="17 mars 2026, 10:05">il y a 6 h</span>
+        <span title="1 pièce jointe (métadonnées seules)"><i class="i i-clip" aria-hidden="true"></i> 1</span>
       </div>
-      <div class="treatment"></div>
-      <div class="right"><span class="date" title="18 mars 2026">18 mars</span></div>
-    </article>
-
-    <!-- Inclassable : barre rose comme Action à faire (choix utilisateur v4), distingué par le libellé « ? » -->
-    <article class="mail read" tabindex="0" data-type="inclassable" data-lu="read" data-theme="" data-attention="" data-etat="" data-gap="no"
-      data-search="invitation déjeuner équipe jeudi repas">
-      <div class="bar-type bar-inclassable" title="Type : Inclassable" role="img" aria-label="Type : Inclassable"></div>
-      <div class="unread-dot dot-read" title="Lu"></div>
-      <div>
-        <div class="subject">Invitation : déjeuner équipe jeudi <span class="from">Rh</span></div>
-        <div class="oneliner">Analyse indisponible : confiance insuffisante pour classifier (justification consultable dans le détail).</div>
-        <div class="meta">
-          <span class="theme">Sans thème</span>
-        </div>
-      </div>
-      <div class="treatment"></div>
-      <div class="right"><span class="date" title="12 mars 2026">12 mars</span></div>
     </article>
 
     <!-- Gap de projection ouvert : colonne TRAITEMENT, distinct d'un échec -->
-    <article class="mail" tabindex="0" data-type="reponse" data-lu="unread" data-theme="client" data-attention="intermediaire" data-etat="decision" data-gap="yes"
+    <article class="mail" data-type="reponse" data-lu="unread" data-theme="client" data-attention="intermediaire" data-etat="decision" data-gap="yes"
       data-search="contrat de maintenance renouvellement label écart projection client">
-      <div class="bar-type bar-reponse" title="Type : Réponse attendue" role="img" aria-label="Type : Réponse attendue"></div>
-      <div class="unread-dot dot-unread" title="Non lu"></div>
+      <span class="bar-type bar-reponse" role="img" title="Type : Réponse attendue" aria-label="Type : Réponse attendue"></span>
+      <span class="unread-dot dot-unread" role="img" title="Non lu" aria-label="Non lu"></span>
       <div>
-        <div class="subject">Contrat de maintenance — renouvellement <span class="from">Léa Martin</span></div>
-        <div class="oneliner">Renouvellement à confirmer ; le label « ZeroMail/Client » est absent de Gmail.</div>
-        <div class="meta">
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-reponse">Contrat de maintenance — renouvellement</a></h2>
+          <span class="from">Léa Martin</span>
           <span class="theme">Client</span>
         </div>
+        <p class="oneliner">Renouvellement à confirmer ; le label « ZeroMail/Client » est absent de Gmail.</p>
       </div>
       <div class="treatment">
-        <span class="badge b-violet" title="Écart de projection ouvert : état du TRAITEMENT, distinct d'un échec, jamais rejoué automatiquement (SF-035)">⚠ Écart ouvert</span>
-        <span class="badge b-bleu" title="Décision en attente d'application">⏳ En attente</span>
+        <span class="badge b-violet" title="Écart de projection ouvert : état du TRAITEMENT, distinct d'un échec, jamais rejoué automatiquement (SF-035)"><i class="i i-warn" aria-hidden="true"></i> Écart ouvert</span>
+          <span class="badge b-bleu" title="Décision en attente d'application"><i class="i i-wait" aria-hidden="true"></i> En attente</span>
       </div>
-      <div class="right"><span class="date" title="16 mars 2026">16 mars</span></div>
+      <div class="right">
+        <span class="date" title="16 mars 2026">16 mars</span>
+      </div>
+    </article>
+
+    <article class="mail read" data-type="alire" data-lu="read" data-theme="" data-attention="" data-etat="" data-gap="no"
+      data-search="confirmation inscription newsletter bienvenue">
+      <span class="bar-type bar-alire" role="img" title="Type : À lire" aria-label="Type : À lire"></span>
+      <span class="unread-dot dot-read" role="img" title="Lu" aria-label="Lu"></span>
+      <div>
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-alire">Confirmation d'inscription</a></h2>
+          <span class="from">Service X</span>
+          <span class="theme">Sans thème</span>
+        </div>
+        <p class="oneliner">Inscription confirmée, aucun suivi nécessaire.</p>
+      </div>
+      <div class="treatment"></div>
+      <div class="right">
+        <span class="date" title="13 mars 2026">13 mars</span>
+      </div>
+    </article>
+
+    <!-- Inclassable : barre rose comme Action à faire, motif pointillé pour les distinguer -->
+    <article class="mail read" data-type="inclassable" data-lu="read" data-theme="" data-attention="" data-etat="" data-gap="no"
+      data-search="invitation déjeuner équipe jeudi repas">
+      <span class="bar-type bar-inclassable" role="img" title="Type : Inclassable" aria-label="Type : Inclassable"></span>
+      <span class="unread-dot dot-read" role="img" title="Lu" aria-label="Lu"></span>
+      <div>
+        <div class="head">
+          <h2 class="subject"><a href="04-parcours.html#p-inclassable">Invitation : déjeuner équipe jeudi</a></h2>
+          <span class="from">Rh</span>
+          <span class="theme">Sans thème</span>
+        </div>
+        <p class="oneliner">Analyse indisponible : confiance insuffisante pour classifier (justification consultable dans le détail).</p>
+      </div>
+      <div class="treatment"></div>
+      <div class="right">
+        <span class="date" title="12 mars 2026">12 mars</span>
+      </div>
     </article>
 
   </div>
 
   <div class="empty hidden" id="empty">
-    <div class="big">Aucune conversation ne correspond aux filtres</div>
-    <div>Les filtres actifs excluent toutes les conversations. Elles restent dans l'inbox.</div>
-    <br>
-    <button class="btn btn-secondary" onclick="resetFilters()">Réinitialiser les filtres</button>
+    <h2>Aucune conversation ne correspond aux filtres</h2>
+    <p>Les conversations masquées restent dans l'inbox.</p>
+    <button class="btn" id="reset-empty">Réinitialiser les filtres</button>
   </div>
 
-  <p class="legend">
-    <strong>Lecture d'une ligne (v5) :</strong>
-    barre latérale = <strong>type</strong>, par son seul code couleur (rose = action à faire ou inclassable · bleu = à lire · violet = réponse attendue) —
-    la <strong>légende des couleurs est portée par les onglets</strong> au-dessus de la liste, avec infobulle au survol de chaque barre et libellé complet dans le détail ·
-    pastille = <strong>lu/non lu</strong> en gris neutre ·
-    sous le one-liner : <strong>thème</strong> + badges d'<strong>échéance</strong> (▲ retard ● urgent en rose, ◐ échéance proche en violet, ◌ estimée en violet clair pointillé) ·
-    colonne <strong>« Traitement »</strong> = états de TES décisions et de l'avancement local (✗ échec, ⏳ en attente, ⚠ écart ouvert, ✎ brouillon prêt, ☑ tâche), jamais des propriétés du mail ·
-    à droite : <strong>date</strong> du dernier message, <strong>ancienneté colorée avec sa durée</strong> (⏳ 32 j violet = forte, 🕐 15 j bleu = à surveiller), 📎 pièces jointes.
-    L'<strong>importance</strong> n'est plus dans la ligne : elle est visible dans le détail de conversation.
+  <p class="note">
+    <strong>Lecture d'une ligne.</strong> Barre = type ; son motif double la couleur (pleine : action à faire, fine : à lire, coupée : réponse attendue, pointillée : inclassable) et les onglets servent de légende.
+    Point plein = non lu. Sous l'objet : signal d'échéance puis one-liner. Colonne « Traitement » = état de tes décisions et de l'avancement local, jamais une propriété du mail.
+    À droite : date du dernier message, ancienneté avec sa durée, pièces jointes. L'importance est dans le détail.
   </p>
-
-  <p class="proto-note">
-    <strong>Prototype 01 v4 — jetable, ne coche aucun critère fonctionnel.</strong>
-    Démo interactive : onglets, filtres, recherche et réinitialisation fonctionnent en local (JavaScript vanilla, sans donnée réelle).
-    Tri et groupement présentés mais non simulés. Compteurs d'onglets = totaux non filtrés (SF-014) ; compteur d'en-tête = filtré.
-    Ordre des lignes = tri « priorité de traitement » (SF-053). Clic sur une ligne : détail (prototype 03).
+  <p class="note">
+    <strong>Démo.</strong> Onglets, filtres et recherche fonctionnent ; tri et groupement sont présentés sans être simulés. Compteurs d'onglets = totaux non filtrés (SF-014).
+    Ordre des lignes = tri « priorité de traitement » (SF-053). Ne coche aucun critère fonctionnel.
   </p>
 </main>
 
+<script src="proto.js"></script>
 <script>
   const state = { view: 'all', lu: '', theme: '', attention: '', etat: '', gap: false, q: '' };
+  const $ = id => document.getElementById(id);
   const mails = Array.from(document.querySelectorAll('.mail'));
 
   function apply() {
@@ -566,164 +405,42 @@
       m.classList.toggle('hidden', !ok);
       if (ok) visible++;
     });
-    document.getElementById('list-count').textContent = visible + (visible > 1 ? ' conversations' : ' conversation');
-    document.getElementById('empty').classList.toggle('hidden', visible !== 0);
-    document.getElementById('list').classList.toggle('hidden', visible === 0);
-    document.getElementById('list-detail').textContent =
-      (state.view === 'all' && !state.lu && !state.theme && !state.attention && !state.etat && !state.gap && !state.q)
-        ? 'triées par priorité de traitement' : 'filtrées — totaux des onglets inchangés (SF-014)';
+    const active = [state.lu, state.theme, state.attention, state.etat, state.gap].filter(Boolean).length;
+    const filtered = active > 0 || !!state.q;
+    $('filters-count').textContent = active || '';
+    $('list-count').textContent = visible + (visible > 1 ? ' conversations' : ' conversation');
+    $('list-detail').textContent = filtered ? 'après filtrage' : 'triées par priorité de traitement';
+    $('reset').hidden = !filtered;
+    $('empty').classList.toggle('hidden', visible !== 0);
+    $('list').classList.toggle('hidden', visible === 0);
   }
+
+  const selects = { 'f-lu': 'lu', 'f-theme': 'theme', 'f-attention': 'attention', 'f-etat': 'etat' };
+  Object.entries(selects).forEach(([id, key]) => $(id).addEventListener('change', () => { state[key] = $(id).value; apply(); }));
+
+  function setGap(on) {
+    state.gap = on;
+    $('f-gap').setAttribute('aria-pressed', String(on));
+    apply();
+  }
+  $('filters-toggle').addEventListener('click', () => {
+    const open = $('filter-panel').classList.toggle('open');
+    $('filters-toggle').setAttribute('aria-expanded', String(open));
+  });
+  $('f-gap').addEventListener('click', () => setGap(!state.gap));
+
+  $('search').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); apply(); });
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { state.view = t.dataset.view; apply(); }));
 
   function resetFilters() {
-    state.lu = state.theme = state.attention = state.etat = state.q = '';
-    state.gap = false;
-    document.getElementById('f-lu').value = '';
-    document.getElementById('f-theme').value = '';
-    document.getElementById('f-attention').value = '';
-    document.getElementById('f-etat').value = '';
-    document.getElementById('f-gap').classList.remove('active');
-    document.getElementById('f-gap').setAttribute('aria-pressed', 'false');
-    document.getElementById('search').value = '';
-    document.querySelectorAll('.filters select').forEach(s => { s.classList.remove('active'); if (window.dzRefresh) window.dzRefresh(s); });
-    document.querySelectorAll('.filters .dz').forEach(d => d.classList.remove('active'));
-    apply();
+    Object.keys(selects).forEach(id => { $(id).value = ''; $(id).dispatchEvent(new Event('change')); });
+    $('search').value = state.q = '';
+    setGap(false);
+    $('search').focus();
   }
-
-  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-selected', 'false'); });
-    t.classList.add('active'); t.setAttribute('aria-selected', 'true');
-    state.view = t.dataset.view;
-    apply();
-  }));
-
-  [['f-lu', 'lu'], ['f-theme', 'theme'], ['f-attention', 'attention'], ['f-etat', 'etat']].forEach(([id, key]) => {
-    const el = document.getElementById(id);
-    el.addEventListener('change', () => {
-      state[key] = el.value;
-      if (el.nextElementSibling) el.nextElementSibling.classList.toggle('active', !!el.value);
-      apply();
-    });
-  });
-
-  const gapBtn = document.getElementById('f-gap');
-  gapBtn.addEventListener('click', () => {
-    state.gap = !state.gap;
-    gapBtn.classList.toggle('active', state.gap);
-    gapBtn.setAttribute('aria-pressed', String(state.gap));
-    apply();
-  });
-
-  document.getElementById('search').addEventListener('input', e => {
-    state.q = e.target.value.trim().toLowerCase();
-    apply();
-  });
-
-  document.getElementById('reset').addEventListener('click', resetFilters);
-</script>
-<script>
-// Menus déroulants dans le thème (composant custom, design.md §4.5).
-// Sans JavaScript, le <select class="dz"> natif reste visible : repli correct.
-window.dzRefresh = function (sel) {
-  const wrap = sel.nextElementSibling;
-  if (!wrap || !wrap.classList.contains('dz')) return;
-  const items = Array.from(wrap.querySelectorAll('.dz-menu li'));
-  const match = items.find(li => li.dataset.value === sel.value) || items[0];
-  items.forEach(o => { o.classList.remove('sel'); o.setAttribute('aria-selected', 'false'); });
-  if (match) { match.classList.add('sel'); match.setAttribute('aria-selected', 'true'); }
-  const label = wrap.querySelector('.dz-label');
-  if (label && match) label.textContent = match.textContent;
-};
-(function () {
-  const dzWraps = [];
-  document.querySelectorAll('select.dz').forEach(sel => {
-    const wrap = document.createElement('div');
-    wrap.className = 'dz';
-    dzWraps.push(wrap);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'dz-btn';
-    btn.setAttribute('aria-haspopup', 'listbox');
-    btn.setAttribute('aria-expanded', 'false');
-    const labelledby = sel.getAttribute('aria-labelledby');
-    btn.setAttribute('aria-label', sel.getAttribute('aria-label')
-      || (labelledby && document.getElementById(labelledby) ? document.getElementById(labelledby).textContent : '')
-      || 'Liste déroulante');
-    const label = document.createElement('span');
-    label.className = 'dz-label';
-    const chev = document.createElement('span');
-    chev.className = 'dz-chev';
-    chev.textContent = '▾';
-    btn.append(label, chev);
-    const menu = document.createElement('ul');
-    menu.className = 'dz-menu';
-    menu.setAttribute('role', 'listbox');
-    menu.hidden = true;
-    const items = Array.from(sel.options).map(o => {
-      const li = document.createElement('li');
-      li.setAttribute('role', 'option');
-      li.tabIndex = -1;
-      li.dataset.value = o.value;
-      li.textContent = o.textContent;
-      if (o.selected) { li.classList.add('sel'); li.setAttribute('aria-selected', 'true'); }
-      li.addEventListener('click', () => choose(li));
-      li.addEventListener('keydown', e => onKey(e, li));
-      menu.appendChild(li);
-      return li;
-    });
-    const current = () => menu.querySelector('.sel') || items[0];
-    const syncLabel = () => { label.textContent = current().textContent; };
-    function open() {
-      menu.hidden = false;
-      wrap.classList.add('open');
-      btn.setAttribute('aria-expanded', 'true');
-      current().focus();
-    }
-    function close(focusBtn) {
-      menu.hidden = true;
-      wrap.classList.remove('open');
-      btn.setAttribute('aria-expanded', 'false');
-      if (focusBtn) btn.focus();
-    }
-    function choose(li) {
-      items.forEach(o => { o.classList.remove('sel'); o.setAttribute('aria-selected', 'false'); });
-      li.classList.add('sel');
-      li.setAttribute('aria-selected', 'true');
-      sel.value = li.dataset.value;
-      sel.dispatchEvent(new Event('change'));
-      syncLabel();
-      close(true);
-    }
-    function onKey(e, li) {
-      const idx = items.indexOf(li);
-      if (e.key === 'ArrowDown') { e.preventDefault(); (items[idx + 1] || items[0]).focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); (items[idx - 1] || items[items.length - 1]).focus(); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(li); }
-      else if (e.key === 'Escape') { e.preventDefault(); close(true); }
-      else if (e.key === 'Tab') { close(false); }
-    }
-    btn.addEventListener('click', () => { menu.hidden ? open() : close(false); });
-    btn.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
-      else if (e.key === 'Escape') close(false);
-    });
-    syncLabel();
-    sel.style.display = 'none';
-    sel.parentNode.insertBefore(wrap, sel.nextSibling);
-    wrap.appendChild(btn);
-    wrap.appendChild(menu);
-  });
-  document.addEventListener('click', e => {
-    dzWraps.forEach(w => {
-      if (!w.contains(e.target)) {
-        w.classList.remove('open');
-        const m = w.querySelector('.dz-menu');
-        const b = w.querySelector('.dz-btn');
-        if (m) m.hidden = true;
-        if (b) b.setAttribute('aria-expanded', 'false');
-      }
-    });
-  });
-})();
+  $('reset').addEventListener('click', resetFilters);
+  $('reset-empty').addEventListener('click', resetFilters);
 </script>
 </body>
 </html>

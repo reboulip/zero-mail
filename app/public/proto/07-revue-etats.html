@@ -3,129 +3,78 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>zero-mail — Prototype 07 · Revue « Appliquer les décisions » + états vides</title>
-<style>
-  :root {
-    --bg-base: #0F0D13; --bg-raised: #1A1622; --bg-subtle: #252030;
-    --border: #332C40; --border-strong: #4A4160;
-    --text-primary: #EDEAF2; --text-secondary: #A39DB0; --text-tertiary: #6E6880;
-    --rose: #F472B6; --violet: #A78BFA; --violet-clair: #C4B5FD; --bleu: #60A5FA;
-    --link: #60A5FA; --focus-ring: #60A5FA;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg-base); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.5; padding: 28px 32px 60px; max-width: 940px; margin: 0 auto; }
-  button, input { font-family: inherit; font-size: 14px; }
-  button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
-  .subtitle { color: var(--text-secondary); font-size: 13px; margin-bottom: 20px; }
-  h2 { font-size: 17px; font-weight: 600; margin-bottom: 2px; }
-  .lead { color: var(--text-secondary); font-size: 13px; margin-bottom: 14px; }
-  .panel { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; }
-  .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 500; line-height: 18px; border: 1px solid; white-space: nowrap; }
-  .b-rose { color: var(--rose); border-color: #F472B666; background: #F472B614; }
-  .b-rose-fort { color: var(--rose); border-color: var(--rose); background: #F472B633; }
-  .b-violet { color: var(--violet); border-color: #A78BFA66; background: #A78BFA14; }
-  .b-bleu { color: var(--bleu); border-color: #60A5FA66; background: #60A5FA14; }
-  .b-neutre { color: var(--text-secondary); border-color: #A39DB066; background: #A39DB014; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .btn { border-radius: 6px; cursor: pointer; padding: 0 14px; height: 34px; font-weight: 600; font-size: 13px; }
-  .btn-primary { background: var(--text-primary); color: var(--bg-base); border: 1px solid var(--text-primary); }
-  .btn-primary:hover { background: #FFF; }
-  .btn-secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); font-weight: 500; }
-  .btn-secondary:hover { background: var(--bg-subtle); }
-  .btn-tertiary { background: none; border: none; color: var(--link); font-weight: 500; padding: 0 6px; height: 26px; font-size: 13px; cursor: pointer; }
-  .btn-tertiary:hover { text-decoration: underline; }
-  .btn:disabled { opacity: 45%; cursor: not-allowed; }
-  .mono { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 12px; }
-  .hint { font-size: 12px; color: var(--text-tertiary); }
-  .note { font-size: 12px; color: var(--text-tertiary); line-height: 1.7; max-width: 85ch; margin: 10px 0 16px; }
-  .note strong { color: var(--text-secondary); }
-
-  .switch { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; padding: 6px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; }
-  .switch button { flex: 1; min-width: 200px; background: none; border: 1px solid transparent; color: var(--text-secondary); border-radius: 8px; padding: 10px 12px; cursor: pointer; font-size: 14px; font-weight: 500; }
-  .switch button:hover { color: var(--text-primary); background: var(--bg-subtle); }
-  .switch button.active { background: var(--bg-subtle); color: var(--text-primary); border-color: var(--border-strong); font-weight: 600; }
-
-  .table-wrap { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 2px 12px; margin-bottom: 12px; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--text-tertiary); font-size: 12px; font-weight: 500; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  td { padding: 10px 8px; border-bottom: 1px solid var(--border); color: var(--text-secondary); vertical-align: top; }
-  td strong { color: var(--text-primary); }
-  tr:last-child td { border-bottom: none; }
-  tr.cancelled { opacity: 40%; }
-  tr.cancelled td { text-decoration: line-through; }
-  input[type=checkbox] { accent-color: var(--rose); width: 16px; height: 16px; cursor: pointer; }
-  .ops { font-size: 12px; color: var(--text-secondary); line-height: 1.7; }
-  .ops .mono { color: var(--text-tertiary); }
-
-  .demand { border: 1px solid #A78BFA66; background: #A78BFA0D; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
-  .demand .tag { color: var(--violet); font-size: 11px; font-weight: 600; display: block; margin-bottom: 4px; }
-  .demand p { font-size: 13px; color: var(--text-secondary); }
-  .demand p strong { color: var(--text-primary); }
-
-  .lot-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; position: sticky; bottom: 12px; }
-  .lot-bar .total { font-weight: 600; }
-  .lot-bar .spacer { flex: 1; }
-
-  details { margin-bottom: 10px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
-  summary { cursor: pointer; font-size: 13px; color: var(--link); font-weight: 500; list-style: none; display: flex; gap: 8px; align-items: center; }
-  summary::-webkit-details-marker { display: none; }
-  summary::before { content: "▸"; font-size: 11px; }
-  details[open] summary::before { content: "▾"; }
-  .details-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
-
-  .empty-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .empty { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 28px 20px; text-align: center; }
-  .empty .ico { font-size: 26px; margin-bottom: 10px; color: var(--text-tertiary); }
-  .empty .big { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
-  .empty p { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; }
-  .empty .tag { display: inline-block; font-size: 11px; color: var(--text-tertiary); margin-bottom: 10px; }
-  .hidden { display: none !important; }
-</style>
+<title>zero-mail : revue des décisions</title>
+<link rel="stylesheet" href="proto.css">
 </head>
-<body>
+<body class="app">
 
-<h1>Revue & états vides</h1>
-<p class="subtitle">Prototype 07 · Lot 3 · SF-061/082/089 et SF-020/021 · Jetable, ne coche aucun critère fonctionnel.</p>
+<div class="protobar">
+  <span>Prototype 07, jetable</span>
+  <nav aria-label="Prototypes">
+    <a href="00-palette.html">Style</a>
+    <a href="01-dashboard.html">Liste</a>
+    <a href="03-detail.html">Détail</a>
+    <a href="04-parcours.html">Parcours</a>
+    <a href="05-vues-secondaires.html">Vues secondaires</a>
+    <a href="06-calendar.html">Créneaux</a>
+    <a href="07-revue-etats.html" aria-current="page">Revue et états vides</a>
+  </nav>
+  <label><input type="checkbox" id="annot"> Annotations (SF, notes)</label>
+</div>
 
-<div class="switch" role="tablist" aria-label="Choix de la vue">
-  <button role="tab" data-target="v-revue" class="active">✓ Revue « Appliquer les décisions »</button>
-  <button role="tab" data-target="v-vides">◌ États vides</button>
+<nav class="sidebar" aria-label="Navigation principale">
+  <a class="logo" href="01-dashboard.html">zero-mail</a>
+  <div class="nav-group">
+    <a class="nav-item" href="01-dashboard.html" aria-current="page"><i class="i i-inbox" aria-hidden="true"></i><span>À traiter</span><span class="n">12</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-themes"><i class="i i-tag" aria-hidden="true"></i><span>Thèmes</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-historique"><i class="i i-history" aria-hidden="true"></i><span>Historique</span><span class="n rose" title="1 décision en échec">1 échec</span></a>
+  </div>
+  <div class="nav-group">
+    <a class="nav-item" href="05-vues-secondaires.html#v-rex"><i class="i i-chat" aria-hidden="true"></i><span>Retour d'expérience</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-reglages"><i class="i i-sliders" aria-hidden="true"></i><span>Réglages</span></a>
+  </div>
+  <p class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Calendar en lecture seule</p>
+</nav>
+
+<main class="wide">
+  <div class="tabs" role="tablist" aria-label="Choix de la vue" style="margin-bottom:24px">
+  <button class="tab" role="tab" data-target="v-revue" aria-selected="true">Revue avant application</button>
+  <button class="tab" role="tab" data-target="v-vides" aria-selected="false">États vides</button>
 </div>
 
 <!-- ================= REVUE ================= -->
 <section class="vue" id="v-revue">
-  <h2>Appliquer les décisions — revue du lot</h2>
-  <p class="lead">Le déclenchement produit <strong>d'abord cette revue</strong> : cibles et opérations, avec possibilité d'annuler. <strong>Seule la confirmation du lot autorise l'exécution</strong> (SF-082).</p>
+  <h1>Appliquer les décisions</h1>
+  <p class="lead">Vérifie les cibles et les opérations. Rien n'est exécuté dans Gmail avant ta confirmation<span class="sf"> (SF-082)</span>.</p>
 
-  <div class="demand">
-    <span class="tag">DEMANDE D4 ENREGISTRÉE AVANT LA REVUE (SF-061)</span>
-    <p><span class="mono">R-013</span> · type : application · enregistrée à 14:05 · statut : <strong>en revue</strong> → deviendra <strong>confirmée</strong> à ta validation. <strong>Tant qu'elle est en revue, rien n'est exécuté</strong> · une demande manquée reste en attente jusqu'au prochain trigger explicite (loop : session active uniquement).</p>
+  <div class="proposition">
+    <span class="tag">Demande en cours de revue<span class="sf"> (SF-061)</span></span>
+    <p><span class="mono">R-013</span>, enregistrée à 14:05. Sans confirmation, elle reste en attente et rien n'est exécuté.</p>
   </div>
 
   <div class="table-wrap">
-    <table>
-      <tr><th>Lot</th><th>Décision</th><th>Action / cible</th><th>Opérations qui seront exécutées</th><th></th></tr>
+    <table class="stack">
+      <tr><th><span class="sr">Inclure dans le lot</span></th><th>Décision</th><th>Action / cible</th><th>Opérations qui seront exécutées</th><th><span class="sr">Annulation</span></th></tr>
       <tr>
         <td><input type="checkbox" class="lot-check" data-ops="1" checked aria-label="Inclure D-002 dans le lot"></td>
-        <td><strong>D-002</strong><br><span class="hint">17 mars, 09:12</span></td>
+        <td><strong>D-002</strong><br><span class="hint">17 mars, 09:12</span></td>
         <td>Créer un brouillon<br><strong>Question sur la facture de mars</strong><br><span class="mono">thread_18f6a20</span></td>
-        <td class="ops"><span class="mono">create_draft</span> · contenu exact validé le 17 mars</td>
-        <td><button class="btn-tertiary" data-cancel>Annuler cette décision</button></td>
+        <td><span class="mono">create_draft</span> · contenu exact validé le 17 mars</td>
+        <td><button class="btn-tertiary" data-cancel>Annuler</button></td>
       </tr>
       <tr>
         <td><input type="checkbox" class="lot-check" data-ops="4" checked aria-label="Inclure D-004 dans le lot"></td>
-        <td><strong>D-004</strong><br><span class="hint">17 mars, 11:40</span></td>
+        <td><strong>D-004</strong><br><span class="hint">17 mars, 11:40</span></td>
         <td>Marquer comme lu<br><strong>Newsletter hebdo — produit</strong><br><span class="mono">thread_18f1d88</span></td>
-        <td class="ops"><span class="mono">mark_read</span> · <span class="mono">apply_label</span> ZeroMail/À lire · <span class="mono">apply_label</span> ZeroMail/Produit · <span class="mono">archive_thread</span></td>
-        <td><button class="btn-tertiary" data-cancel>Annuler cette décision</button></td>
+        <td><span class="mono">mark_read</span> · <span class="mono">apply_label</span> ZeroMail/À lire · <span class="mono">apply_label</span> ZeroMail/Produit · <span class="mono">archive_thread</span></td>
+        <td><button class="btn-tertiary" data-cancel>Annuler</button></td>
       </tr>
       <tr>
         <td><input type="checkbox" class="lot-check" data-ops="3" checked aria-label="Inclure D-005 dans le lot"></td>
-        <td><strong>D-005</strong><br><span class="hint">17 mars, 13:02</span></td>
+        <td><strong>D-005</strong><br><span class="hint">17 mars, 13:02</span></td>
         <td>Action faite<br><strong>Notes de frais — validation</strong><br><span class="mono">thread_18f9c11</span></td>
-        <td class="ops"><span class="mono">archive_thread</span> · <span class="mono">apply_label</span> ZeroMail/Action · <span class="mono">apply_label</span> ZeroMail/Client<br><span class="hint">la fin de tâche est locale : elle n'est pas une opération sortante</span></td>
-        <td><button class="btn-tertiary" data-cancel>Annuler cette décision</button></td>
+        <td><span class="mono">archive_thread</span> · <span class="mono">apply_label</span> ZeroMail/Action · <span class="mono">apply_label</span> ZeroMail/Client<br><span class="hint">la fin de tâche est locale : elle n'est pas une opération sortante</span></td>
+        <td><button class="btn-tertiary" data-cancel>Annuler</button></td>
       </tr>
     </table>
   </div>
@@ -133,78 +82,63 @@
   <div class="lot-bar">
     <span class="total" id="lot-total">3 décisions · 8 opérations</span>
     <span class="spacer"></span>
-    <button class="btn btn-secondary" title="Annule la demande R-013 : rien n'est exécuté, les décisions restent pending">Annuler la demande</button>
+    <button class="btn" title="Annule la demande R-013 : rien n'est exécuté, les décisions restent pending">Abandonner la revue</button>
     <button class="btn btn-primary" id="confirm-lot" title="Confirme le lot restant : la demande passe à « confirmée » puis les opérations autorisées par la whitelist sont exécutées après validation déterministe D5">Confirmer le lot et appliquer</button>
   </div>
 
   <details>
-    <summary>Après confirmation : exécution et rapport <span class="hint">SF-083/089</span></summary>
+    <summary>Après confirmation : exécution et rapport <span class="sf">SF-083/089</span></summary>
     <div class="details-body">
-      La demande passe à <strong>confirmée</strong> puis <strong>in_progress</strong> : chaque opération est exécutée après <strong>validation déterministe D5</strong> (demande utilisateur, payload, whitelist, niveau de risque — jamais sur la seule proposition du LLM). Les résultats et ids distants sont enregistrés <strong>opération par opération</strong>.
-      <br><br>
-      <strong>Rapport du lot</strong> : 2 succès · 1 succès partiel · et séparément <strong>1 gap ouvert</strong> (label absent, jamais rejoué automatiquement). <span class="mono">done</span> exige le succès de <strong>toutes</strong> les opérations réellement créées ; un gap n'est ni un succès ni un échec et n'entre pas dans ce calcul (SF-083). Aucun statut n'est passé à « done » de manière optimiste.
-      <br><br>
-      <strong>Reprise</strong> : un nouvel essai ne rejoue que les opérations <span class="mono">pending</span>/<span class="mono">failed</span>, après réconciliation de l'état distant — jamais de doublon, jamais de rejeu à l'aveugle après un timeout (SF-086/087).
+      <p>La demande passe à <strong>confirmée</strong> puis <strong>in_progress</strong> : chaque opération est exécutée après <strong>validation déterministe D5</strong> (demande utilisateur, payload, whitelist, niveau de risque — jamais sur la seule proposition du LLM). Les résultats et ids distants sont enregistrés <strong>opération par opération</strong>.
+      </p><p>
+      <strong>Rapport du lot</strong> : 2 succès · 1 succès partiel · et séparément <strong>1 gap ouvert</strong> (label absent, jamais rejoué automatiquement). <span class="mono">done</span> exige le succès de <strong>toutes</strong> les opérations réellement créées ; un gap n'est ni un succès ni un échec et n'entre pas dans ce calcul<span class="sf"> (SF-083)</span>. Aucun statut n'est passé à « done » de manière optimiste.
+      </p><p>
+      <strong>Reprise</strong> : un nouvel essai ne rejoue que les opérations <span class="mono">pending</span>/<span class="mono">failed</span>, après réconciliation de l'état distant — jamais de doublon, jamais de rejeu à l'aveugle après un timeout<span class="sf"> (SF-086/087)</span>.</p>
     </div>
   </details>
 
-  <p class="note"><strong>Lecture :</strong> la revue correspond <strong>exactement</strong> au registre ; les décisions annulées sont exclues du lot ; <span class="mono">done</span>, <span class="mono">failed</span> et <span class="mono">cancelled</span> ne sont <strong>pas consommées</strong> (D-001 en échec se réessaie depuis l'historique, pas ici). Après confirmation du lot, <strong>aucune nouvelle approbation individuelle</strong> n'est exigée : les validations initiales ne sont pas redemandées (SF-082). Décocher une case ou annuler une décision met à jour le total — essaie.</p>
+  <p class="note"><strong>Lecture :</strong> la revue correspond <strong>exactement</strong> au registre ; les décisions annulées sont exclues du lot ; <span class="mono">done</span>, <span class="mono">failed</span> et <span class="mono">cancelled</span> ne sont <strong>pas consommées</strong> (D-001 en échec se réessaie depuis l'historique, pas ici). Après confirmation du lot, <strong>aucune nouvelle approbation individuelle</strong> n'est exigée : les validations initiales ne sont pas redemandées<span class="sf"> (SF-082)</span>. Décocher une case ou annuler une décision met à jour le total.</p>
 </section>
 
 <!-- ================= ÉTATS VIDES ================= -->
 <section class="vue hidden" id="v-vides">
-  <h2>États vides</h2>
-  <p class="lead">Chaque situation a un <strong>message spécifique</strong> et une action proposée — jamais un écran blanc ambigu (SF-021).</p>
+  <h1>États vides</h1>
+  <p class="lead">Chaque situation a un <strong>message spécifique</strong> et une action proposée — jamais un écran blanc ambigu<span class="sf"> (SF-021)</span>.</p>
 
   <div class="empty-grid">
     <div class="empty">
-      <span class="tag">INBOX VIDE</span>
-      <div class="ico">✓</div>
-      <div class="big">Votre inbox est à jour</div>
+      <h2>Ton inbox est à jour</h2>
       <p>Aucune conversation à traiter. La dernière synchronisation date d'il y a 5 min.</p>
-      <button class="btn btn-secondary">⟳ Actualiser les mails</button>
+      <button class="btn"><i class="i i-refresh" aria-hidden="true"></i> Actualiser les mails</button>
     </div>
     <div class="empty">
-      <span class="tag">AUCUN RÉSULTAT POUR LES FILTRES</span>
-      <div class="ico">⌕</div>
-      <div class="big">Aucune conversation ne correspond aux filtres</div>
+      <h2>Aucune conversation ne correspond aux filtres</h2>
       <p>Les filtres actifs excluent tout. Les conversations restent dans l'inbox.</p>
-      <button class="btn btn-secondary">Réinitialiser les filtres</button>
+      <button class="btn">Réinitialiser les filtres</button>
     </div>
     <div class="empty">
-      <span class="tag">ANALYSE EN ATTENTE OU INDISPONIBLE</span>
-      <div class="ico">◌</div>
-      <div class="big">Analyse indisponible pour cette conversation</div>
-      <p>Pas encore analysée, ou version source plus récente que l'analyse. <strong>Jamais présentée comme un résumé vide</strong> (SF-015).</p>
-      <button class="btn btn-secondary">⟳ Réanalyser ce thread</button>
+      <h2>Analyse indisponible pour cette conversation</h2>
+      <p>Pas encore analysée, ou version source plus récente que l'analyse.</p>
+      <button class="btn"><i class="i i-refresh" aria-hidden="true"></i> Réanalyser ce thread</button>
     </div>
     <div class="empty">
-      <span class="tag">AUCUNE CONVERSATION INCLASSABLE</span>
-      <div class="ico">○</div>
-      <div class="big">Aucune conversation inclassable</div>
+      <h2>Aucune conversation inclassable</h2>
       <p>Toutes les conversations ont pu être classées. Rien à ventiler manuellement.</p>
-      <button class="btn btn-secondary">← Retour à « À traiter »</button>
+      <button class="btn"><i class="i i-left" aria-hidden="true"></i> Retour à « À traiter »</button>
     </div>
   </div>
 
-  <div class="demand" style="margin-top:14px">
-    <span class="tag">ERREUR DE SYNCHRONISATION — DONNÉES RESTANT CONSULTABLES (SF-020)</span>
-    <p>⚠ Dernière synchronisation en échec (il y a 2 h). Les données ci-dessous datent de la <strong>dernière réussite : il y a 3 h</strong> — cette date ne change pas tant qu'une réconciliation complète n'a pas réussi. Les anciennes données restent consultables, l'avertissement reste visible.</p>
+  <div class="proposition">
+    <span class="tag"><i class="i i-warn" aria-hidden="true"></i> Dernière synchronisation en échec<span class="sf"> (SF-020)</span></span>
+    <p>Échec il y a 2 h. Les données affichées datent de la dernière réussite, il y a 3 h ; elles restent consultables.</p>
   </div>
 
   <p class="note"><strong>Lecture :</strong> « aucun résultat » propose toujours de <strong>réinitialiser les filtres</strong> ; l'analyse en attente propose <strong>Réanalyser</strong> (demande D4 ciblée) ; les compteurs de décisions en attente/échec et les écarts de projection ouverts restent affichés <strong>séparément</strong> dans le bandeau de fraîcheur.</p>
 </section>
+</main>
 
+<script src="proto.js"></script>
 <script>
-  // Bascule de vues
-  document.querySelectorAll('.switch button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.switch button').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    document.querySelectorAll('.vue').forEach(v => v.classList.add('hidden'));
-    document.getElementById(b.dataset.target).classList.remove('hidden');
-    window.scrollTo({ top: 0 });
-  }));
-
   // Lot : total recalculé à la volée (décocher = exclure du lot)
   function updateLot() {
     const checks = document.querySelectorAll('.lot-check:checked');
