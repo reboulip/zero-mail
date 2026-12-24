@@ -3,108 +3,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>zero-mail — Prototype 06 · Créneaux Calendar v2 (agenda perso)</title>
+<title>zero-mail : proposer des créneaux</title>
+<link rel="stylesheet" href="proto.css">
 <style>
-  :root {
-    --bg-base: #0F0D13; --bg-raised: #1A1622; --bg-subtle: #252030;
-    --border: #332C40; --border-strong: #4A4160;
-    --text-primary: #EDEAF2; --text-secondary: #A39DB0; --text-tertiary: #6E6880;
-    --rose: #F472B6; --violet: #A78BFA; --violet-clair: #C4B5FD; --bleu: #60A5FA;
-    --link: #60A5FA; --focus-ring: #60A5FA;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg-base); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.5; padding: 28px 32px 60px; max-width: 900px; margin: 0 auto; }
-  button, input { font-family: inherit; font-size: 14px; }
-  button:focus-visible, summary:focus-visible, input:focus-visible, .dz-btn:focus-visible, .dz-menu li:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
-  .subtitle { color: var(--text-secondary); font-size: 13px; margin-bottom: 20px; }
-  h2 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
-  .panel { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; }
-  .participants { color: var(--text-secondary); font-size: 13px; margin-bottom: 10px; }
-  .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 500; line-height: 18px; border: 1px solid; white-space: nowrap; }
-  .b-rose { color: var(--rose); border-color: #F472B666; background: #F472B614; }
-  .b-violet { color: var(--violet); border-color: #A78BFA66; background: #A78BFA14; }
-  .b-bleu { color: var(--bleu); border-color: #60A5FA66; background: #60A5FA14; }
-  .b-neutre { color: var(--text-secondary); border-color: #A39DB066; background: #A39DB014; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .btn { border-radius: 6px; cursor: pointer; padding: 0 14px; height: 34px; font-weight: 600; font-size: 13px; }
-  .btn-primary { background: var(--text-primary); color: var(--bg-base); border: 1px solid var(--text-primary); }
-  .btn-primary:hover { background: #FFF; }
-  .btn-secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); font-weight: 500; }
-  .btn-secondary:hover { background: var(--bg-subtle); }
-  .one-liner { font-size: 14px; margin-top: 10px; }
-  .mono { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 12px; }
-  .hint { font-size: 12px; color: var(--text-tertiary); }
-  .note { font-size: 12px; color: var(--text-tertiary); line-height: 1.7; max-width: 85ch; margin: 10px 0 16px; }
-  .note strong { color: var(--text-secondary); }
-
-  .step { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 24px 0 8px; }
-  .step span { font-weight: 400; color: var(--text-tertiary); font-size: 12px; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; }
-  .field label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
-  .field input[type=text] { background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; padding: 7px 12px; font-size: 14px; width: 100%; max-width: 340px; }
-  .field input[type=text]:focus { border-color: var(--border-strong); background: var(--bg-subtle); }
-  .field .hint { margin-top: 4px; }
-
-  details { margin: 12px 0; background: transparent; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
-  summary { cursor: pointer; font-size: 13px; color: var(--link); font-weight: 500; list-style: none; display: flex; gap: 8px; align-items: center; }
-  summary::-webkit-details-marker { display: none; }
-  summary::before { content: "▸"; font-size: 11px; }
-  details[open] summary::before { content: "▾"; }
-  .details-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
-
-  .table-wrap { border: 1px solid var(--border); border-radius: 10px; padding: 2px 12px; margin: 10px 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--text-tertiary); font-size: 12px; font-weight: 500; padding: 8px; border-bottom: 1px solid var(--border); }
-  td { padding: 8px; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
-  tr:last-child td { border-bottom: none; }
-  td strong { color: var(--text-primary); }
-
-  .slot { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; }
-  .slot .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .slot .when { font-size: 15px; font-weight: 600; }
-  .slot .where { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
-  .slot .overlap { display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--violet); background: #A78BFA14; border: 1px solid #A78BFA66; border-radius: 999px; padding: 2px 10px; }
-  .slot .free { display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--bleu); }
-  .slot.expired { opacity: 50%; border-style: dashed; }
-  .slot.expired .when { text-decoration: line-through; }
-
-/* ===== Menus déroulants dans le thème (composant custom, design.md §4.5) ===== */
-  .dz { position: relative; display: inline-block; min-width: 170px; }
-  .dz-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; background: var(--bg-raised); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; height: 36px; padding: 0 12px; font-size: 13px; cursor: pointer; text-align: left; }
-  .dz-btn:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
-  .dz.open .dz-btn { border-color: var(--border-strong); background: var(--bg-subtle); }
-  .dz.active .dz-btn { border-color: var(--link); }
-  .dz-chev { color: var(--text-tertiary); font-size: 10px; transition: transform .15s; }
-  .dz.open .dz-chev { transform: rotate(180deg); }
-  .dz-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 10px; padding: 6px; margin: 0; list-style: none; z-index: 50; box-shadow: 0 14px 34px #00000070; max-height: 264px; overflow-y: auto; }
-  .dz-menu li { padding: 8px 10px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
-  .dz-menu li:hover, .dz-menu li.hl { background: var(--bg-subtle); color: var(--text-primary); }
-  .dz-menu li.sel { color: var(--text-primary); font-weight: 600; }
-  .dz-menu li.sel::after { content: "✓"; float: right; margin-left: 16px; color: var(--bleu); }
+  .step { margin: 32px 0 14px; }
+  .step .note { margin: 4px 0 0; padding: 0; border: 0; }
+  .slot .note { flex-basis: 100%; margin: 0; padding: 0; border: 0; }
+  a.breadcrumb { width: fit-content; }
 </style>
 </head>
-<body>
+<body class="app">
 
-<h1>📅 Proposer des créneaux</h1>
-<p class="subtitle">Prototype 06 v2 · Lot 3 · <strong>Agenda personnel</strong> : durées larges et journées entières, lieu, chevauchements <strong>autorisés mais signalés</strong>. Calendar reste en <strong>lecture seule</strong> : aucune création, aucune invitation. Démo : les 3 étapes affichées ensemble.</p>
-
-<div class="panel">
-  <h2>Disponibilités pour une démo produit</h2>
-  <p class="participants">Sophie Lambert · 1 message · hier</p>
-  <div class="row">
-    <span class="badge b-rose">◆ Action à faire</span>
-    <span class="badge b-neutre">Produit</span>
-    <span class="badge b-rose">● Urgent</span>
-  </div>
-  <p class="one-liner">Le prospect souhaite une démo sous 48 h ; créneaux à proposer (Calendar en lecture seule).</p>
+<div class="protobar">
+  <span>Prototype 06, jetable</span>
+  <nav aria-label="Prototypes">
+    <a href="00-palette.html">Style</a>
+    <a href="01-dashboard.html">Liste</a>
+    <a href="03-detail.html">Détail</a>
+    <a href="04-parcours.html">Parcours</a>
+    <a href="05-vues-secondaires.html">Vues secondaires</a>
+    <a href="06-calendar.html" aria-current="page">Créneaux</a>
+    <a href="07-revue-etats.html">Revue et états vides</a>
+  </nav>
+  <label><input type="checkbox" id="annot"> Annotations (SF, notes)</label>
 </div>
 
-<h3 class="step">Étape 1 — Paramètres <span>suggestion IA, tous modifiables · AUCUN appel Calendar avant confirmation (SF-098)</span></h3>
-<div class="panel">
+<nav class="sidebar" aria-label="Navigation principale">
+  <a class="logo" href="01-dashboard.html">zero-mail</a>
+  <div class="nav-group">
+    <a class="nav-item" href="01-dashboard.html" aria-current="page"><i class="i i-inbox" aria-hidden="true"></i><span>À traiter</span><span class="n">12</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-themes"><i class="i i-tag" aria-hidden="true"></i><span>Thèmes</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-historique"><i class="i i-history" aria-hidden="true"></i><span>Historique</span><span class="n rose" title="1 décision en échec">1 échec</span></a>
+  </div>
+  <div class="nav-group">
+    <a class="nav-item" href="05-vues-secondaires.html#v-rex"><i class="i i-chat" aria-hidden="true"></i><span>Retour d'expérience</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-reglages"><i class="i i-sliders" aria-hidden="true"></i><span>Réglages</span></a>
+  </div>
+  <p class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Calendar en lecture seule</p>
+</nav>
+
+<main class="reading">
+  <a class="breadcrumb" href="04-parcours.html#p-action"><i class="i i-left" aria-hidden="true"></i> Disponibilités pour une démo produit</a>
+<header>
+  <h1>Proposer des créneaux</h1>
+  <p class="participants">Sophie Lambert souhaite une démo sous 48 h. Lecture seule : aucun événement créé, aucune invitation envoyée.</p>
+</header>
+
+<div class="step"><h2>1. Paramètres</h2><span class="note">suggestion IA, tous modifiables · AUCUN appel Calendar avant confirmation<span class="sf"> (SF-098)</span></span></div>
+<div>
   <div class="grid-2">
     <div class="field">
-      <label>Durée</label>
+      <span class="label">Durée</span>
       <select class="dz" aria-label="Durée du rendez-vous">
         <option value="30m">30 min</option>
         <option value="45m" selected>45 min</option>
@@ -114,23 +63,23 @@
         <option value="day">Journée entière</option>
         <option value="2d">2 jours</option>
       </select>
-      <p class="hint">Du format court aux <strong>journées entières et au-delà</strong>, selon ton agenda</p>
+
     </div>
     <div class="field">
-      <label>Fenêtre</label>
+      <span class="label">Fenêtre</span>
       <select class="dz" aria-label="Fenêtre de recherche">
-        <option selected>Cette semaine (23–27 mars)</option>
-        <option>Semaine prochaine (30 mars – 3 avril)</option>
+        <option>Cette semaine (17–20 mars)</option>
+        <option selected>Semaine prochaine (23–27 mars)</option>
         <option>Personnalisée…</option>
       </select>
     </div>
     <div class="field">
-      <label for="c-lieu">Lieu <span style="color:var(--text-tertiary)">· important, repris dans le texte du créneau</span></label>
+      <label for="c-lieu">Lieu</label>
       <input type="text" id="c-lieu" value="Visio (lien à confirmer)" placeholder="Visio, adresse, téléphone…">
-      <p class="hint">Champ libre : visio, adresse physique, téléphone…</p>
+      <p class="hint">Visio, adresse ou téléphone. Repris dans le texte du créneau.</p>
     </div>
     <div class="field">
-      <label>Fuseau</label>
+      <span class="label">Fuseau</span>
       <select class="dz" aria-label="Fuseau horaire">
         <option selected>Europe/Paris (réglage général)</option>
         <option>Europe/Brussels</option>
@@ -142,195 +91,83 @@
     <summary>Justification de la suggestion IA</summary>
     <div class="details-body">
       « Démo produit demandée sous 48 h → 45 min, format courant pour une démo. Lieu suggéré : visio, le mail ne mentionne pas de déplacement. »
-      <br><br>
-      <strong>Rappel (SF-067/098)</strong> : une instruction présente dans un mail ne déclenche <strong>jamais</strong> une lecture Calendar. Modifier la durée, la fenêtre ou le lieu ici modifie <strong>exactement</strong> la demande qui sera enregistrée.
+      <p class="note"><strong>Rappel</strong><span class="sf"> (SF-067/098)</span> : une instruction présente dans un mail ne déclenche <strong>jamais</strong> une lecture Calendar. Modifier la durée, la fenêtre ou le lieu ici modifie <strong>exactement</strong> la demande qui sera enregistrée.</p>
     </div>
   </details>
-  <div class="row">
+  <div class="row" style="margin-top:20px">
     <button class="btn btn-primary">Confirmer les paramètres et lire les disponibilités</button>
-    <span class="hint">Enregistre d'abord une <strong>demande D4</strong> (type, périmètre, statut, timestamps)</span>
+    <span class="hint">Aucun calendrier n'est lu avant ta confirmation.</span>
   </div>
 </div>
 
-<h3 class="step">Étape 2 — Lecture Calendar <span>demande D4 confirmée · lecture seule · calcul déterministe (SF-097/099)</span></h3>
-<div class="panel">
-  <p class="mono" style="margin-bottom:10px">Demande R-012 · type : read_calendar_availability · périmètre : 23–27 mars, Europe/Paris · statut : confirmée → exécutée · événements lus : <strong>version v5</strong> (17 mars, 14:32)</p>
+<div class="step"><h2>2. Lecture Calendar</h2><span class="note">demande D4 confirmée · lecture seule · calcul déterministe<span class="sf"> (SF-097/099)</span></span></div>
+<div>
+  <p class="hint">Demande <span class="mono">R-012</span>, 23 au 27 mars, Europe/Paris. Événements lus le 17 mars à 14:32 (version 5).</p>
   <div class="table-wrap">
     <table>
       <tr><th>Événements lus</th><th>Horaire</th></tr>
       <tr><td>Réunion équipe</td><td>lun. 23, 09:00–10:00</td></tr>
       <tr><td>Point client Dupont</td><td>mar. 24, 14:00–15:30</td></tr>
-      <tr><td><em>Occupé</em> <span class="hint">(événement privé : détails masqués, SF-100)</span></td><td>mer. 25, 11:00–12:00</td></tr>
-      <tr><td><strong>Salon professionnel</strong></td><td>jeu. 26 · <strong>journée entière</strong></td></tr>
-      <tr><td><strong>Congés</strong></td><td>ven. 27 → sam. 28 · <strong>2 jours</strong></td></tr>
+      <tr><td>Occupé <span class="hint">événement privé, détails masqués</span></td><td>mer. 25, 11:00–12:00</td></tr>
+      <tr><td>Salon professionnel</td><td>jeu. 26 · journée entière</td></tr>
+      <tr><td>Congés</td><td>ven. 27 → sam. 28 · 2 jours</td></tr>
     </table>
   </div>
-  <p class="hint">Un algorithme <strong>déterministe</strong> calcule les créneaux de la durée confirmée et <strong>repère leurs chevauchements</strong> avec les événements lus, <strong>y compris sur journées entières</strong>. <strong>Le LLM ne décide ni des créneaux ni des chevauchements</strong> (SF-099).</p>
+  <p class="note">Un algorithme déterministe calcule les créneaux et repère leurs chevauchements, y compris sur journées entières. Le LLM ne décide ni des uns ni des autres<span class="sf"> (SF-099)</span>.</p>
 </div>
 
-<h3 class="step">Étape 3 — Créneaux proposés <span>chevauchements signalés, jamais masqués · lieu inclus · expiration (SF-100/101)</span></h3>
+<div class="step"><h2>3. Créneaux proposés</h2><span class="note">chevauchements signalés, jamais masqués · lieu inclus · expiration<span class="sf"> (SF-100/101)</span></span></div>
 
 <div class="slot">
-  <div class="top">
     <div>
       <div class="when">mardi 24 mars, 10:15 – 11:00</div>
-      <div class="where">📍 Visio (lien à confirmer) · 45 min</div>
-      <div class="free">✓ aucun chevauchement détecté</div>
+      <div class="where"><i class="i i-pin" aria-hidden="true"></i> Visio (lien à confirmer) · 45 min</div>
+      <div class="badge b-bleu"><i class="i i-check" aria-hidden="true"></i> Aucun chevauchement</div>
     </div>
     <div class="row">
-      <button class="btn btn-secondary" title="Texte copié : « Mardi 24 mars, 10:15–11:00 · Démo produit · Lieu : Visio (lien à confirmer) » — aucun événement créé (SF-101)">Copier</button>
-      <button class="btn btn-secondary" title="Insère date, horaire et lieu dans l'instruction du brouillon local — aucun événement créé, aucune invitation (SF-101)">Insérer dans le brouillon</button>
+      <button class="btn" title="Texte copié : « Mardi 24 mars, 10:15–11:00 · Démo produit · Lieu : Visio (lien à confirmer) » — aucun événement créé (SF-101)">Copier</button>
+      <button class="btn" title="Insère date, horaire et lieu dans l'instruction du brouillon local — aucun événement créé, aucune invitation (SF-101)">Insérer dans le brouillon</button>
     </div>
-  </div>
-  <div class="hint" style="margin-top:6px">lié à R-012 · événements v5 · expire le 18 mars, 14:32</div>
+    <p class="note">lié à R-012 · événements v5 · expire le 18 mars, 14:32</p>
 </div>
 
 <div class="slot">
-  <div class="top">
     <div>
       <div class="when">mardi 24 mars, 14:30 – 15:15</div>
-      <div class="where">📍 Visio (lien à confirmer) · 45 min</div>
-      <div class="overlap">⚠ chevauche « Point client Dupont » (14:00–15:30) — <strong>à toi de décider</strong>, le créneau reste proposable</div>
+      <div class="where"><i class="i i-pin" aria-hidden="true"></i> Visio (lien à confirmer) · 45 min</div>
+      <div class="badge b-violet"><i class="i i-warn" aria-hidden="true"></i> Chevauche « Point client Dupont », 14:00–15:30</div>
     </div>
     <div class="row">
-      <button class="btn btn-secondary">Copier</button>
-      <button class="btn btn-secondary">Insérer dans le brouillon</button>
+      <button class="btn">Copier</button>
+      <button class="btn">Insérer dans le brouillon</button>
     </div>
-  </div>
-  <div class="hint" style="margin-top:6px">lié à R-012 · événements v5 · expire le 18 mars, 14:32 · le chevauchement est inclus dans le texte copié pour ne pas le perdre</div>
+    <p class="note">lié à R-012 · événements v5 · expire le 18 mars, 14:32 · le chevauchement est inclus dans le texte copié pour ne pas le perdre</p>
 </div>
 
 <div class="slot">
-  <div class="top">
     <div>
-      <div class="when">jeudi 26 mars · <strong>journée entière</strong></div>
-      <div class="where">📍 Salon professionnel, Paris · journée entière</div>
-      <div class="overlap">⚠ chevauche « Salon professionnel » (journée entière) et « Congés » à partir de vendredi — signalé, pas bloquant</div>
+      <div class="when">jeudi 26 mars, journée entière</div>
+      <div class="where"><i class="i i-pin" aria-hidden="true"></i> Salon professionnel, Paris</div>
+      <div class="badge b-violet"><i class="i i-warn" aria-hidden="true"></i> Chevauche « Salon professionnel », journée entière</div>
     </div>
     <div class="row">
-      <button class="btn btn-secondary">Copier</button>
-      <button class="btn btn-secondary">Insérer dans le brouillon</button>
+      <button class="btn">Copier</button>
+      <button class="btn">Insérer dans le brouillon</button>
     </div>
-  </div>
-  <div class="hint" style="margin-top:6px">lié à R-012 · événements v5 · expire le 18 mars, 14:32</div>
+    <p class="note">lié à R-012 · événements v5 · expire le 18 mars, 14:32</p>
 </div>
 
 <div class="slot expired">
-  <div class="top">
     <div>
       <div class="when">lundi 23 mars, 10:15 – 11:00</div>
-      <div class="where">📍 Visio · 45 min</div>
-      <div class="hint"><strong>Expiré</strong> (date d'expiration dépassée) : n'est plus présenté comme valide · tout changement d'événement <strong>met à jour les signalements de chevauchement</strong> (v5 → v6) sans faire disparaître silencieusement une proposition (SF-100)</div>
+      <div class="where"><i class="i i-pin" aria-hidden="true"></i> Visio · 45 min</div>
+      <div class="badge"><i class="i i-ban" aria-hidden="true"></i> Expiré le 18 mars, 14:32</div>
     </div>
-  </div>
 </div>
 
-<p class="note"><strong>Lecture :</strong> les chevauchements sont <strong>autorisés mais systématiquement signalés</strong> sur la carte du créneau et repris dans le texte copié — c'est toi qui décides, l'app ne bloque ni ne masque. Les détails d'un événement privé restent masqués derrière « Occupé », <strong>y compris dans les libellés de chevauchement</strong>. « Copier » et « Insérer dans le brouillon » ne créent <strong>aucun événement ni invitation</strong> (SF-101). <strong>Note de cohérence</strong> : ce fonctionnement (agenda perso, durées larges, lieu, chevauchements signalés) amende SF-098/099/100 — amendement soumis à ta validation, voir discussion.</p>
+<p class="note"><strong>Lecture :</strong> les chevauchements sont <strong>autorisés mais systématiquement signalés</strong> sur la carte du créneau et repris dans le texte copié — c'est toi qui décides, l'app ne bloque ni ne masque. Les détails d'un événement privé restent masqués derrière « Occupé », <strong>y compris dans les libellés de chevauchement</strong>. « Copier » et « Insérer dans le brouillon » ne créent <strong>aucun événement ni invitation</strong><span class="sf"> (SF-101)</span>. Ce fonctionnement correspond à SF-098 à SF-101 amendées le 2026-12-23.</p>
+</main>
 
-<script>
-// Menus déroulants dans le thème (composant custom, design.md §4.5).
-// Sans JavaScript, le <select class="dz"> natif reste visible : repli correct.
-window.dzRefresh = function (sel) {
-  const wrap = sel.nextElementSibling;
-  if (!wrap || !wrap.classList.contains('dz')) return;
-  const items = Array.from(wrap.querySelectorAll('.dz-menu li'));
-  const match = items.find(li => li.dataset.value === sel.value) || items[0];
-  items.forEach(o => { o.classList.remove('sel'); o.setAttribute('aria-selected', 'false'); });
-  if (match) { match.classList.add('sel'); match.setAttribute('aria-selected', 'true'); }
-  const label = wrap.querySelector('.dz-label');
-  if (label && match) label.textContent = match.textContent;
-};
-(function () {
-  const dzWraps = [];
-  document.querySelectorAll('select.dz').forEach(sel => {
-    const wrap = document.createElement('div');
-    wrap.className = 'dz';
-    dzWraps.push(wrap);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'dz-btn';
-    btn.setAttribute('aria-haspopup', 'listbox');
-    btn.setAttribute('aria-expanded', 'false');
-    const labelledby = sel.getAttribute('aria-labelledby');
-    btn.setAttribute('aria-label', sel.getAttribute('aria-label')
-      || (labelledby && document.getElementById(labelledby) ? document.getElementById(labelledby).textContent : '')
-      || 'Liste déroulante');
-    const label = document.createElement('span');
-    label.className = 'dz-label';
-    const chev = document.createElement('span');
-    chev.className = 'dz-chev';
-    chev.textContent = '▾';
-    btn.append(label, chev);
-    const menu = document.createElement('ul');
-    menu.className = 'dz-menu';
-    menu.setAttribute('role', 'listbox');
-    menu.hidden = true;
-    const items = Array.from(sel.options).map(o => {
-      const li = document.createElement('li');
-      li.setAttribute('role', 'option');
-      li.tabIndex = -1;
-      li.dataset.value = o.value;
-      li.textContent = o.textContent;
-      if (o.selected) { li.classList.add('sel'); li.setAttribute('aria-selected', 'true'); }
-      li.addEventListener('click', () => choose(li));
-      li.addEventListener('keydown', e => onKey(e, li));
-      menu.appendChild(li);
-      return li;
-    });
-    const current = () => menu.querySelector('.sel') || items[0];
-    const syncLabel = () => { label.textContent = current().textContent; };
-    function open() {
-      menu.hidden = false;
-      wrap.classList.add('open');
-      btn.setAttribute('aria-expanded', 'true');
-      current().focus();
-    }
-    function close(focusBtn) {
-      menu.hidden = true;
-      wrap.classList.remove('open');
-      btn.setAttribute('aria-expanded', 'false');
-      if (focusBtn) btn.focus();
-    }
-    function choose(li) {
-      items.forEach(o => { o.classList.remove('sel'); o.setAttribute('aria-selected', 'false'); });
-      li.classList.add('sel');
-      li.setAttribute('aria-selected', 'true');
-      sel.value = li.dataset.value;
-      sel.dispatchEvent(new Event('change'));
-      syncLabel();
-      close(true);
-    }
-    function onKey(e, li) {
-      const idx = items.indexOf(li);
-      if (e.key === 'ArrowDown') { e.preventDefault(); (items[idx + 1] || items[0]).focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); (items[idx - 1] || items[items.length - 1]).focus(); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(li); }
-      else if (e.key === 'Escape') { e.preventDefault(); close(true); }
-      else if (e.key === 'Tab') { close(false); }
-    }
-    btn.addEventListener('click', () => { menu.hidden ? open() : close(false); });
-    btn.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
-      else if (e.key === 'Escape') close(false);
-    });
-    syncLabel();
-    sel.style.display = 'none';
-    sel.parentNode.insertBefore(wrap, sel.nextSibling);
-    wrap.appendChild(btn);
-    wrap.appendChild(menu);
-  });
-  document.addEventListener('click', e => {
-    dzWraps.forEach(w => {
-      if (!w.contains(e.target)) {
-        w.classList.remove('open');
-        const m = w.querySelector('.dz-menu');
-        const b = w.querySelector('.dz-btn');
-        if (m) m.hidden = true;
-        if (b) b.setAttribute('aria-expanded', 'false');
-      }
-    });
-  });
-})();
-</script>
+<script src="proto.js"></script>
 </body>
 </html>
