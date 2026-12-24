@@ -105,3 +105,17 @@ document.querySelectorAll('select.dz').forEach(sel => {
   sel.after(wrap);
   wrap.append(btn, menu);
 });
+
+document.querySelectorAll('[data-dialog-open]').forEach(button => {
+  button.addEventListener('click', () => {
+    const dialog = document.getElementById(button.dataset.dialogOpen);
+    if (dialog && !dialog.open) dialog.showModal();
+  });
+});
+
+document.querySelectorAll('[data-dialog-close]').forEach(button => {
+  button.addEventListener('click', () => {
+    const dialog = document.getElementById(button.dataset.dialogClose);
+    if (dialog?.open) dialog.close();
+  });
+});

@@ -51,6 +51,10 @@ puis développement en TDD.
 écran par écran, `docs/design.md` finalisé (décisions D-01→D-13), specs SF-098→101
 amendées (agenda personnel : durées larges, lieu, chevauchements signalés).
 
+**Revue du 2026-12-24 : critère rouvert pour les compléments D-15.** La planche 08
+propose les maquettes manquantes du ticket #9, sans validation présumée. Le lot 3 ne
+sera de nouveau clos que lorsque chaque élément sera validé ou explicitement reporté.
+
 - **Objectif** : fixer le style visuel et prototyper les écrans **avant** le
   développement.
 - Livrables : `docs/design.md` (palette, typographie, composants, principes

@@ -64,7 +64,7 @@ zero-mail/
 │           └── export-format.md
 ├── app/                       # mini app web locale
 │   ├── public/                # fichiers statiques servis
-│   │   └── proto/             # prototypes HTML/CSS validés du lot 3 (00→07)
+│   │   └── proto/             # prototypes 00→08 (08 = proposition D-15 à valider)
 │   ├── src/                   # code source de l'app (modules JS)
 │   └── data/                  # zero-mail.db (SQLite) + staging JSON jetable
 ├── docs/
@@ -91,6 +91,10 @@ Le socle et les tests du lot 1 sont présents ; `scripts/serve.mjs` (lot 4) et
 `scripts/ingest.mjs` (lot 5) ne sont pas encore créés. Le skill existant sera aligné
 au lot 5 et les cases d'implémentation restent décochées : **un prototype ne coche
 aucun critère fonctionnel** (annexe B des specs).
+
+La revue du 2026-12-24 rouvre le critère du lot 3 pour des compléments : la planche
+`08-complements.html` propose les maquettes manquantes sous **D-15, à valider**.
+Elle ne clôt pas le ticket #9 tant que chaque élément n'est pas validé ou reporté.
 
 La sécurité du futur serveur local fait l'objet de **SF-104, proposée à validation**
 (`docs/specs-fonctionnelles.md`) : loopback, `Host`/`Origin`, JSON, racines statiques

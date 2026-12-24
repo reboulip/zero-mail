@@ -71,7 +71,7 @@ zero-mail/
 ├── .github/workflows/       # CI GitHub Actions
 ├── .vibe/skills/            # skills Vibe propres à ce projet
 ├── app/
-│   ├── public/              # frontend et prototypes validés
+│   ├── public/              # frontend et prototypes (statut dans docs/design.md)
 │   ├── src/                 # modules JavaScript de l'app
 │   └── data/                # SQLite et staging local, jamais commités
 ├── docs/                    # architecture, lots, specs, design et versionnement
