@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>zero-mail — À traiter</title>
+  <link rel="stylesheet" href="/proto/proto.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="app">
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <nav class="sidebar" aria-label="Navigation principale">
+    <a class="logo" href="/">zero-mail</a>
+    <div class="nav-group">
+      <button class="nav-item" id="nav-dashboard" type="button" aria-current="page"><i class="i i-inbox" aria-hidden="true"></i><span>À traiter</span></button>
+      <button class="nav-item" id="nav-decisions" type="button"><i class="i i-check" aria-hidden="true"></i><span>Décisions</span></button>
+      <button class="nav-item" id="nav-settings" type="button"><i class="i i-sliders" aria-hidden="true"></i><span>Réglages</span></button>
+      <a class="nav-item" href="/proto/00-palette.html"><i class="i i-image" aria-hidden="true"></i><span>Prototypes validés</span></a>
+    </div>
+    <p class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Aucun accès externe par l’app</p>
+  </nav>
+
+  <main id="main">
+    <header class="page-head">
+      <div>
+        <h1 id="page-title">À traiter</h1>
+        <p id="freshness" class="freshness" role="status">Chargement de la base locale…</p>
+      </div>
+      <div class="row">
+        <button id="refresh-request" class="btn btn-primary" type="button"><i class="i i-refresh" aria-hidden="true"></i>Actualiser les mails</button>
+        <button id="apply-decisions" class="btn" type="button">Appliquer les décisions</button>
+        <button id="reload-local" class="btn" type="button">Recharger la base locale</button>
+      </div>
+    </header>
+
+    <section id="dashboard-view" aria-label="Conversations à traiter">
+      <div class="tabs" role="tablist" aria-label="Types de conversation">
+        <button class="tab" id="tab-all" type="button" role="tab" data-type-tab="all" aria-controls="conversation-list" aria-selected="true">À traiter <span class="count">0</span></button>
+        <button class="tab" id="tab-alire" type="button" role="tab" data-type-tab="alire" aria-controls="conversation-list" aria-selected="false"><span class="bar-type bar-alire" aria-hidden="true"></span>À lire <span class="count">0</span></button>
+        <button class="tab" id="tab-action" type="button" role="tab" data-type-tab="action" aria-controls="conversation-list" aria-selected="false"><span class="bar-type bar-action" aria-hidden="true"></span>Action à faire <span class="count">0</span></button>
+        <button class="tab" id="tab-reponse" type="button" role="tab" data-type-tab="reponse" aria-controls="conversation-list" aria-selected="false"><span class="bar-type bar-reponse" aria-hidden="true"></span>Réponse attendue <span class="count">0</span></button>
+        <button class="tab" id="tab-inclassable" type="button" role="tab" data-type-tab="inclassable" aria-controls="conversation-list" aria-selected="false"><span class="bar-type bar-inclassable" aria-hidden="true"></span>Inclassable <span class="count">0</span></button>
+      </div>
+
+      <form id="filters" class="filters" role="group" aria-label="Filtres combinables">
+        <div class="search">
+          <i class="i i-search" aria-hidden="true"></i>
+          <label class="sr" for="search">Rechercher dans la base locale</label>
+          <input type="search" id="search" placeholder="Rechercher en local" aria-label="Rechercher dans la base locale, sans interroger Gmail">
+        </div>
+        <label class="sr" for="filter-read">Lu ou non lu</label>
+        <select id="filter-read" class="dz" aria-label="Filtrer par lu ou non lu">
+          <option value="">Lu / non lu</option>
+          <option value="unread">Non lus</option>
+          <option value="read">Lus</option>
+        </select>
+        <label class="sr" for="filter-theme">Thème</label>
+        <select id="filter-theme" class="dz" aria-label="Filtrer par thème"><option value="">Thème</option></select>
+        <label class="sr" for="filter-sender">Expéditeur</label>
+        <select id="filter-sender" class="dz" aria-label="Filtrer par expéditeur"><option value="">Expéditeur</option></select>
+        <label class="sr" for="filter-attention">Niveau d’attention</label>
+        <select id="filter-attention" class="dz" aria-label="Filtrer par niveau d’attention">
+          <option value="">Attention</option>
+          <option value="failed">Décision en échec</option>
+          <option value="late">En retard</option>
+          <option value="urgent">Urgent</option>
+          <option value="soon">Échéance proche</option>
+          <option value="aging_strong">Ancienneté forte</option>
+          <option value="estimated">Urgence estimée</option>
+          <option value="aging_watch">Ancienneté à surveiller</option>
+        </select>
+        <label class="sr" for="filter-decision">Statut de décision</label>
+        <select id="filter-decision" class="dz" aria-label="Filtrer par statut de décision">
+          <option value="">Décision</option>
+          <option value="pending">En attente</option>
+          <option value="failed">Échec</option>
+          <option value="done">Terminé</option>
+          <option value="cancelled">Annulé</option>
+          <option value="none">Sans décision</option>
+        </select>
+        <label class="sr" for="filter-treatment">État de traitement</label>
+        <select id="filter-treatment" class="dz" aria-label="Filtrer par état de traitement">
+          <option value="">Traitement</option>
+          <option value="task">Tâche créée</option>
+          <option value="draft">Brouillon prêt</option>
+          <option value="decision">Décision active</option>
+          <option value="revalider">À revalider</option>
+          <option value="none">Sans traitement</option>
+        </select>
+        <button id="filter-gap" class="toggle" type="button" aria-pressed="false"><i class="i i-warn" aria-hidden="true"></i>Écarts ouverts</button>
+        <label class="tri" for="sort">Trier
+          <select id="sort" class="dz">
+            <option value="priority">Priorité de traitement</option>
+            <option value="date">Date, récente d’abord</option>
+            <option value="sender">Expéditeur</option>
+            <option value="subject">Objet</option>
+            <option value="urgency">Urgence</option>
+            <option value="aging">Ancienneté</option>
+          </select>
+        </label>
+        <label class="tri" for="group">Grouper
+          <select id="group" class="dz">
+            <option value="none">Aucun</option>
+            <option value="theme">Thème principal</option>
+            <option value="sender">Expéditeur</option>
+            <option value="subject">Objet normalisé</option>
+            <option value="date">Date</option>
+          </select>
+        </label>
+        <button id="reset-filters" class="btn-tertiary" type="button">Réinitialiser</button>
+      </form>
+      <p class="hint">Recherche limitée aux données stockées dans SQLite. Elle n’interroge jamais Gmail.</p>
+
+      <div class="col-head">
+        <div><strong id="result-count" role="status">0 conversation</strong></div>
+        <span aria-hidden="true">Traitement</span>
+        <span aria-hidden="true">Date</span>
+      </div>
+      <div id="empty-state" class="empty-state" role="status" hidden></div>
+      <div id="conversation-list" class="conversation-list" role="tabpanel"></div>
+    </section>
+
+    <section id="detail-view" aria-labelledby="detail-title" hidden>
+      <button id="back-to-list" class="btn-tertiary" type="button">← Retour à la liste</button>
+      <h1 id="detail-title"></h1>
+      <p id="detail-meta" class="lead"></p>
+      <div id="detail-analysis" class="panel"></div>
+
+      <section class="panel" aria-labelledby="rex-title">
+        <h2 id="rex-title">Validation et REX local</h2>
+        <p class="hint">Ces signaux restent dans SQLite. Ils ne modifient ni Gmail, ni Calendar, ni les fichiers du skill.</p>
+        <div class="row">
+          <button id="reanalysis-request" class="btn-tertiary" type="button">Demander une réanalyse</button>
+        </div>
+        <form id="correction-form">
+          <div class="grid-2">
+            <div class="field">
+              <label for="correction-type">Type corrigé</label>
+              <select id="correction-type">
+                <option value="alire">À lire</option>
+                <option value="action">Action à faire</option>
+                <option value="reponse">Réponse attendue</option>
+                <option value="inclassable">Inclassable</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="correction-theme">Thème corrigé</label>
+              <input id="correction-theme" type="text" required maxlength="255">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="correction-importance">Importance corrigée</label>
+              <select id="correction-importance">
+                <option value="haute">Haute</option>
+                <option value="moyenne">Moyenne</option>
+                <option value="basse">Basse</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="correction-origin">Origine de l’échéance</label>
+              <select id="correction-origin">
+                <option value="declared">Déclarée</option>
+                <option value="estimated">Estimée — à vérifier</option>
+                <option value="confirmed">Confirmée</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="correction-deadline">Échéance corrigée</label>
+              <input id="correction-deadline" type="datetime-local">
+            </div>
+            <div class="field">
+              <label for="correction-timezone">Fuseau de l’échéance</label>
+              <input id="correction-timezone" type="text" maxlength="100" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="correction-comment">Commentaire de correction</label>
+            <textarea id="correction-comment" maxlength="2000"></textarea>
+          </div>
+          <button class="btn" type="submit">Enregistrer la correction manuelle</button>
+        </form>
+        <form id="feedback-form" class="row">
+          <label for="feedback-value">Retour explicite</label>
+          <select id="feedback-value">
+            <option value="utile">Utile</option>
+            <option value="inutile">Inutile</option>
+            <option value="a_corriger">À corriger</option>
+            <option value="pas_pertinent">Pas pertinent</option>
+            <option value="phishing_suspect">Suspicion de phishing — retour local</option>
+            <option value="phishing_manque">Marquer comme phishing manqué — retour local</option>
+            <option value="conteste_phishing">Contester une suspicion — retour local</option>
+          </select>
+          <button class="btn-tertiary" type="submit">Enregistrer le retour</button>
+        </form>
+        <div id="rex-status" role="status"></div>
+        <div id="rex-events"></div>
+        <form id="rex-report-form">
+          <div class="field">
+            <label for="rex-reason">Motif du rapport proposé</label>
+            <input id="rex-reason" type="text" maxlength="2000" required>
+          </div>
+          <div class="field">
+            <label for="rex-mappings">IDs de mappings à activer, séparés par des virgules</label>
+            <input id="rex-mappings" type="text" inputmode="numeric" pattern="[0-9, ]*">
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="rex-change-target">Cible du changement proposé</label>
+              <select id="rex-change-target">
+                <option value="skill_rule">Règle du skill</option>
+                <option value="skill_prompt">Prompt du skill</option>
+                <option value="local_setting">Réglage local</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rex-change-key">Clé du changement</label>
+              <input id="rex-change-key" type="text" maxlength="200">
+            </div>
+          </div>
+          <div class="field">
+            <label for="rex-change-value">Valeur exacte proposée, facultative</label>
+            <textarea id="rex-change-value" maxlength="5000"></textarea>
+          </div>
+          <button class="btn-tertiary" type="submit">Proposer un rapport REX</button>
+        </form>
+        <div id="rex-reports"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="calendar-title">
+        <h2 id="calendar-title">Disponibilités locales</h2>
+        <p class="hint">La suggestion est modifiable. Aucun appel Calendar n’a lieu avant confirmation de ces paramètres ; l’app ne crée aucun événement.</p>
+        <p id="calendar-suggestion-justification" class="hint"></p>
+        <form id="calendar-form">
+          <div class="grid-2">
+            <div class="field">
+              <label for="calendar-start">Début de fenêtre</label>
+              <input id="calendar-start" type="datetime-local" required>
+            </div>
+            <div class="field">
+              <label for="calendar-end">Fin de fenêtre</label>
+              <input id="calendar-end" type="datetime-local" required>
+            </div>
+            <div class="field">
+              <label for="calendar-duration">Durée en minutes</label>
+              <input id="calendar-duration" type="number" min="30" max="10080" value="60" required>
+            </div>
+            <div class="field">
+              <label for="calendar-location">Lieu</label>
+              <input id="calendar-location" type="text" maxlength="200" value="Visio" required>
+            </div>
+            <div class="field">
+              <label for="calendar-timezone">Fuseau IANA de la demande</label>
+              <input id="calendar-timezone" type="text" maxlength="100" required>
+            </div>
+          </div>
+          <button class="btn" type="submit">Confirmer les paramètres et demander des créneaux</button>
+        </form>
+        <div id="detail-slots"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="actions-title">
+        <h2 id="actions-title">Actions tracées, sans effet distant immédiat</h2>
+        <p id="action-labels" class="hint"></p>
+        <div class="row">
+          <button class="btn" type="button" data-decision-action="mark_read_archive">Marquer comme lu</button>
+          <button class="btn" type="button" data-decision-action="action_done" id="action-done-button">Action faite</button>
+          <button class="btn-tertiary" type="button" data-decision-action="ignore_archive">Ignorer et archiver</button>
+          <button class="btn-tertiary" type="button" data-decision-action="reply_external" id="reply-external-button">Je réponds dans Gmail</button>
+          <button class="btn-tertiary" type="button" data-decision-action="sent_archive" id="sent-archive-button" hidden>Envoyé et archiver</button>
+        </div>
+        <form id="draft-decision-form">
+          <div class="field">
+            <label for="draft-action">Action de brouillon</label>
+            <select id="draft-action">
+              <option value="create_draft">Créer un brouillon</option>
+              <option value="update_draft">Mettre à jour le brouillon</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="draft-id">Brouillon local à mettre à jour</label>
+            <select id="draft-id"></select>
+          </div>
+          <div class="field">
+            <label for="draft-content">Contenu exact relu</label>
+            <textarea id="draft-content" maxlength="100000" required></textarea>
+          </div>
+          <button class="btn" type="submit">Tracer le brouillon après relecture</button>
+        </form>
+        <form id="label-decision-form" class="row">
+          <label for="label-name">Nom exact du nouveau label ZeroMail/</label>
+          <input id="label-name" type="text" maxlength="255" required>
+          <button class="btn-tertiary" type="submit">Approuver et tracer le label</button>
+        </form>
+        <div id="decision-feedback" role="status"></div>
+      </section>
+
+      <form id="task-form" class="panel" hidden>
+        <h2>Tâche locale</h2>
+        <p class="hint">Une seule tâche par conversation. Cette action ne modifie pas Gmail et ne crée aucune décision sortante.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="task-title">Intitulé</label>
+            <input id="task-title" name="title" type="text" required maxlength="200">
+          </div>
+          <div class="field">
+            <label for="task-due">Échéance locale</label>
+            <input id="task-due" type="datetime-local">
+          </div>
+        </div>
+        <div class="field">
+          <label for="task-status">Statut</label>
+          <select id="task-status">
+            <option value="todo">À faire</option>
+            <option value="done">Terminée</option>
+            <option value="cancelled">Annulée</option>
+          </select>
+        </div>
+        <p id="task-timezone" class="hint"></p>
+        <button class="btn btn-primary" type="submit">Enregistrer la tâche locale</button>
+      </form>
+
+      <section class="panel">
+        <h2>Messages</h2>
+        <div id="detail-messages"></div>
+      </section>
+      <section class="panel">
+        <h2>Liens détectés</h2>
+        <p class="hint">Les URL réelles sont affichées. Aucun lien n’est ouvert ou préchargé automatiquement.</p>
+        <div id="detail-links"></div>
+      </section>
+      <section class="panel">
+        <h2>Analyses et brouillons</h2>
+        <div id="detail-candidates"></div>
+      </section>
+      <section class="panel">
+        <h2>Suivi local</h2>
+        <div id="detail-tracking"></div>
+      </section>
+    </section>
+
+    <section id="decisions-view" aria-labelledby="decisions-title" hidden>
+      <h1 id="decisions-title">Décisions et application</h1>
+      <p class="lead">L’historique et la revue sont locaux. Après confirmation, seul le skill peut exécuter la demande avec son adaptateur et le validateur D5.</p>
+      <form id="decision-filters" class="filters">
+        <label for="decision-status">Statut</label>
+        <select id="decision-status">
+          <option value="">Tous</option>
+          <option value="pending">En attente</option>
+          <option value="in_progress">En cours</option>
+          <option value="done">Terminé</option>
+          <option value="failed">Échec</option>
+          <option value="cancelled">Annulé</option>
+        </select>
+        <label for="decision-type">Type</label>
+        <input id="decision-type" type="text" maxlength="100">
+        <label for="decision-thread">Thread</label>
+        <input id="decision-thread" type="text" maxlength="200">
+        <label for="decision-from">Du</label>
+        <input id="decision-from" type="datetime-local">
+        <label for="decision-to">Au</label>
+        <input id="decision-to" type="datetime-local">
+        <button class="btn-tertiary" type="submit">Filtrer</button>
+      </form>
+      <section class="panel" aria-labelledby="themes-title">
+        <h2 id="themes-title">Propositions de thèmes</h2>
+        <p class="hint">La proposition et son aperçu sont locaux. L’acceptation réaffecte SQLite sans exécuter les opérations Gmail listées.</p>
+        <form id="theme-proposal-form" class="row">
+          <label for="theme-action">Action</label>
+          <select id="theme-action">
+            <option value="create">Créer</option>
+            <option value="rename">Renommer</option>
+            <option value="merge">Fusionner</option>
+            <option value="delete">Supprimer localement</option>
+          </select>
+          <label for="theme-name">Thème source</label>
+          <input id="theme-name" type="text" maxlength="255" required>
+          <label for="theme-destination">Destination ou « Sans thème »</label>
+          <input id="theme-destination" type="text" maxlength="255">
+          <label for="theme-reason">Justification</label>
+          <input id="theme-reason" type="text" maxlength="2000" required>
+          <button class="btn-tertiary" type="submit">Proposer et prévisualiser</button>
+        </form>
+        <div id="theme-proposals"></div>
+      </section>
+      <div id="application-review" class="panel"></div>
+      <div id="decisions-list"></div>
+    </section>
+
+    <section id="settings-view" aria-labelledby="settings-title" hidden>
+      <h1 id="settings-title">Réglages locaux</h1>
+      <p class="lead">Ces valeurs sont stockées dans SQLite. Leur modification ne crée aucune décision sortante et ne change aucun prompt ou fichier du skill.</p>
+      <form id="settings-form" class="panel">
+        <div class="grid-2">
+          <div class="field">
+            <label for="settings-time-zone">Fuseau IANA</label>
+            <input id="settings-time-zone" type="text" required>
+          </div>
+          <div class="field">
+            <label for="settings-initial-sort">Tri initial</label>
+            <select id="settings-initial-sort">
+              <option value="priority">Priorité de traitement</option>
+              <option value="date">Date</option>
+              <option value="sender">Expéditeur</option>
+              <option value="subject">Objet</option>
+              <option value="urgency">Urgence</option>
+              <option value="aging">Ancienneté</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="settings-urgency-hours">Urgence (heures)</label>
+            <input id="settings-urgency-hours" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-soon-days">Échéance proche (jours)</label>
+            <input id="settings-soon-days" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-aging-watch-days">Ancienneté à surveiller (jours)</label>
+            <input id="settings-aging-watch-days" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-aging-strong-days">Ancienneté forte (jours)</label>
+            <input id="settings-aging-strong-days" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-cache-days">Rétention du cache (jours)</label>
+            <input id="settings-cache-days" type="number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="settings-rex-days">Rétention du REX (jours)</label>
+            <input id="settings-rex-days" type="number" min="1" step="1" required>
+          </div>
+        </div>
+        <div class="field">
+          <label><input id="settings-attachment-preview" type="checkbox"> Autoriser les aperçus de pièces jointes</label>
+          <p class="hint">Formats fixes TXT, PNG, JPEG, GIF, WebP et PDF sûr, 5 Mo maximum. L’aperçu exige une demande explicite traitée par le skill ; les images distantes restent bloquées.</p>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Enregistrer les réglages</button>
+          <button id="reset-settings" class="btn btn-danger" type="button">Réinitialiser les réglages</button>
+        </div>
+      </form>
+      <section class="panel" aria-labelledby="maintenance-title">
+        <h2 id="maintenance-title">Maintenance locale</h2>
+        <p class="hint">Purge du cache, purge du REX, purge des décisions et réinitialisation de la base sont des actions distinctes. Chaque action affiche son périmètre et demande une confirmation. La base est sauvegardée avant reset.</p>
+        <pre id="maintenance-volumes"></pre>
+        <div class="row">
+          <button class="btn-tertiary" type="button" data-purge-category="cache">Purger le cache maintenant</button>
+          <button class="btn-tertiary" type="button" data-purge-category="rex">Purger le REX maintenant</button>
+          <button class="btn-tertiary" type="button" data-purge-category="decisions">Purger les décisions</button>
+          <button id="reset-base" class="btn btn-danger" type="button">Réinitialiser la base avec sauvegarde</button>
+        </div>
+        <pre id="maintenance-report" role="status"></pre>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

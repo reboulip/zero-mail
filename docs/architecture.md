@@ -69,9 +69,12 @@ décision documentée ici.
 ## D3 — Logs techniques
 
 - Les événements qui ne sont pas des actions outbound (erreurs, informations
-  d'exécution) vont dans un **fichier de log simple**, pas en base.
-- **Purge/rotation obligatoire** pour éviter l'excès de volume à terme
-  (rotation par taille ou par âge, script local).
+  d'exécution) vont dans des **fichiers JSONL**, pas en base. `scripts/security-log.mjs`
+  applique une allowlist de métadonnées, hache les identifiants distants et exclut
+  corps, tokens, cookies et charges.
+- **Purge/rotation obligatoire** pour éviter l'excès de volume à terme : rotation par
+  taille et par âge, nombre de fichiers borné, rapports de volumes seuls, fichiers
+  en `600` et dossiers en `700`.
 
 ## D4 — Demandes explicites et boucle planifiée
 
@@ -97,17 +100,21 @@ Chaque demande D4 — ingestion, réanalyse, application, aperçu de pièce join
 lecture Calendar — peut être déclenchée par un message explicite dans le chat ou par
 son bouton dans l'app. Elle est enregistrée localement avec type, périmètre, statut
 et timestamps. Une demande d'application est enregistrée **avant** sa revue et ne
-devient exécutable qu'après confirmation du lot.
+devient exécutable qu'après confirmation du lot. À partir de la v4, `scope_json` et
+`payload_json` conservent le périmètre et la charge confirmée ; `result_json`
+stocke séparément les rapports d'exécution. Une reprise ne peut pas modifier la
+charge scellée et toute charge différente exige une nouvelle demande.
 
 La bascule du trigger sortant est explicite et étagée :
 - **Lot 4** : la migration D6 préserve `meta.sync_requested` sans activer de demande
   d'application ni d'exécution sortante.
 - **Lot 5** : les `requests` de lecture et traitements locaux sont activées ;
-  `meta.sync_requested` reste l'unique trigger legacy de l'application sortante.
+  `meta.sync_requested` est conservé pour l'historique mais reste inutilisé.
 - **Lot 6** : les `requests` d'application sont activées après une bascule explicite.
-  Tout drapeau legacy en attente est d'abord revu puis annulé ou traité ; ensuite le
-  drapeau est ignoré et conservé pour l'historique. Les deux mécanismes ne peuvent
-  pas déclencher une même application concurremment.
+  Tout drapeau legacy en attente est d'abord revu, puis `sync_requested` passe à `0`
+  dans la même transaction que le `request`, qui conserve `sync_requested_review_request`.
+  Le drapeau n'est jamais restauré. Une décision confirmée est liée par `request_id`
+  et exclue des nouvelles revues, ce qui empêche deux lots actifs de la consommer.
 
 Limites documentées :
 - La **loop planifiée** ne consomme que des demandes explicites en attente et ne
@@ -137,11 +144,13 @@ Limites documentées :
   métadonnées seules par défaut ; tout aperçu est explicite, limité aux formats et à
   la taille validés en section 7 des spécifications, sans analyse LLM implicite.
   Les logs de sécurité ne reproduisent ni secrets ni charges malicieuses intégrales.
-- **Idempotence et refus fermé (précision lot 2)** : les opérations réussies ne sont
-  jamais rejouées. Si le validateur est indisponible ou en erreur, aucun appel
-  connecteur n'est effectué. Après un timeout ou un état distant incertain, la
-  reprise réconcilie d'abord l'existant ; un crash entre succès distant et écriture
-  locale ne doit pas dupliquer l'action.
+- **Idempotence et refus fermé (précision lot 2, implémentation lot 6)** : chaque
+  opération porte une `idempotencyKey` stable `zero-mail:decision:<id>:operation:<id>`.
+  Les opérations réussies ne sont jamais rejouées. Si le validateur est indisponible
+  ou en erreur, aucun appel connecteur n'est effectué. Après un timeout ou un état
+  distant incertain, `reconcileOperation` doit conclure `done` ou `missing` avant
+  toute reprise ; `unknown` bloque le rejeu. Un crash entre succès distant et
+  écriture locale est réconcilié sans dupliquer l'action.
 - Aucun secret dans le projet ; les données personnelles en base et les logs
   sont exclus du commit (`.gitignore`).
 
@@ -151,29 +160,36 @@ Les entités ci-dessous décrivent le contrat logique ; la migration peut étend
 tables existantes plutôt que d'imposer de nouveaux noms physiques.
 
 - `conversations` : identifiant Gmail du thread, présence inbox, début du séjour
-  inbox courant, version source, dernier message et dernière synchronisation.
-- `messages` : identifiant, thread, expéditeur, objet, date, statut lu, snippet,
-  contenu assaini, métadonnées des pièces jointes et empreinte source.
+  inbox courant, version source, dernière synchronisation, archivage confirmé, labels
+  distants observés et suggestion Calendar versionnée.
+- `messages` : identifiant, thread, expéditeur, objet, date, statut lu, envoi constaté
+  par l'utilisateur (`from_me`), snippet, contenu assaini, métadonnées des pièces
+  jointes et empreinte source.
 - `analyses` : one-liner, type, confiance, justification, thème principal,
-  importance, échéance et urgence estimée, versions source/analyse et état
-  « à revalider » ; corrections manuelles distinguées des propositions IA.
-- `themes` et `label_mappings` : référentiels locaux, identifiants de labels Gmail,
-  statuts actifs ou obsolètes et propositions en attente de validation.
-- `tasks` : tâche locale unique par thread, intitulé, échéance, référence au mail
-  et statut.
+  importance, échéance relative ou absolue et urgence estimée, versions source/analyse
+  et état « à revalider » ; corrections manuelles distinguées des propositions IA.
+- `themes`, `theme_proposals` et `label_mappings` : référentiels locaux, identifiants
+  de labels Gmail, statuts actifs ou obsolètes et propositions relues avant réaffectation.
+- `tasks` : tâche locale unique par thread, intitulé, échéance, référence au mail,
+  statut et invalidation après nouveau message.
 - `drafts` : contenus locaux et distants, identifiants, thread, version source et
   statut de validation.
-- `feedback` : retours REX positifs ou négatifs, valeurs proposées/corrigées,
-  commentaire, versions et timestamps.
+- `feedback` et `rex_events` : retours REX positifs ou négatifs, consultations
+  dédupliquées, valeurs proposées/corrigées, commentaires, versions et timestamps.
+  `rex_reports` conserve les propositions et leur décision sans modification
+  automatique des fichiers de skill.
 - `decisions` : registre D2 avec payload complet et résultat suivi par opération.
 - `projection_gaps` : écarts de labels liés au thread, au mapping et à la décision,
   avec statuts `open` / `resolved` et timestamps de création/résolution. Unicité
   logique du couple décision + mapping, avec cohérence du thread et gaps distincts
   autorisés pour plusieurs mappings.
+- `sync_gaps` : différences entre mappings locaux et labels distants réellement
+  observés, sans correction automatique ; résolution explicite par application locale
+  relue ou adoption distante locale.
 - `requests` : demandes explicites d'ingestion, de réanalyse ciblée, d'application
   enregistrée avant revue puis confirmée, d'aperçu de pièce jointe et de lecture
-  Calendar, avec périmètre, statut et timestamps (voir D4 et SF-061). Leur activation
-  suit la bascule par lot définie en D4.
+  Calendar, avec périmètre, charge confirmée, résultat séparé, statut et timestamps
+  (voir D4 et SF-061). Leur activation suit la bascule par lot définie en D4.
 - `settings` : fuseau, seuils, tri initial, politique de pièces jointes, rétention du
   cache et du REX, version et timestamps.
 - `calendar_events` : événements Calendar existants, conservés.
@@ -184,10 +200,25 @@ tables existantes plutôt que d'imposer de nouveaux noms physiques.
   `sync_requested`, préservés au lot 4 sans activation de nouvelle exécution, puis
   conservés pour l'historique après la bascule explicite du lot 6 définie en D4.
 
-Toute évolution passe par une **migration versionnée sans `reset`**, assignée au lot
-4 et détaillée en annexe A des spécifications, avec sauvegarde locale préalable. Les
-données impossibles à rétrofiller sont marquées inconnues ou à revalider, jamais
-inventées.
+La rétention du lot 7 purge le cache sept jours après archivage confirmé et le REX à
+90 jours par défaut, avec durées modifiables. Les décisions ne sont purgées que sur
+confirmation manuelle. Les réinitialisations des réglages et de la base sont distinctes ;
+ce dernier reset crée une sauvegarde. Les rapports ne contiennent que des volumes et
+dates, jamais les contenus ou identifiants de threads.
+
+Tous les timestamps persistés sont normalisés en UTC avec `toUtcIso()` dès le
+stockage ou l'ingestion. Le fuseau IANA est conservé séparément pour l'affichage.
+La migration du lot 4 convertit les valeurs existantes et ajoute les contraintes
+`CHECK` de format UTC aux nouvelles colonnes temporelles, sans tri lexical sur des
+offsets hétérogènes.
+
+Toute évolution passe par une **migration versionnée sans `reset`**, initiée au lot
+4 et détaillée en annexe A des spécifications, avec sauvegarde locale préalable.
+Les v3 et v4 préparent puis implémentent les objets des lots 5 et 6 sans réécrire
+les constantes historiques v2/v3. La **v5** ajoute les objets du lot 7 : archivage
+confirmé, envoi constaté, échéances relatives, invalidation des tâches, suggestions
+Calendar, propositions de thèmes et écarts de synchronisation. Les données impossibles
+à rétrofiller sont marquées inconnues ou à revalider, jamais inventées.
 
 ## Flux
 
@@ -204,6 +235,15 @@ inventées.
   modification Calendar.
 - **REX** : retours versionnés → action dédiée → rapport et propositions → validation
   explicite → nouvelle version du skill et des analyses.
+
+## D7 — Serveur HTTP local (validé utilisateur le 2026-12-24)
+
+`scripts/serve.mjs` établit une frontière explicite contre les pages web ouvertes
+dans le navigateur et le DNS rebinding : écoute IPv4 loopback seule, allowlist
+stricte de `Host`, `Origin` et `Content-Type` sur les écritures, racines statiques
+résolues dans `app/public/` et `app/src/` uniquement, et CSP restrictive. `app/data/`
+n'est jamais une racine servie. Les critères HTTP et le traitement des scripts inline
+sont détaillés dans SF-104 ; le lot 4 les implémente en TDD avec des tests HTTP réels.
 
 ## Vision long terme (documentée, non implémentée)
 

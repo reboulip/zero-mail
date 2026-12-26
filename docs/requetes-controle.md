@@ -6,7 +6,7 @@ requêtes ci-dessous s'appliquent à `schema_version = 1` avant migration. La ci
 le mapping de migration sont dans `docs/architecture.md` et l'annexe A de
 `docs/specs-fonctionnelles.md`.
 
-Vérification de la base `app/data/zero-mail.db` après `node scripts/db.mjs init`.
+Vérification de la base `app/data/zero-mail.db` après `node scripts/db.mjs init --demo`.
 Deux façons de les exécuter :
 
 - **Sans client SQL** : `node scripts/db.mjs check` (exécute exactement les
@@ -14,8 +14,8 @@ Deux façons de les exécuter :
 - **En SQL pur** : avec n'importe quel client SQLite (CLI `sqlite3`, DB Browser…)
   en ouvrant `app/data/zero-mail.db`.
 
-Les résultats attendus ci-dessous correspondent à une base **neuve** (init ou
-reset). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
+Les résultats attendus ci-dessous correspondent à une base **neuve avec démo**
+(`init --demo` ou `reset --yes --demo`, qui crée une sauvegarde horodatée préalable). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
 chaque réinitialisation, mais les volumes et distributions sont stables.
 
 ## Schéma physique initial du lot 1 (sous-ensemble de l'ancienne D6)
@@ -32,8 +32,9 @@ chaque réinitialisation, mais les volumes et distributions sont stables.
   `pending`), `result` (JSON : ids distants), `created_at`, `updated_at`.
 - `meta` : `key` (PK), `value` — dont `sync_requested` (D4) et `schema_version`.
 
-Choix physiques : dates en TEXT ISO 8601 à fuseau explicite (tri lexical = tri
-chronologique) ; JSON stocké en TEXT ; la whitelist des `action_type` est
+Choix physiques : dates en TEXT ISO 8601 UTC normalisées par `toUtcIso()`
+(tri lexical = tri chronologique), avec le fuseau IANA conservé séparément pour
+l'affichage ; JSON stocké en TEXT ; la whitelist des `action_type` est
 appliquée par le skill (D5), pas par une contrainte SQL. Index sur
 `mails(unread)`, `mails(priority)`, `decisions(status)`.
 
@@ -104,7 +105,41 @@ Attendu : `schema_version` = 1, `sync_requested` = 0, `seeded_at` = date du seed
 
 ## Tests automatisés
 
-`node --test tests/` couvre le schéma physique initial du lot 1, le seed (volumes, priorités, threads,
+`node --test` couvre le schéma physique initial du lot 1, le seed (volumes, priorités, threads,
 JSON des labels, cohérence des dates), l'idempotence de `init`, le `reset`, les
 contraintes CHECK et la CLI bout en bout. Les tests utilisent des bases
 jetables dans le dossier temporaire : ils ne touchent jamais `app/data/`.
+
+
+---
+
+## Contrôle du schéma courant v2 après migration (lot 4)
+
+`node scripts/db.mjs check` ajoute les requêtes suivantes lorsque `schema_version = 2`.
+Les tables legacy sont conservées pour la traçabilité de la migration ; l'application
+lit le contrat logique ci-dessous.
+
+```sql
+SELECT 'conversations' AS table_name, COUNT(*) AS n FROM conversations
+UNION ALL SELECT 'messages', COUNT(*) FROM messages
+UNION ALL SELECT 'analyses', COUNT(*) FROM analyses
+UNION ALL SELECT 'drafts', COUNT(*) FROM drafts
+UNION ALL SELECT 'tasks', COUNT(*) FROM tasks
+UNION ALL SELECT 'requests', COUNT(*) FROM requests;
+
+SELECT needs_revalidation, COUNT(*) AS n FROM analyses GROUP BY needs_revalidation;
+SELECT status, COUNT(*) AS n FROM projection_gaps GROUP BY status;
+SELECT key, value, version, updated_at FROM settings ORDER BY key;
+```
+
+Sur une base de démo migrée, les volumes attendus sont `conversations` 6, `messages` 7,
+`analyses` 6, `drafts` 1, `tasks` 0 et `requests` 0. Les six analyses legacy sont
+marquées à revalider, les anciens créneaux sont marqués `revalidate`, et les réglages
+par défaut SF-090 sont présents. `sync_requested` est preservé dans `meta` sans créer
+de demande d'application.
+
+La commande `node scripts/db.mjs migrate` produit une sauvegarde
+`zero-mail-backup-<horodatage>.sqlite` et un rapport `zero-mail-migration-<horodatage>.json`
+dans le dossier de la base. Ces fichiers sont exclus du commit par `.gitignore` et créés
+avec des permissions `600`. Le rapport contient uniquement des volumes, compteurs de
+conflits et champs à revalider, sans contenu de mail ni identifiant de thread.

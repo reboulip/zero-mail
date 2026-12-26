@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>zero-mail : compléments de revue D-15</title>
+  <link rel="stylesheet" href="proto.css">
+</head>
+<body class="app">
+<div class="protobar">
+  <span>Prototype 08 · compléments D-15 validés</span>
+  <nav aria-label="Prototypes">
+    <a href="00-palette.html">Style</a>
+    <a href="01-dashboard.html">Liste</a>
+    <a href="03-detail.html">Détail</a>
+    <a href="04-parcours.html">Parcours</a>
+    <a href="05-vues-secondaires.html">Vues secondaires</a>
+    <a href="06-calendar.html">Créneaux</a>
+    <a href="07-revue-etats.html">Revue et états</a>
+    <a href="08-complements.html" aria-current="page">Compléments</a>
+  </nav>
+  <label><input type="checkbox" id="annot"> Annotations (SF, notes)</label>
+</div>
+
+<nav class="sidebar" aria-label="Navigation principale">
+  <a class="logo" href="01-dashboard.html">zero-mail</a>
+  <div class="nav-group">
+    <a class="nav-item" href="01-dashboard.html"><i class="i i-inbox" aria-hidden="true"></i><span>À traiter</span><span class="n">12</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-themes"><i class="i i-tag" aria-hidden="true"></i><span>Thèmes</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-historique"><i class="i i-history" aria-hidden="true"></i><span>Historique</span><span class="n rose">1 échec</span></a>
+  </div>
+  <div class="nav-group">
+    <a class="nav-item" href="05-vues-secondaires.html#v-rex"><i class="i i-chat" aria-hidden="true"></i><span>Retour d'expérience</span></a>
+    <a class="nav-item" href="05-vues-secondaires.html#v-reglages"><i class="i i-sliders" aria-hidden="true"></i><span>Réglages</span></a>
+  </div>
+  <p class="foot">Données 100 % locales<br>Aucun envoi de mail possible<br>Calendar en lecture seule</p>
+</nav>
+
+<main class="wide">
+  <div class="page-head">
+    <div>
+      <h1>Compléments de revue</h1>
+      <p class="lead">D-15 validée · maquettes statiques, aucun critère fonctionnel coché.</p>
+    </div>
+    <span class="badge b-bleu"><i class="i i-check" aria-hidden="true"></i> D-15 validée</span>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Groupes de compléments" style="margin-bottom:24px">
+    <button class="tab" role="tab" data-target="v-analysis" aria-selected="true">Analyse et correction</button>
+    <button class="tab" role="tab" data-target="v-labels" aria-selected="false">Labels et filtres</button>
+    <button class="tab" role="tab" data-target="v-execution" aria-selected="false">Exécution et erreurs</button>
+  </div>
+
+  <section class="vue" id="v-analysis">
+    <section class="panel" id="phishing">
+      <h2>Suspicion de phishing</h2>
+      <div class="proposition confirm">
+        <span class="tag"><i class="i i-warn" aria-hidden="true"></i> Suspect · 3 motifs</span>
+        <p><strong>« Vérification de compte urgente »</strong> · l'analyse signale des motifs, jamais une garantie contraire<span class="sf"> (SF-073)</span>.</p>
+        <ul class="review-list">
+          <li>Le domaine de l'expéditeur diffère du Reply-To et du domaine de destination.</li>
+          <li>Les résultats SPF/DKIM sont indisponibles : ce point reste incertain, pas négatif.</li>
+          <li>Le lien affiche « compte client » mais cible un domaine sans rapport.</li>
+        </ul>
+        <p class="hint">Aucun lien n'est ouvert et aucun signalement spam, label ou suppression Gmail n'est déduit de ce score.</p>
+        <div class="row">
+          <button class="btn" type="button" data-dialog-open="phishing-dialog">Contester la suspicion</button>
+          <button class="btn" type="button" data-dialog-open="phishing-dialog">Marquer comme phishing manqué — retour local</button>
+        </div>
+      </div>
+      <div class="proposition">
+        <span class="tag"><i class="i i-half" aria-hidden="true"></i> Indéterminé</span>
+        <p>Peu d'indicateurs sont disponibles. Ce message n'est <strong>pas présenté comme sûr</strong> ; les motifs manquants et la possibilité de contester restent visibles<span class="sf"> (SF-073/074)</span>.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="correction">
+      <h2>Confirmer ou corriger</h2>
+      <div class="proposition">
+        <span class="tag"><i class="i i-pencil" aria-hidden="true"></i> Valeurs IA à confirmer</span>
+        <div class="grid-2">
+          <div class="field">
+            <label for="review-importance">Importance</label>
+            <select class="dz" id="review-importance" aria-label="Importance">
+              <option selected>Haute · proposition IA</option>
+              <option>Moyenne · correction manuelle</option>
+              <option>Basse · correction manuelle</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="review-deadline">Échéance · Europe/Paris</label>
+            <input type="datetime-local" id="review-deadline" value="2026-03-20T18:00">
+          </div>
+        </div>
+        <p>Texte source : « avant vendredi 18 h » · origine actuelle : déclarée dans le mail, date résolue <strong>à confirmer</strong><span class="sf"> (SF-046/047/050)</span>.</p>
+        <div class="row">
+          <button class="btn btn-primary" type="button">Confirmer les valeurs affichées</button>
+          <button class="btn" type="button">Invalider l'estimation</button>
+        </div>
+        <p class="hint">La correction manuelle reste prioritaire après synchronisation et conserve la proposition IA dans l'historique. Un nouveau message peut demander une revalidation sans écrasement silencieux.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="estimated-age">
+      <h2>Âge estimé</h2>
+      <div class="proposition">
+        <span class="tag"><i class="i i-clock" aria-hidden="true"></i> Âge estimé · 32 j · marquage fort</span>
+        <p>Le début du séjour inbox est indisponible. Le repli utilise le plus ancien message du thread, daté du <strong>12 mars 2026</strong> ; le seuil de 30 jours est atteint<span class="sf"> (SF-052)</span>.</p>
+        <p class="hint">Ce repli reste signalé tant que le début réel n'est pas connu. Une réponse ou un label ne réinitialise pas l'ancienneté.</p>
+        <div class="row"><button class="btn" type="button">Confirmer le début réel du séjour</button></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="vue hidden" id="v-labels">
+    <section class="panel" id="label-approval">
+      <h2>Approbation d'un label</h2>
+      <div class="proposition confirm">
+        <span class="tag"><i class="i i-tag" aria-hidden="true"></i> Création distante à approuver</span>
+        <p>Le label <strong>ZeroMail/Client</strong> n'existe pas dans Gmail. Son nom exact doit être approuvé dans une modale dédiée avant toute création ou application<span class="sf"> (SF-029)</span>.</p>
+        <div class="row"><button class="btn btn-primary" type="button" data-dialog-open="label-dialog">Revoir le nom exact</button></div>
+      </div>
+    </section>
+
+    <section class="panel" id="missing-label">
+      <h2>Label absent avant le clic</h2>
+      <div class="proposition confirm">
+        <span class="tag"><i class="i i-warn" aria-hidden="true"></i> Label prévu mais absent</span>
+        <p><strong>Action faite</strong> annonce archiver la conversation et appliquer ZeroMail/Action + ZeroMail/Client. <strong>ZeroMail/Client est absent</strong> : il est signalé ici avant le clic et exclu du payload tant que son nom exact n'est pas approuvé<span class="sf"> (SF-035)</span>.</p>
+        <div class="row">
+          <button class="btn" type="button">Poursuivre sans ZeroMail/Client</button>
+          <button class="btn btn-primary" type="button" data-dialog-open="label-dialog">Approuver sa création</button>
+        </div>
+        <p class="hint">Aucun gap n'est créé avant l'exécution. Si le label reste absent au moment de l'application, un gap distinct sera visible et ne sera jamais rejoué automatiquement.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="sender-filter">
+      <h2>Filtre expéditeur</h2>
+      <div class="filters" role="group" aria-label="Filtres de la liste de conversations">
+        <div class="search">
+          <i class="i i-search" aria-hidden="true"></i>
+          <input type="search" aria-label="Rechercher dans la base locale" placeholder="Rechercher en local">
+        </div>
+        <select class="dz" aria-label="Filtrer par expéditeur">
+          <option value="" data-menu="Tous">Expéditeur</option>
+          <option>Léa Martin</option>
+          <option>Bob Durand</option>
+          <option>Tech Digest</option>
+        </select>
+        <select class="dz" aria-label="Filtrer par thème">
+          <option value="" data-menu="Tous">Thème</option>
+          <option>Client</option>
+          <option>Facturation</option>
+        </select>
+        <button class="toggle" type="button" aria-pressed="false">Non lus</button>
+      </div>
+      <p class="hint">Le filtre expéditeur se combine aux autres filtres et à la recherche locale, sans interroger Gmail<span class="sf"> (SF-017/018)</span>.</p>
+    </section>
+
+    <section class="panel" id="history-date-filter">
+      <h2>Filtre date dans l'historique</h2>
+      <div class="filters" role="group" aria-label="Filtres de l'historique des décisions">
+        <input type="date" aria-label="Historique à partir du" value="2026-03-01">
+        <input type="date" aria-label="Historique jusqu'au" value="2026-03-17">
+        <select class="dz" aria-label="Filtrer par statut">
+          <option value="" data-menu="Tous">Statut</option>
+          <option>Terminé</option>
+          <option>Échec</option>
+        </select>
+        <input type="text" aria-label="Filtrer par thread" placeholder="Thread ou objet…">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Décision</th><th>Action / cible</th><th>Statut</th></tr></thead>
+          <tbody>
+            <tr><td>17 mars 2026, 14:05</td><td><strong>D-001</strong></td><td>Marquer comme lu · Refonte du contrat</td><td><span class="badge b-rose-fort"><i class="i i-x" aria-hidden="true"></i> Échec</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Les bornes de date se combinent au statut, au type et au thread ; le payload et les résultats par opération restent accessibles<span class="sf"> (SF-088)</span>.</p>
+    </section>
+  </section>
+
+  <section class="vue hidden" id="v-execution">
+    <section class="panel" id="application-report">
+      <h2>Rapport après application</h2>
+      <div class="proposition">
+        <span class="tag"><i class="i i-check" aria-hidden="true"></i> Lot R-013 terminé · rapport enregistré</span>
+        <div class="kpis" role="status" aria-label="Résumé du rapport d'application">
+          <span class="bleu"><strong>2</strong> succès</span>
+          <span class="violet"><strong>1</strong> succès partiel</span>
+          <span class="rose"><strong>1</strong> échec</span>
+          <span class="violet"><strong>1</strong> gap ouvert · hors calcul</span>
+          <span class="bleu"><strong>1</strong> gap résolu · hors calcul</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Décision</th><th>Résultat</th><th>Opérations</th><th>Accès</th></tr></thead>
+            <tbody>
+              <tr><td><strong>D-002</strong></td><td>Succès</td><td>1/1</td><td><a href="05-vues-secondaires.html#v-historique">Voir le détail</a></td></tr>
+              <tr><td><strong>D-003</strong></td><td>Succès</td><td>3/3</td><td><a href="05-vues-secondaires.html#v-historique">Voir le détail</a></td></tr>
+              <tr><td><strong>D-004</strong></td><td>Succès partiel</td><td>2/3</td><td><a href="05-vues-secondaires.html#v-historique">Voir les opérations</a></td></tr>
+              <tr><td><strong>D-001</strong></td><td>Échec</td><td>3/4</td><td><a href="05-vues-secondaires.html#v-historique">Réessayer depuis l'historique</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Les gaps ouverts et résolus sont listés séparément avec leurs décisions liées. Aucun statut n'est passé à done si une opération réellement créée a échoué<span class="sf"> (SF-083/089)</span>.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="refresh-failure">
+      <h2>Échec d'actualisation ciblé</h2>
+      <div class="proposition confirm" role="alert">
+        <span class="tag"><i class="i i-x" aria-hidden="true"></i> Échec sur une conversation</span>
+        <p><strong>Refonte du contrat client</strong> · thread <span class="mono">thread_18f3a2b</span>. La dernière version locale reste consultable, datée du 17 mars à 14:02. Les autres conversations ont été actualisées à 14:05<span class="sf"> (SF-057)</span>.</p>
+        <p class="hint">Erreur assainie : délai Gmail dépassé, état distant incertain. Le nouvel essai est ciblé et réconcilie d'abord l'existant ; il ne duplique ni message ni décision.</p>
+        <div class="row">
+          <button class="btn btn-primary" type="button"><i class="i i-refresh" aria-hidden="true"></i> Réessayer cette conversation</button>
+          <button class="btn" type="button">Voir le détail de l'erreur</button>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <p class="note"><strong>D-15 validée le 2026-12-24 :</strong> cette planche couvre les maquettes SF-073/074, SF-047/050, SF-029, SF-035, SF-089, SF-057, SF-052, SF-017 et SF-088. Elle ne coche aucun critère fonctionnel.</p>
+</main>
+
+<dialog id="label-dialog" aria-labelledby="label-dialog-title">
+  <form method="dialog">
+    <h2 id="label-dialog-title">Approuver le nom exact du label</h2>
+    <p class="lead">La création et l'application dans Gmail restent deux opérations tracées, sans effet avant ton approbation.</p>
+    <div class="field">
+      <label for="exact-label-name">Nom exact</label>
+      <input type="text" id="exact-label-name" value="ZeroMail/Client" required>
+    </div>
+    <p class="hint">Vérifie la casse, les espaces et le séparateur « / ». Toute modification du nom est revue avant confirmation<span class="sf"> (SF-029)</span>.</p>
+    <div class="row">
+      <button class="btn" type="button" data-dialog-close="label-dialog">Annuler</button>
+      <button class="btn btn-primary" type="submit" value="confirm">Approuver « ZeroMail/Client »</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="phishing-dialog" aria-labelledby="phishing-dialog-title">
+  <form method="dialog">
+    <h2 id="phishing-dialog-title">Retour local sur la suspicion</h2>
+    <p class="lead">Ce retour est versionné et réutilisable par le REX. Il ne déclenche aucun signalement spam, label, suppression ou autre action Gmail<span class="sf"> (SF-074)</span>.</p>
+    <div class="field">
+      <span class="label">Type de retour</span>
+      <div class="radio-row">
+        <label><input type="radio" name="phishing-feedback" value="contest" checked> Contester la suspicion</label>
+        <label><input type="radio" name="phishing-feedback" value="missed"> Marquer comme phishing manqué — retour local</label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="phishing-comment">Motif ou commentaire local</label>
+      <textarea id="phishing-comment">Le domaine du Reply-To est celui de mon client, malgré une présentation trompeuse.</textarea>
+    </div>
+    <div class="row">
+      <button class="btn" type="button" data-dialog-close="phishing-dialog">Annuler</button>
+      <button class="btn btn-primary" type="submit" value="confirm">Enregistrer ce retour local</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="proto.js"></script>
+</body>
+</html>

@@ -3,243 +3,176 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>zero-mail — Planche de style v4 (lot 3, prototype jetable)</title>
+<title>zero-mail : planche de style</title>
+<link rel="stylesheet" href="proto.css">
 <style>
-  :root {
-    --bg-base: #0F0D13; --bg-raised: #1A1622; --bg-subtle: #252030;
-    --border: #332C40; --border-strong: #4A4160;
-    --text-primary: #EDEAF2; --text-secondary: #A39DB0; --text-tertiary: #6E6880;
-    --rose: #F472B6; --violet: #A78BFA; --violet-clair: #C4B5FD; --bleu: #60A5FA;
-    --link: #60A5FA; --focus-ring: #60A5FA;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg-base); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.5; padding: 32px; max-width: 1100px; margin: 0 auto; }
-  h1 { font-size: 24px; font-weight: 600; margin-bottom: 4px; }
-  h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-  .subtitle { color: var(--text-secondary); font-size: 13px; margin-bottom: 8px; }
-  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .swatch { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-raised); }
-  .swatch .color { height: 56px; }
-  .swatch .meta2 { padding: 8px 10px; font-size: 12px; }
-  .swatch .name { font-weight: 600; }
-  .swatch .hex { color: var(--text-secondary); font-family: ui-monospace, "Cascadia Code", monospace; font-size: 11px; }
-  .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 500; line-height: 18px; border: 1px solid; white-space: nowrap; }
-  .b-rose { color: var(--rose); border-color: #F472B666; background: #F472B614; }
-  .b-rose-fort { color: var(--rose); border-color: var(--rose); background: #F472B633; }
-  .b-violet { color: var(--violet); border-color: #A78BFA66; background: #A78BFA14; }
-  .b-violet-clair { color: var(--violet-clair); border-color: #C4B5FD66; background: #C4B5FD0D; border-style: dashed; }
-  .b-bleu { color: var(--bleu); border-color: #60A5FA66; background: #60A5FA14; }
-  .b-neutre { color: var(--text-secondary); border-color: #A39DB066; background: #A39DB014; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-  button { font-family: inherit; font-size: 14px; border-radius: 6px; cursor: pointer; padding: 0 16px; height: 38px; font-weight: 600; }
-  .btn-primary { background: var(--text-primary); color: var(--bg-base); border: 1px solid var(--text-primary); }
-  .btn-primary:hover { background: #FFF; }
-  .btn-secondary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); font-weight: 500; }
-  .btn-secondary:hover { background: var(--bg-subtle); }
-  .btn-tertiary { background: transparent; color: var(--link); border: none; font-weight: 500; padding: 0 8px; }
-  .btn-tertiary:hover { text-decoration: underline; }
-  .btn-danger { background: transparent; color: var(--rose); border: 1px solid #F472B666; font-weight: 500; }
-  button:disabled { opacity: 45%; cursor: not-allowed; }
-  button:focus-visible, a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 8px 0 16px; flex-wrap: wrap; }
-  .tab { padding: 8px 14px; color: var(--text-secondary); font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: 8px; align-items: center; }
-  .tab.active { color: var(--text-primary); border-bottom-color: var(--text-primary); font-weight: 600; }
-  .tab .count { font-size: 12px; background: var(--bg-subtle); border-radius: 999px; padding: 0 8px; line-height: 20px; }
-  .col-head { display: grid; grid-template-columns: 4px 20px 1fr 150px 110px; gap: 12px; padding: 0 16px 6px; font-size: 12px; color: var(--text-tertiary); }
-  .col-head .t { grid-column: 4; } .col-head .d { grid-column: 5; text-align: right; }
-  .mail-list { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-raised); }
-  .mail { display: grid; grid-template-columns: 4px 20px 1fr 150px 110px; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
-  .mail:last-child { border-bottom: none; }
-  .mail:hover { background: var(--bg-subtle); }
-  .bar-type { width: 3px; height: 40px; border-radius: 2px; justify-self: center; }
-  .bar-action { background: var(--rose); } .bar-alire { background: var(--bleu); }
-  .bar-reponse { background: var(--violet); } .bar-inclassable { background: var(--rose); }
-  .unread-dot { width: 9px; height: 9px; border-radius: 50%; justify-self: center; }
-  .dot-unread { background: var(--text-secondary); }
-  .dot-read { border: 1.5px solid var(--text-tertiary); width: 7px; height: 7px; }
-  .subject { font-weight: 600; font-size: 14px; }
-  .mail.read .subject { font-weight: 400; }
-  .from { color: var(--text-secondary); font-size: 13px; margin-left: 8px; font-weight: 400; }
-  .oneliner { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
-  .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: 12px; }
-  .meta .theme { color: var(--text-tertiary); } .meta .sep { color: var(--border-strong); }
-  .meta .type { font-weight: 500; }
-  .type-action { color: var(--rose); } .type-alire { color: var(--bleu); }
-  .type-reponse { color: var(--violet); } .type-inclassable { color: var(--rose); }
-  .meta .badges { display: flex; gap: 6px; flex-wrap: wrap; }
-  .treatment { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-  .treatment .local { font-size: 12px; color: var(--text-secondary); }
-  .right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-  .date { color: var(--text-tertiary); font-size: 12px; white-space: nowrap; }
-  .age { font-size: 12px; white-space: nowrap; }
-  .age-forte { color: var(--violet); } .age-surveiller { color: var(--bleu); }
-  .indicators { display: flex; gap: 8px; color: var(--text-tertiary); font-size: 12px; }
-  .freshness { color: var(--text-secondary); font-size: 13px; margin: 8px 0 16px; }
-  .freshness .warn { color: var(--violet); }
-  .note { color: var(--text-tertiary); font-size: 12px; margin-top: 6px; max-width: 75ch; }
-  .typo-sample { margin: 6px 0; }
-  .t24 { font-size: 24px; font-weight: 600; } .t18 { font-size: 18px; font-weight: 600; }
-  .t16 { font-size: 16px; font-weight: 600; } .t14 { font-size: 14px; }
-  .t13 { font-size: 13px; color: var(--text-secondary); } .t12 { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
-  .mono { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 12px; color: var(--text-secondary); }
-  .panel { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin: 8px 0; }
+  main { margin: 0 auto; }
+  section { padding: 20px 0; border-top: 1px solid var(--border); }
+  h2 { margin-bottom: 12px; }
+  .tags + h2 { margin-top: 24px; }
+  .lead { margin-bottom: 16px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; font-size: 12px; }
+  .swatch { display: grid; gap: 2px; }
+  .swatch > :first-child { height: 40px; border-radius: 3px; border: 1px solid var(--border-strong); margin-bottom: 4px; }
+  .swatch strong { font-weight: 500; }
+  .swatch .mono { color: var(--text-tertiary); }
 </style>
 </head>
 <body>
 
-<h1>zero-mail — Planche de style v4</h1>
-<p class="subtitle">Prototype 00 · Lot 3 · Thème sombre, 3 teintes + neutre : <strong style="color:var(--rose)">rose</strong> = critique · <strong style="color:var(--violet)">violet</strong> = intermédiaire · <strong style="color:var(--bleu)">bleu</strong> = normal · gris = neutre. v4 : anatomie des lignes amendée (barre = type, colonne Traitement, ancienneté à droite). Référence : <span class="mono">docs/design.md</span></p>
+<div class="protobar">
+  <span>Prototype 00, jetable</span>
+  <nav aria-label="Prototypes">
+    <a href="00-palette.html" aria-current="page">Style</a>
+    <a href="01-dashboard.html">Liste</a>
+    <a href="03-detail.html">Détail</a>
+    <a href="04-parcours.html">Parcours</a>
+    <a href="05-vues-secondaires.html">Vues secondaires</a>
+    <a href="06-calendar.html">Créneaux</a>
+    <a href="07-revue-etats.html">Revue et états vides</a>
+  </nav>
+  <label><input type="checkbox" id="annot"> Annotations (SF, notes)</label>
+</div>
 
-<section>
-  <h2>1. Les 3 teintes + neutre</h2>
-  <div class="swatches">
-    <div class="swatch"><div class="color" style="background:#F472B6"></div><div class="meta2"><div class="name">Rose — critique</div><div class="hex">#F472B6</div></div></div>
-    <div class="swatch"><div class="color" style="background:#A78BFA"></div><div class="meta2"><div class="name">Violet — intermédiaire</div><div class="hex">#A78BFA</div></div></div>
-    <div class="swatch"><div class="color" style="background:#60A5FA"></div><div class="meta2"><div class="name">Bleu — normal</div><div class="hex">#60A5FA</div></div></div>
-    <div class="swatch"><div class="color" style="background:#A39DB0"></div><div class="meta2"><div class="name">Neutre</div><div class="hex">#A39DB0</div></div></div>
-    <div class="swatch"><div class="color" style="background:#C4B5FD"></div><div class="meta2"><div class="name">Violet clair — discret</div><div class="hex">#C4B5FD</div></div></div>
-    <div class="swatch"><div class="color" style="background:#0F0D13"></div><div class="meta2"><div class="name">Fond principal</div><div class="hex">#0F0D13</div></div></div>
-    <div class="swatch"><div class="color" style="background:#1A1622"></div><div class="meta2"><div class="name">Fond surélevé</div><div class="hex">#1A1622</div></div></div>
-    <div class="swatch"><div class="color" style="background:#EDEAF2"></div><div class="meta2"><div class="name">Texte principal</div><div class="hex">#EDEAF2 · ≈16:1</div></div></div>
-  </div>
-</section>
+<main class="wide">
+  <header>
+    <h1>Planche de style</h1>
+    <p class="lead">Fonds neutres, trois teintes réservées au sens, traits fins plutôt que cartes. Règles complètes : <span class="mono">docs/design.md</span>. Source unique : <span class="mono">proto.css</span>.</p>
+  </header>
 
-<section>
-  <h2>2. Types — barre latérale seule (v5, libellés retirés car redondants)</h2>
-  <div class="mail-list">
-    <div class="mail"><div class="bar-type bar-action"></div><div class="unread-dot dot-unread"></div><div><div class="subject">Action à faire — barre rose</div><div class="meta"><span class="theme">Type porté par la barre seule (v5)</span></div></div><div class="treatment"></div><div class="right"></div></div>
-    <div class="mail"><div class="bar-type bar-alire"></div><div class="unread-dot dot-unread"></div><div><div class="subject">À lire — barre bleue</div><div class="meta"><span class="theme">Type porté par la barre seule (v5)</span></div></div><div class="treatment"></div><div class="right"></div></div>
-    <div class="mail"><div class="bar-type bar-reponse"></div><div class="unread-dot dot-unread"></div><div><div class="subject">Réponse attendue — barre violette</div><div class="meta"><span class="theme">Type porté par la barre seule (v5)</span></div></div><div class="treatment"></div><div class="right"></div></div>
-    <div class="mail"><div class="bar-type bar-inclassable"></div><div class="unread-dot dot-unread"></div><div><div class="subject">Inclassable — barre rose aussi (choix v4), libellé « ? » distinct</div><div class="meta"><span class="theme">Type porté par la barre seule (v5)</span></div></div><div class="treatment"></div><div class="right"></div></div>
-  </div>
-  <p class="note">Pastille lu/non lu en gris neutre : pleine = non lu (objet en 600), vide = lu (objet en 400). Le type est porté par la seule couleur de la barre dans la liste (choix v5) — légende dans les onglets, infobulle et aria-label sur la barre, libellé complet dans le détail ; revue SF-054/SF-015 prévue au lot 4 (docs/design.md §2.3). L'importance n'est plus dans la ligne : elle est dans le détail de conversation.</p>
-</section>
-
-<section>
-  <h2>3. Signaux d'attention — badges d'échéance (contenu) et états de traitement (colonne dédiée)</h2>
-  <div class="row">
-    <span class="badge b-rose">▲ En retard</span>
-    <span class="badge b-rose">● Urgent</span>
-    <span class="badge b-violet">◐ Échéance proche</span>
-    <span class="badge b-violet-clair">◌ À vérifier</span>
-  </div>
-  <div class="row">
-    <span class="badge b-rose-fort">✗ Échec</span>
-    <span class="badge b-bleu">⏳ En attente</span>
-    <span class="badge b-violet">⟳ En cours</span>
-    <span class="badge b-bleu">✓ Terminé</span>
-    <span class="badge b-neutre">⊘ Annulé</span>
-    <span class="badge b-violet">⚠ Écart ouvert</span>
-    <span class="badge b-bleu">✓ Écart résolu</span>
-  </div>
-  <p class="note">Badges du haut = échéances du mail (niveaux 2, 3, 4, 6 du tri SF-053). Badges du bas = états de TES décisions, placements en colonne « Traitement » (✗ échec = niveau 1). Ancienneté (niveaux 5 et 7) = petit texte coloré à droite avec sa durée, pas un badge : « ⏳ 32 j » violet, « 🕐 15 j » bleu.</p>
-</section>
-
-<section>
-  <h2>4. Boutons — hiérarchie à trois niveaux</h2>
-  <div class="row">
-    <button class="btn-primary">Marquer comme lu</button>
-    <button class="btn-secondary">Réanalyser</button>
-    <button class="btn-tertiary">Voir le payload</button>
-    <button class="btn-danger">Action destructive (hors MVP)</button>
-    <button class="btn-secondary" disabled>Indisponible pendant l'application</button>
-  </div>
-  <p class="note">Primaire neutre (fond clair) : les teintes restent réservées aux signaux. Une seule action primaire par contexte. Focus clavier : anneau bleu 2px (testez avec Tab).</p>
-</section>
-
-<section>
-  <h2>5. Onglets de vue</h2>
-  <div class="tabs">
-    <span class="tab active">À traiter <span class="count">12</span></span>
-    <span class="tab">○ À lire <span class="count">4</span></span>
-    <span class="tab">◆ Action à faire <span class="count">4</span></span>
-    <span class="tab">◉ Réponse attendue <span class="count">3</span></span>
-    <span class="tab">? Inclassable <span class="count">1</span></span>
-  </div>
-</section>
-
-<section>
-  <h2>6. Anatomie d'une ligne (v4)</h2>
-  <p class="freshness">Dernière synchro : il y a 5 min • <span class="warn">3 décisions en attente (1 en échec)</span> • <span class="warn">1 écart ouvert ⚠</span></p>
-  <div class="col-head"><span>Conversation</span><span class="t">Traitement</span><span class="d">Date · ancienneté</span></div>
-  <div class="mail-list">
-    <div class="mail">
-      <div class="bar-type bar-action" title="Type : Action à faire"></div>
-      <div class="unread-dot dot-unread" title="Non lu"></div>
-      <div>
-        <div class="subject">Refonte du contrat client — validation avant vendredi <span class="from">Léa Martin</span></div>
-        <div class="oneliner">Elle demande une relecture du contrat V2 avant vendredi 18 h, avec deux points juridiques ouverts.</div>
-        <div class="meta">
-          <span class="theme">Client</span>
-          <span class="badges"><span class="badge b-violet">◐ Échéance proche</span></span>
-        </div>
-      </div>
-      <div class="treatment"><span class="badge b-rose-fort">✗ Échec</span><span class="local">☑ Tâche</span></div>
-      <div class="right"><span class="date">il y a 2 h</span><span class="indicators">📎 2</span></div>
+  <section>
+    <h2>Teintes</h2>
+    <div class="swatches">
+      <div class="swatch"><span style="background:var(--rose)"></span><strong>Rose, critique</strong><span class="mono">#F0809F</span></div>
+      <div class="swatch"><span style="background:var(--violet)"></span><strong>Violet, intermédiaire</strong><span class="mono">#B3A2E0</span></div>
+      <div class="swatch"><span style="background:var(--violet-clair)"></span><strong>Violet clair, estimé</strong><span class="mono">#CBC0EA</span></div>
+      <div class="swatch"><span style="background:var(--bleu)"></span><strong>Bleu, normal et interactif</strong><span class="mono">#82B1E6</span></div>
     </div>
-    <div class="mail read">
-      <div class="bar-type bar-action" title="Type : Action à faire"></div>
-      <div class="unread-dot dot-read" title="Lu"></div>
-      <div>
-        <div class="subject">Proposition commerciale — suite <span class="from">Marc D.</span></div>
-        <div class="oneliner">Sans réponse depuis 32 jours dans l'inbox ; à relancer, traiter ou archiver.</div>
-        <div class="meta">
-          <span class="theme">Client</span>
-        </div>
-      </div>
-      <div class="treatment"></div>
-      <div class="right"><span class="date">12 fév.</span><span class="age age-forte">⏳ 32 j</span></div>
+  </section>
+
+  <section>
+    <h2>Neutres</h2>
+    <div class="swatches">
+      <div class="swatch"><span style="background:var(--bg-base)"></span><strong>Fond</strong><span class="mono">#111214</span></div>
+      <div class="swatch"><span style="background:var(--bg-raised)"></span><strong>Survol, menu</strong><span class="mono">#18191C</span></div>
+      <div class="swatch"><span style="background:var(--bg-subtle)"></span><strong>Sélection</strong><span class="mono">#212327</span></div>
+      <div class="swatch"><span style="background:var(--border)"></span><strong>Séparateur</strong><span class="mono">#292B30</span></div>
+      <div class="swatch"><span style="background:var(--border-strong)"></span><strong>Séparateur marqué</strong><span class="mono">#41454C</span></div>
+      <div class="swatch"><span style="background:var(--control)"></span><strong>Contour de champ</strong><span class="mono">#6B707A</span></div>
+      <div class="swatch"><span style="background:var(--text-tertiary)"></span><strong>Texte tertiaire, 5:1</strong><span class="mono">#8E929A</span></div>
+      <div class="swatch"><span style="background:var(--text-secondary)"></span><strong>Texte secondaire</strong><span class="mono">#A9ACB3</span></div>
+      <div class="swatch"><span style="background:var(--text-primary)"></span><strong>Texte principal</strong><span class="mono">#E8E9EB</span></div>
     </div>
-    <div class="mail read">
-      <div class="bar-type bar-alire" title="Type : À lire"></div>
-      <div class="unread-dot dot-read" title="Lu"></div>
-      <div>
-        <div class="subject">Newsletter hebdo — produit <span class="from">Product Weekly</span></div>
-        <div class="oneliner">Résumé des nouveautés produit de la semaine.</div>
-        <div class="meta">
-          <span class="theme">Produit</span>
-        </div>
-      </div>
-      <div class="treatment"></div>
-      <div class="right"><span class="date">2 mars</span><span class="age age-surveiller">🕐 15 j</span></div>
+  </section>
+
+  <section>
+    <h2>Types de conversation</h2>
+    <p class="lead">Une seule marque, identique dans la liste, les onglets et le détail. Le motif double la couleur.</p>
+    <div class="tags">
+      <span class="badge b-rose"><span class="bar-type bar-action" aria-hidden="true"></span> Action à faire</span>
+      <span class="badge b-bleu"><span class="bar-type bar-alire" aria-hidden="true"></span> À lire</span>
+      <span class="badge b-violet"><span class="bar-type bar-reponse" aria-hidden="true"></span> Réponse attendue</span>
+      <span class="badge b-rose"><span class="bar-type bar-inclassable" aria-hidden="true"></span> Inclassable</span>
     </div>
-    <div class="mail">
-      <div class="bar-type bar-reponse" title="Type : Réponse attendue"></div>
-      <div class="unread-dot dot-unread" title="Non lu"></div>
-      <div>
-        <div class="subject">Contrat de maintenance — renouvellement <span class="from">Léa Martin</span></div>
-        <div class="oneliner">Renouvellement à confirmer ; le label « ZeroMail/Client » est absent de Gmail.</div>
-        <div class="meta">
-          <span class="theme">Client</span>
-        </div>
-      </div>
-      <div class="treatment"><span class="badge b-violet">⚠ Écart ouvert</span><span class="badge b-bleu">⏳ En attente</span></div>
-      <div class="right"><span class="date">16 mars</span></div>
+  </section>
+
+  <section>
+    <h2>Signaux du mail</h2>
+    <div class="tags">
+      <span class="badge b-rose"><i class="i i-late" aria-hidden="true"></i> En retard</span>
+      <span class="badge b-rose"><i class="i i-dot" aria-hidden="true"></i> Urgent</span>
+      <span class="badge b-violet"><i class="i i-half" aria-hidden="true"></i> Échéance proche</span>
+      <span class="badge b-violet-clair"><i class="i i-dashed" aria-hidden="true"></i> À vérifier</span>
+      <span class="badge b-violet"><i class="i i-wait" aria-hidden="true"></i> 32 j</span>
+      <span class="badge b-bleu"><i class="i i-clock" aria-hidden="true"></i> 15 j</span>
     </div>
-  </div>
-  <p class="note">Ordre de scan : 1. barre de type en périphérie · 2. objet (600 si non lu) · 3. one-liner · 4. méta sobre (thème) + badges d'échéance · 5. colonne « Traitement » scannable verticalement · 6. date + ancienneté colorée avec durée · 7. 📎 discret.</p>
-</section>
+    <h2>États du traitement</h2>
+    <div class="tags">
+      <span class="badge b-rose-fort"><i class="i i-x" aria-hidden="true"></i> Échec</span>
+      <span class="badge b-bleu"><i class="i i-wait" aria-hidden="true"></i> En attente</span>
+      <span class="badge b-violet"><i class="i i-refresh" aria-hidden="true"></i> En cours</span>
+      <span class="badge b-bleu"><i class="i i-check" aria-hidden="true"></i> Terminé</span>
+      <span class="badge "><i class="i i-ban" aria-hidden="true"></i> Annulé</span>
+      <span class="badge b-violet"><i class="i i-warn" aria-hidden="true"></i> Écart ouvert</span>
+      <span class="badge b-bleu"><i class="i i-check" aria-hidden="true"></i> Écart résolu</span>
+      <span class="badge "><i class="i i-task" aria-hidden="true"></i> Tâche</span>
+      <span class="badge "><i class="i i-pencil" aria-hidden="true"></i> Brouillon prêt</span>
+    </div>
+  </section>
 
-<section>
-  <h2>7. Typographie</h2>
-  <div class="typo-sample t24">Titre de page — 24px / 600</div>
-  <div class="typo-sample t18">Titre de section — 18px / 600</div>
-  <div class="typo-sample t16">Titre de carte — 16px / 600</div>
-  <div class="typo-sample t14">Corps de texte — 14px / 400. The quick brown fox jumps over the lazy dog.</div>
-  <div class="typo-sample t13">Petit — 13px, textes secondaires et métadonnées.</div>
-  <div class="typo-sample t12">Micro — 12px / 500, badges et compteurs.</div>
-  <div class="typo-sample mono">thread_18f3a2b · 2026-03-17T14:32:00+01:00 · mono pour identifiants et timestamps</div>
-</section>
+  <section>
+    <h2>Boutons</h2>
+    <div class="row">
+      <button class="btn btn-primary">Marquer comme lu</button>
+      <button class="btn"><i class="i i-refresh" aria-hidden="true"></i>Réanalyser</button>
+      <button class="btn-tertiary">Voir le payload</button>
+      <button class="btn btn-danger">Purger</button>
+      <button class="btn" disabled>Indisponible</button>
+    </div>
+  </section>
 
-<section>
-  <h2>8. Panel / carte</h2>
-  <div class="panel">
-    <div class="t16" style="margin-bottom:6px">Détail de conversation</div>
-    <div class="t13">Fond surélevé #1A1622, bordure 1px #332C40, radius 10px, padding 16–20px. Utilisé pour le détail, les formulaires et les revues de décisions. L'importance et sa justification y sont affichées.</div>
-  </div>
-</section>
+  <section>
+    <h2>Champs</h2>
+    <div class="grid-2">
+      <div class="field"><label for="s-t">Texte</label><input type="text" id="s-t" placeholder="Visio, adresse, téléphone"></div>
+      <div class="field"><span class="label" id="s-l">Liste</span><select class="dz" aria-labelledby="s-l"><option>Priorité de traitement</option><option>Date</option><option>Expéditeur</option></select></div>
+    </div>
+  </section>
 
-<p class="note" style="margin-top:32px">Prototype jetable du lot 3 — ne coche aucun critère fonctionnel (annexe B des specs). Version v4 alignée sur les retours utilisateur du dashboard.</p>
+  <section>
+    <h2>Encadrés</h2>
+    <div class="proposition"><span class="tag">Proposition en attente, sans effet</span><p>Violet : rien ne change avant validation.</p></div>
+    <div class="proposition confirm"><span class="tag"><i class="i i-warn" aria-hidden="true"></i> À trancher</span><p>Rose : un choix explicite est nécessaire, périmètre affiché.</p></div>
+  </section>
 
+  <section>
+    <h2>Typographie</h2>
+    <p style="font-size:22px;font-weight:600;letter-spacing:-.01em">Titre de page, 22 / 600</p>
+    <p style="font-size:16px;font-weight:600">Titre de section, 16 / 600</p>
+    <p>Corps et objet de mail, 14 / 400 ou 600 si non lu</p>
+    <p style="font-size:13px;color:var(--text-secondary)">Secondaire, 13 : one-liner, expéditeur, champs</p>
+    <p class="hint">Micro, 12 : dates, signaux, aides. Jamais en dessous sur grand écran.</p>
+    <p class="mono">thread_18f3a2b, 2026-03-17T14:32:00+01:00</p>
+  </section>
+
+  <section>
+    <h2>Icônes</h2>
+    <div class="tags">
+      <span class="badge"><i class="i i-inbox" aria-hidden="true"></i> inbox</span>
+      <span class="badge"><i class="i i-tag" aria-hidden="true"></i> tag</span>
+      <span class="badge"><i class="i i-history" aria-hidden="true"></i> history</span>
+      <span class="badge"><i class="i i-chat" aria-hidden="true"></i> chat</span>
+      <span class="badge"><i class="i i-sliders" aria-hidden="true"></i> sliders</span>
+      <span class="badge"><i class="i i-refresh" aria-hidden="true"></i> refresh</span>
+      <span class="badge"><i class="i i-search" aria-hidden="true"></i> search</span>
+      <span class="badge"><i class="i i-clip" aria-hidden="true"></i> clip</span>
+      <span class="badge"><i class="i i-cal" aria-hidden="true"></i> cal</span>
+      <span class="badge"><i class="i i-clock" aria-hidden="true"></i> clock</span>
+      <span class="badge"><i class="i i-wait" aria-hidden="true"></i> wait</span>
+      <span class="badge"><i class="i i-warn" aria-hidden="true"></i> warn</span>
+      <span class="badge"><i class="i i-x" aria-hidden="true"></i> x</span>
+      <span class="badge"><i class="i i-check" aria-hidden="true"></i> check</span>
+      <span class="badge"><i class="i i-pencil" aria-hidden="true"></i> pencil</span>
+      <span class="badge"><i class="i i-task" aria-hidden="true"></i> task</span>
+      <span class="badge"><i class="i i-chev" aria-hidden="true"></i> chev</span>
+      <span class="badge"><i class="i i-left" aria-hidden="true"></i> left</span>
+      <span class="badge"><i class="i i-ext" aria-hidden="true"></i> ext</span>
+      <span class="badge"><i class="i i-undo" aria-hidden="true"></i> undo</span>
+      <span class="badge"><i class="i i-lock" aria-hidden="true"></i> lock</span>
+      <span class="badge"><i class="i i-image" aria-hidden="true"></i> image</span>
+      <span class="badge"><i class="i i-pin" aria-hidden="true"></i> pin</span>
+      <span class="badge"><i class="i i-flag" aria-hidden="true"></i> flag</span>
+      <span class="badge"><i class="i i-info" aria-hidden="true"></i> info</span>
+      <span class="badge"><i class="i i-split" aria-hidden="true"></i> split</span>
+      <span class="badge"><i class="i i-ban" aria-hidden="true"></i> ban</span>
+      <span class="badge"><i class="i i-late" aria-hidden="true"></i> late</span>
+      <span class="badge"><i class="i i-dot" aria-hidden="true"></i> dot</span>
+      <span class="badge"><i class="i i-half" aria-hidden="true"></i> half</span>
+      <span class="badge"><i class="i i-dashed" aria-hidden="true"></i> dashed</span>
+    </div>
+  </section>
+</main>
+
+<script src="proto.js"></script>
 </body>
 </html>

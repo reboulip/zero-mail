@@ -1,5 +1,5 @@
 // Tests du lot 1 — socle SQLite (schéma D6, seed de démo, init/reset/check).
-// Exécution : node --test tests/
+// Exécution : node --test
 // Zéro dépendance : node:test + node:assert natifs. Bases de test jetables
 // dans le dossier temporaire de l'OS, jamais dans app/data/.
 import { test } from 'node:test';
@@ -57,7 +57,7 @@ const DEMO_COUNTS = { mails: 7, calendar_events: 3, proposed_slots: 2, labels: 3
 
 test('init crée toutes les tables du schéma D6', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   const tables = db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -70,7 +70,7 @@ test('init crée toutes les tables du schéma D6', (t) => {
 
 test('la table mails expose les colonnes prévues par D6', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   const cols = db.prepare("SELECT name FROM pragma_table_info('mails')").all().map((r) => r.name);
   assert.deepEqual(
@@ -92,7 +92,7 @@ test('la connexion active le mode WAL et busy_timeout (D1)', (t) => {
 
 test('le seed de démo peuple les tables avec le jeu attendu', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   assert.deepEqual(counts(db), DEMO_COUNTS);
   const meta = Object.fromEntries(
@@ -104,7 +104,7 @@ test('le seed de démo peuple les tables avec le jeu attendu', (t) => {
 
 test('le jeu de démo couvre priorités, états de lecture et threads', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
 
   const dist = Object.fromEntries(
@@ -125,8 +125,8 @@ test('le jeu de démo couvre priorités, états de lecture et threads', (t) => {
 
 test('init est idempotent : un second init ne duplique pas le seed', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
-  const second = initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
+  const second = initDb(tmp.dbPath, { now: NOW, demo: true });
   assert.equal(second.seeded, false);
   const db = tmp.open();
   assert.deepEqual(counts(db), DEMO_COUNTS);
@@ -134,13 +134,13 @@ test('init est idempotent : un second init ne duplique pas le seed', (t) => {
 
 test('init ne touche pas à une base déjà remplie', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   db.prepare(
     "INSERT INTO mails (id, thread_id, sender, subject, date, unread) VALUES ('mail-x', 'thread-x', 'X <x@example.com>', 'Sujet', '2025-01-15T00:00:00Z', 1)",
   ).run();
 
-  const second = initDb(tmp.dbPath, { now: NOW });
+  const second = initDb(tmp.dbPath, { now: NOW, demo: true });
   assert.equal(second.seeded, false);
   const db2 = tmp.open();
   assert.equal(db2.prepare('SELECT COUNT(*) AS n FROM mails').get().n, 8);
@@ -149,14 +149,14 @@ test('init ne touche pas à une base déjà remplie', (t) => {
 
 test('reset supprime la base et la recrée avec le jeu de démo', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   db.prepare(
     "INSERT INTO mails (id, thread_id, sender, subject, date, unread) VALUES ('mail-x', 'thread-x', 'X <x@example.com>', 'Sujet', '2025-01-15T00:00:00Z', 1)",
   ).run();
   db.close();
 
-  resetDb(tmp.dbPath, { now: NOW });
+  resetDb(tmp.dbPath, { now: NOW, yes: true, demo: true });
   const db2 = tmp.open();
   assert.deepEqual(counts(db2), DEMO_COUNTS);
   assert.equal(db2.prepare("SELECT COUNT(*) AS n FROM mails WHERE id = 'mail-x'").get().n, 0);
@@ -164,7 +164,7 @@ test('reset supprime la base et la recrée avec le jeu de démo', (t) => {
 
 test('une priorité hors whitelist est refusée par la contrainte CHECK', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   assert.throws(
     () => db.prepare(
@@ -176,7 +176,7 @@ test('une priorité hors whitelist est refusée par la contrainte CHECK', (t) =>
 
 test('unread hors {0, 1} est refusé par la contrainte CHECK', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   assert.throws(
     () => db.prepare(
@@ -188,7 +188,7 @@ test('unread hors {0, 1} est refusé par la contrainte CHECK', (t) => {
 
 test('decisions : statut pending par défaut, cycle de vie valide, statut invalide refusé (D2)', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
 
   const ins = db.prepare(
@@ -213,7 +213,7 @@ test('decisions : statut pending par défaut, cycle de vie valide, statut invali
 
 test('les dates du seed sont ISO 8601 valides et cohérentes', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
 
   for (const r of db.prepare('SELECT date FROM mails').all()) {
@@ -232,8 +232,8 @@ test('les dates du seed sont ISO 8601 valides et cohérentes', (t) => {
 test('le seed est déterministe pour une même horloge', (t) => {
   const tmpA = tempDb(t);
   const tmpB = tempDb(t);
-  initDb(tmpA.dbPath, { now: NOW });
-  initDb(tmpB.dbPath, { now: NOW });
+  initDb(tmpA.dbPath, { now: NOW, demo: true });
+  initDb(tmpB.dbPath, { now: NOW, demo: true });
   const dbA = tmpA.open();
   const dbB = tmpB.open();
   assert.deepEqual(
@@ -244,7 +244,7 @@ test('le seed est déterministe pour une même horloge', (t) => {
 
 test('proposed_labels est du JSON valide référençant des labels existants', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   const labelNames = new Set(db.prepare('SELECT name FROM labels').all().map((r) => r.name));
   const rows = db.prepare('SELECT proposed_labels FROM mails WHERE proposed_labels IS NOT NULL').all();
@@ -260,7 +260,7 @@ test('proposed_labels est du JSON valide référençant des labels existants', (
 
 test('les créneaux proposés ne chevauchent aucun événement', (t) => {
   const tmp = tempDb(t);
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   const db = tmp.open();
   const events = db.prepare('SELECT start, end FROM calendar_events').all()
     .map((r) => [Date.parse(r.start), Date.parse(r.end)]);
@@ -277,7 +277,7 @@ test('isEmptyDb distingue base neuve et base remplie', (t) => {
   const tmp = tempDb(t);
   const db = tmp.open();
   assert.equal(isEmptyDb(db), true, 'base sans schéma considérée vide');
-  initDb(tmp.dbPath, { now: NOW });
+  initDb(tmp.dbPath, { now: NOW, demo: true });
   assert.equal(isEmptyDb(db), false);
 });
 
@@ -286,7 +286,7 @@ test('CLI : init, check et reset bout en bout sur une base neuve', (t) => {
   const dbPath = join(dir, 'cli.db');
   t.after(() => rmSync(dir, { recursive: true, force: true }));
 
-  let r = spawnSync(process.execPath, [SCRIPT, 'init', '--db', dbPath], { encoding: 'utf8' });
+  let r = spawnSync(process.execPath, [SCRIPT, 'init', '--demo', '--db', dbPath], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(existsSync(dbPath), 'fichier base créé');
 
@@ -295,7 +295,7 @@ test('CLI : init, check et reset bout en bout sur une base neuve', (t) => {
   assert.match(r.stdout, /mails/);
   assert.match(r.stdout, /7/, 'le contrôle affiche le volume de mails de démo');
 
-  r = spawnSync(process.execPath, [SCRIPT, 'reset', '--db', dbPath], { encoding: 'utf8' });
+  r = spawnSync(process.execPath, [SCRIPT, 'reset', '--yes', '--demo', '--db', dbPath], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
 });
 

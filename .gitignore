@@ -1,10 +1,6 @@
-# Base SQLite et données personnelles : jamais commitées
-app/data/*.db
-app/data/*.db-wal
-app/data/*.db-shm
-
-# Staging JSON (exports temporaires)
-app/data/export-*.json
+# Données locales, bases, sauvegardes et staging : jamais commités
+app/data/*
+!app/data/.gitkeep
 
 # Logs techniques
 logs/
