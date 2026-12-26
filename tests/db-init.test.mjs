@@ -47,13 +47,13 @@ test('init refuse une version de schéma inconnue sans la rétrograder ni seed',
   const dbPath = tempPath(t);
   const db = openDb(dbPath);
   createSchema(db);
-  db.prepare("UPDATE meta SET value = '2' WHERE key = 'schema_version'").run();
+  db.prepare("UPDATE meta SET value = '99' WHERE key = 'schema_version'").run();
   db.close();
 
-  assert.throws(() => initDb(dbPath, { now: NOW, demo: true }), /2.*non supportée|non supportée.*2/);
+  assert.throws(() => initDb(dbPath, { now: NOW, demo: true }), /99.*non supportée|non supportée.*99/);
 
   const current = openDb(dbPath, { readOnly: true });
-  assert.equal(current.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get().value, '2');
+  assert.equal(current.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get().value, '99');
   assert.equal(current.prepare('SELECT COUNT(*) AS n FROM mails').get().n, 0);
   current.close();
 });

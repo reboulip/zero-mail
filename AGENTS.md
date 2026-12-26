@@ -1,7 +1,7 @@
 # AGENTS.md — zero-mail
 
 Ce fichier s'applique à tous les agents Vibe travaillant dans ce dépôt.
-Les décisions d'architecture D1–D6 dans `docs/architecture.md` et le découpage
+Les décisions d'architecture D1–D7 dans `docs/architecture.md` et le découpage
 en lots dans `docs/plan-lots.md` font partie de ces règles.
 
 ## 1. Langue et communication
@@ -35,7 +35,7 @@ clé, token ou identifiant OAuth ne doit être commité.
 - Staging JSON jetable dans `app/data/`, préfixe `export-`, jamais commité.
 - Logs techniques dans un fichier avec purge/rotation (D3), pas en base.
 
-## 4. Architecture et sécurité — rappels D1–D6
+## 4. Architecture et sécurité — rappels D1–D7
 
 - **D1 — local d'abord** : l'app lit la base SQLite locale et n'appelle **aucun
   service externe**. Le skill Vibe ingère les données réelles dans cette base.
@@ -63,6 +63,9 @@ clé, token ou identifiant OAuth ne doit être commité.
   l'état distant avant de rejouer une opération.
 - **D6 — migrations** : toute évolution du schéma passe par une migration
   versionnée avec sauvegarde locale, sans `reset` et sans invention de données.
+- **D7 — serveur HTTP local** : écoute sur `127.0.0.1:4319` uniquement, `Host`
+  et `Origin` en allowlist, écritures JSON, statique limité à `app/public/` et
+  `app/src/`, `app/data/` jamais servi et CSP restrictive (SF-104).
 
 ## 5. Structure du projet
 
@@ -153,7 +156,7 @@ zero-mail/
 ## 11. Documentation et licence
 
 - `README.md` : présentation, état d'avancement et commandes.
-- `docs/architecture.md` : décisions D1–D6 ; toute évolution y est documentée.
+- `docs/architecture.md` : décisions D1–D7 ; toute évolution y est documentée.
 - `docs/plan-lots.md` : périmètre et critères d'acceptation des lots.
 - `docs/specs-fonctionnelles.md` : critères cochables et preuves.
 - `docs/design.md` : décisions graphiques et prototypes validés.
@@ -178,6 +181,6 @@ node scripts/version.mjs check
 # Lancer tous les tests
 node --test
 
-# Lancer l'app locale lorsque le lot 4 l'aura créée
+# Lancer l'app locale sur http://localhost:4319 (loopback uniquement)
 node scripts/serve.mjs
 ```

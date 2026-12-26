@@ -109,3 +109,37 @@ Attendu : `schema_version` = 1, `sync_requested` = 0, `seeded_at` = date du seed
 JSON des labels, cohérence des dates), l'idempotence de `init`, le `reset`, les
 contraintes CHECK et la CLI bout en bout. Les tests utilisent des bases
 jetables dans le dossier temporaire : ils ne touchent jamais `app/data/`.
+
+
+---
+
+## Contrôle du schéma courant v2 après migration (lot 4)
+
+`node scripts/db.mjs check` ajoute les requêtes suivantes lorsque `schema_version = 2`.
+Les tables legacy sont conservées pour la traçabilité de la migration ; l'application
+lit le contrat logique ci-dessous.
+
+```sql
+SELECT 'conversations' AS table_name, COUNT(*) AS n FROM conversations
+UNION ALL SELECT 'messages', COUNT(*) FROM messages
+UNION ALL SELECT 'analyses', COUNT(*) FROM analyses
+UNION ALL SELECT 'drafts', COUNT(*) FROM drafts
+UNION ALL SELECT 'tasks', COUNT(*) FROM tasks
+UNION ALL SELECT 'requests', COUNT(*) FROM requests;
+
+SELECT needs_revalidation, COUNT(*) AS n FROM analyses GROUP BY needs_revalidation;
+SELECT status, COUNT(*) AS n FROM projection_gaps GROUP BY status;
+SELECT key, value, version, updated_at FROM settings ORDER BY key;
+```
+
+Sur une base de démo migrée, les volumes attendus sont `conversations` 6, `messages` 7,
+`analyses` 6, `drafts` 1, `tasks` 0 et `requests` 0. Les six analyses legacy sont
+marquées à revalider, les anciens créneaux sont marqués `revalidate`, et les réglages
+par défaut SF-090 sont présents. `sync_requested` est preservé dans `meta` sans créer
+de demande d'application.
+
+La commande `node scripts/db.mjs migrate` produit une sauvegarde
+`zero-mail-backup-<horodatage>.sqlite` et un rapport `zero-mail-migration-<horodatage>.json`
+dans le dossier de la base. Ces fichiers sont exclus du commit par `.gitignore` et créés
+avec des permissions `600`. Le rapport contient uniquement des volumes, compteurs de
+conflits et champs à revalider, sans contenu de mail ni identifiant de thread.

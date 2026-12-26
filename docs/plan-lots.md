@@ -11,7 +11,7 @@ puis développement en TDD.
 ## Phase 0 — Architecture & cadrage (session de cadrage, terminée)
 
 - Arborescence, README, AGENTS.md.
-- Décisions d'architecture D1 à D6 enregistrées dans `docs/architecture.md`.
+- Décisions d'architecture D1 à D7 enregistrées dans `docs/architecture.md`.
 - Présent plan des lots validé.
 
 ## Lot 1 — Data & socle SQLite (sans l'app)
@@ -47,13 +47,11 @@ puis développement en TDD.
 
 ## Lot 3 — Design graphique général
 
-**Statut : terminé — validé utilisateur le 2026-12-23.** Prototypes 00→07 validés
-écran par écran, `docs/design.md` finalisé (décisions D-01→D-13), specs SF-098→101
-amendées (agenda personnel : durées larges, lieu, chevauchements signalés).
-
-**Revue du 2026-12-24 : critère rouvert pour les compléments D-15.** La planche 08
-propose les maquettes manquantes du ticket #9, sans validation présumée. Le lot 3 ne
-sera de nouveau clos que lorsque chaque élément sera validé ou explicitement reporté.
+**Statut : terminé — D-01→D-13 validées le 2026-12-23, D-14 et D-15 validées le
+2026-12-24.** Prototypes 00→08 validés, `docs/design.md` finalisé (D-01→D-15), specs
+SF-098→101 amendées (agenda personnel : durées larges, lieu, chevauchements signalés).
+La v7 et les neuf compléments du ticket #9 sont validés ; le libellé « Marquer comme
+phishing manqué — retour local » lève l'ambiguïté avec un signalement Gmail.
 
 - **Objectif** : fixer le style visuel et prototyper les écrans **avant** le
   développement.
@@ -66,14 +64,16 @@ sera de nouveau clos que lorsque chaque élément sera validé ou explicitement 
 
 ## Lot 4 — Développement de l'app et migration D6 (TDD)
 
+**Statut : implémentation terminée — migration, serveur sécurisé et frontend local documentés dans `docs/preuves-lot-4.md` ; 95 tests verts. Revue visuelle utilisateur à planifier.**
+
 - **Objectif** : implémenter l'app selon les spécifications (lot 2) et le design
   (lot 3), **en TDD**, et migrer le socle initial vers le contrat logique D6 sans
   réinitialisation.
 - Livrables : `scripts/serve.mjs`, frontend (`app/public/`, `app/src/`), tests
   automatisés, migration versionnée de `scripts/db.mjs` avec sauvegarde locale,
   rapport et mapping de l'annexe A des spécifications, lecture de la base migrée.
-- Dépendances : lots 1, 2 et 3, ainsi que la validation préalable de SF-104
-  (proposition de revue du 2026-12-24) pour la sécurité du serveur local.
+- Dépendances : lots 1, 2 et 3, SF-104/D7 et l'amendement SF-066, validés le
+  2026-12-24.
 - Critère d'acceptation : les critères côté app sont cochés avec test automatisé ou
   vérification manuelle documentée ; SF-066 et les tests de migration, y compris
   conflits, sauvegarde et absence de rejeu distant, sont verts. Les tests HTTP de
@@ -84,9 +84,11 @@ sera de nouveau clos que lorsque chaque élément sera validé ou explicitement 
 
 ## Lot 5 — Ingestion, traitements IA et lectures Calendar par le skill
 
+**Statut : implémentation locale terminée — 116 tests verts et preuves dans `docs/preuves-lot-5.md`. Les validations avec de vrais connecteurs, la revue visuelle et quelques critères explicitement listés restent ouverts.**
+
 - **Objectif** : le skill Vibe alimente la base migrée avec les données réelles et
   exécute les traitements locaux et lectures ciblées spécifiés.
-- Livrables : SKILL.md aligné sur D1–D6 et les spécifications (SQLite au lieu des
+- Livrables : SKILL.md aligné sur D1–D7 et les spécifications (SQLite au lieu des
   exports JSON finaux), `scripts/ingest.mjs` avec normalisation UTC via `toUtcIso()`,
   cache versionné, classification et thèmes, collecte REX avec rapport et propositions appliquées uniquement après
   validation explicite et avec annulation possible, assainissement, aperçu ciblé de
@@ -101,6 +103,8 @@ sera de nouveau clos que lorsque chaque élément sera validé ou explicitement 
   sans validation explicite.
 
 ## Lot 6 — Registre des décisions & boucle de validation
+
+**Statut : implémentation locale terminée — 138 tests verts avec adaptateurs factices et preuves dans `docs/preuves-lot-6.md`. Aucun appel Gmail/Calendar réel ; la validation connecteur et la revue visuelle restent à planifier.**
 
 - **Objectif** : les actions du dashboard sont tracées puis exécutées côté Gmail
   sur demande explicite, après revue ; Calendar reste en lecture seule.
@@ -121,6 +125,12 @@ sera de nouveau clos que lorsque chaque élément sera validé ou explicitement 
 
 ## Lot 7 — Durcissement
 
+**Statut : implémentation locale terminée — 170 tests verts, schéma v5 et preuves dans
+`docs/preuves-lot-7.md`. 102/104 critères sont cochés ; SF-055 et SF-056 restent
+ouvertes pour validation avec le connecteur Gmail réel. Le lot 7 est le dernier lot de
+développement planifié ; la revue utilisateur et ces validations externes ne constituent
+pas un lot 8.**
+
 - **Objectif** : robustesse, sécurité et documentation finale.
 - Livrables : `docs/test-plan.md`, tests d'idempotence, reprise après crash et
   migration, tests d'injection/XSS/pièces jointes, purges du cache et du REX,
@@ -130,7 +140,7 @@ sera de nouveau clos que lorsque chaque élément sera validé ou explicitement 
 - Dépendances : lot 6.
 - Critère d'acceptation : tous les tests du plan passent ; les rotations et purges
   produisent les rapports attendus ; aucune donnée personnelle n'est commitable ;
-  les 103 cases sont cochées avec une preuve automatisée ou manuelle documentée.
+  les 104 cases sont cochées avec une preuve automatisée ou manuelle documentée.
 
 La répartition détaillée des preuves est donnée en annexe B des spécifications. Un
 prototype du lot 3 ne coche à lui seul aucun critère fonctionnel.
