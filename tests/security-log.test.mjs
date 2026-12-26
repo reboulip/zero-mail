@@ -5,7 +5,6 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  statSync,
   utimesSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +15,7 @@ import {
   sanitizeSecurityMetadata,
   writeSecurityLog,
 } from '../scripts/security-log.mjs';
+import { POSIX_PERMISSIONS, assertPosixMode } from './platform-helpers.mjs';
 
 const NOW = Date.parse('2026-03-17T12:00:00.000Z');
 
@@ -49,7 +49,7 @@ test('les métadonnées de sécurité sont en allowlist et les identifiants hach
   assert.equal(Object.hasOwn(metadata, 'nested'), false);
 });
 
-test('les logs excluent secrets et charges, puis tournent avec un nombre de fichiers borné', (t) => {
+test('les logs excluent secrets et charges, puis tournent avec un nombre de fichiers borné', async (t) => {
   const dir = tempDir(t);
   for (let index = 0; index < 30; index++) {
     writeSecurityLog(dir, 'sync_error', {
@@ -66,8 +66,10 @@ test('les logs excluent secrets et charges, puis tournent avec un nombre de fich
   const output = contents(dir);
   assert.doesNotMatch(output, /thread-secret|secret-|charge-malveillante|token|payload/);
   assert.match(output, /sync_error/);
-  assert.equal(statSync(dir).mode & 0o777, 0o700);
-  for (const name of files) assert.equal(statSync(join(dir, name)).mode & 0o777, 0o600);
+  await t.test('permissions POSIX des logs', POSIX_PERMISSIONS, () => {
+    assertPosixMode(dir, 0o700);
+    for (const name of files) assertPosixMode(join(dir, name), 0o600);
+  });
   const report = rotateSecurityLogs(dir, { now: NOW + 60_000, maxBytes: 240, maxFiles: 3 });
   assert.equal(report.files, readdirSync(dir).length);
   assert.ok(report.files <= 3);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,7 @@ import {
   purgeDecisions,
   purgeRex,
 } from '../scripts/retention.mjs';
+import { POSIX_PERMISSIONS, assertPosixMode } from './platform-helpers.mjs';
 
 const NOW = Date.parse('2026-03-17T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -106,7 +107,7 @@ test('les décisions sont purgées seulement manuellement et les réinitialisati
   db.close();
 });
 
-test('évaluation automatique et CLI produit un rapport privé sans contenu sensible', (t) => {
+test('évaluation automatique et CLI produit un rapport privé sans contenu sensible', async (t) => {
   const { db, dbPath, dir } = fixture(t);
   addRex(db, 1, iso(NOW - 100 * DAY));
   const evaluated = evaluateRetention(db, { now: NOW });
@@ -122,7 +123,9 @@ test('évaluation automatique et CLI produit un rapport privé sans contenu sens
   const files = readdirSync(reportDir);
   assert.equal(files.length, 1);
   const path = join(reportDir, files[0]);
-  assert.equal(statSync(path).mode & 0o777, 0o600);
+  await t.test('permission POSIX 600 du rapport', POSIX_PERMISSIONS, () => {
+    assertPosixMode(path, 0o600);
+  });
   const report = readFileSync(path, 'utf8');
   assert.doesNotMatch(report, /thread-001|Alice|Bonjour/);
   assert.match(report, /"cache"/);

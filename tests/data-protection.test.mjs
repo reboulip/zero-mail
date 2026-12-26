@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { initDb, openDb, resetDb } from '../scripts/db.mjs';
+import { POSIX_PERMISSIONS, assertPosixMode } from './platform-helpers.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../scripts/db.mjs', import.meta.url));
@@ -66,7 +67,7 @@ test('reset sans --yes refuse la suppression et affiche les volumes', (t) => {
   db.close();
 });
 
-test('reset avec --yes sauvegarde les données avant de recréer la base', (t) => {
+test('reset avec --yes sauvegarde les données avant de recréer la base', async (t) => {
   const dbPath = join(tempDir(t), 'test.db');
   initDb(dbPath, { now: NOW, demo: true });
   addPrivateData(dbPath);
@@ -74,7 +75,9 @@ test('reset avec --yes sauvegarde les données avant de recréer la base', (t) =
   const result = resetDb(dbPath, { now: NOW, yes: true, demo: true });
   assert.ok(result.backupPath);
   assert.ok(existsSync(result.backupPath));
-  assert.equal(statSync(result.backupPath).mode & 0o777, 0o600);
+  await t.test('permission POSIX 600 de la sauvegarde', POSIX_PERMISSIONS, () => {
+    assertPosixMode(result.backupPath, 0o600);
+  });
 
   const backup = openDb(result.backupPath, { readOnly: true });
   assert.equal(backup.prepare("SELECT COUNT(*) AS n FROM mails WHERE id = 'mail-private'").get().n, 1);
@@ -87,13 +90,15 @@ test('reset avec --yes sauvegarde les données avant de recréer la base', (t) =
   current.close();
 });
 
-test('les nouveaux répertoires et fichiers de base sont privés', (t) => {
+test('openDb crée les répertoires et fichiers de base', async (t) => {
   const dbPath = join(tempDir(t), 'private', 'zero-mail.db');
   const db = openDb(dbPath);
   db.close();
 
-  assert.equal(statSync(dirname(dbPath)).mode & 0o777, 0o700);
-  assert.equal(statSync(dbPath).mode & 0o777, 0o600);
+  await t.test('permissions POSIX 700 et 600', POSIX_PERMISSIONS, () => {
+    assertPosixMode(dirname(dbPath), 0o700);
+    assertPosixMode(dbPath, 0o600);
+  });
 });
 
 test('la CLI reset sans --yes sort en erreur sans toucher à la base', (t) => {

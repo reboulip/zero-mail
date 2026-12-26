@@ -1,7 +1,8 @@
 # Plan de tests — zero-mail
 
 **Version du référentiel :** lot 7, schéma SQLite v5, SemVer `0.1.0`.
-**Dernière exécution locale :** 2026-12-24, **170 tests réussis, 0 échec**.
+**Dernière exécution locale du hotfix de portabilité :** **176 tests réussis, 0 échec,
+0 test ignoré sur Ubuntu**. Le résultat historique du lot 7 reste consigné en section 5.
 
 ## 1. Environnement et limites
 
@@ -16,6 +17,18 @@
 Une case fonctionnelle n'est cochée que si un test automatisé ou une vérification
 manuelle documentée couvre son critère. Un prototype graphique ne constitue pas une
 preuve fonctionnelle.
+
+### Portabilité Ubuntu et Windows
+
+- La CI exécute le job `test` sur Ubuntu et `test-windows` sur Windows avec Node.js 26.
+- Sous Windows, cinq sous-tests vérifiant les modes POSIX `600`/`700` sont explicitement
+  `skipped` : Windows ne représente pas ces bits dans `statSync`.
+- Le test de symlink sortant est isolé des autres tests HTTP. Il est `skipped` uniquement
+  si Windows refuse sa création avec `EPERM` ; traversal, fichiers cachés, `data`,
+  Host/Origin, JSON, CSP et routes restent testés.
+- `chmodSync` ne configure pas des ACL Windows équivalentes à POSIX. La confidentialité
+  contre les autres comptes Windows n'est donc pas garantie : utiliser un dossier du
+  profil utilisateur déjà restreint. Cette limite ne coche aucun critère supplémentaire.
 
 ## 2. Commandes
 

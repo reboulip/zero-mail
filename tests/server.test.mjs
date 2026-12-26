@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { platform, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { SCHEMA_VERSION, createInitialSchema, initDb, openDb } from '../scripts/db.mjs';
@@ -14,7 +14,7 @@ const WRITE_HEADERS = {
   'Content-Type': 'application/json',
 };
 
-async function fixture(t, { legacy = false } = {}) {
+async function fixture(t, { legacy = false, symlink = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'zero-mail-server-'));
   const publicDir = join(dir, 'public');
   const srcDir = join(dir, 'src');
@@ -27,7 +27,15 @@ async function fixture(t, { legacy = false } = {}) {
   writeFileSync(join(srcDir, '.hidden'), 'hidden');
   writeFileSync(join(dir, 'secret.txt'), 'NE PAS SERVIR');
   writeFileSync(join(dataDir, 'secret.txt'), 'NE PAS SERVIR');
-  symlinkSync(join(dir, 'secret.txt'), join(publicDir, 'leak.txt'));
+  let symlinkError = null;
+  if (symlink) {
+    try {
+      symlinkSync(join(dir, 'secret.txt'), join(publicDir, 'leak.txt'));
+    } catch (error) {
+      if (error.code !== 'EPERM' || platform() !== 'win32') throw error;
+      symlinkError = error;
+    }
+  }
 
   const dbPath = join(dataDir, 'zero-mail.db');
   if (legacy) {
@@ -87,7 +95,7 @@ async function fixture(t, { legacy = false } = {}) {
     });
   }
 
-  return { dir, dbPath, server, port, request };
+  return { dir, dbPath, server, port, request, symlinkError };
 }
 
 test('le serveur écoute en loopback et sert les racines autorisées avec une CSP', async (t) => {
@@ -173,7 +181,7 @@ test('les écritures exigent Origin et JSON, puis valident le corps', async (t) 
   db.close();
 });
 
-test('la traversal, les fichiers cachés, data et les symlinks sortants ne sont jamais servis', async (t) => {
+test('la traversal, les fichiers cachés et data ne sont jamais servis', async (t) => {
   const { request } = await fixture(t);
   for (const path of [
     '/../data/secret.txt',
@@ -185,12 +193,22 @@ test('la traversal, les fichiers cachés, data et les symlinks sortants ne sont 
     '/src/.hidden',
     '/src/%00',
     '/data/zero-mail.db',
-    '/leak.txt',
   ]) {
     const response = await request(path);
     assert.notEqual(response.status, 200, path);
     assert.doesNotMatch(response.text, /NE PAS SERVIR|hidden/, path);
   }
+});
+
+test('les symlinks sortants ne sont jamais servis', async (t) => {
+  const { request, symlinkError } = await fixture(t, { symlink: true });
+  if (symlinkError) {
+    t.skip(`Création de symlink refusée par Windows : ${symlinkError.code}`);
+    return;
+  }
+  const response = await request('/leak.txt');
+  assert.notEqual(response.status, 200);
+  assert.doesNotMatch(response.text, /NE PAS SERVIR/);
 });
 
 test('les réglages HTTP sont persistants, validés et réinitialisables sans effet métier', async (t) => {

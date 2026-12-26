@@ -73,8 +73,10 @@ décision documentée ici.
   applique une allowlist de métadonnées, hache les identifiants distants et exclut
   corps, tokens, cookies et charges.
 - **Purge/rotation obligatoire** pour éviter l'excès de volume à terme : rotation par
-  taille et par âge, nombre de fichiers borné, rapports de volumes seuls, fichiers
-  en `600` et dossiers en `700`.
+  taille et par âge, nombre de fichiers borné, rapports de volumes seuls. Sur POSIX,
+  les fichiers sont en `600` et les dossiers en `700`. Sous Windows, ces modes ne
+  configurent pas des ACL équivalentes : utiliser un dossier du profil utilisateur
+  déjà restreint ; le renforcement des ACL Windows reste à implémenter.
 
 ## D4 — Demandes explicites et boucle planifiée
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -14,6 +14,7 @@ import {
   openDb,
   seedDemo,
 } from '../scripts/db.mjs';
+import { POSIX_PERMISSIONS, assertPosixMode } from './platform-helpers.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/db.mjs', import.meta.url));
 const NOW = Date.parse('2026-03-17T12:00:00.000Z');
@@ -38,7 +39,7 @@ function meta(db) {
   return Object.fromEntries(db.prepare('SELECT key, value FROM meta').all().map(row => [row.key, row.value]));
 }
 
-test('la migration sauvegarde la v1 et préserve les données sans exécution sortante', (t) => {
+test('la migration sauvegarde la v1 et préserve les données sans exécution sortante', async (t) => {
   const { dir, dbPath } = legacyDb(t);
   const legacy = openDb(dbPath);
   legacy.prepare("UPDATE meta SET value = '1' WHERE key = 'sync_requested'").run();
@@ -53,7 +54,9 @@ test('la migration sauvegarde la v1 et préserve les données sans exécution so
   assert.equal(SCHEMA_VERSION, '5');
   assert.ok(existsSync(result.backupPath));
   assert.ok(existsSync(result.reportPath));
-  assert.equal(statSync(result.reportPath).mode & 0o777, 0o600);
+  await t.test('permission POSIX 600 du rapport de migration', POSIX_PERMISSIONS, () => {
+    assertPosixMode(result.reportPath, 0o600);
+  });
 
   const backup = openDb(result.backupPath, { readOnly: true });
   assert.equal(meta(backup).schema_version, '1');

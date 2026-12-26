@@ -145,9 +145,13 @@ zero-mail/
 
 ## 10. CI et protection de `main`
 
-- `.github/workflows/ci.yml` exécute le job `test` : `node scripts/version.mjs check`
-  puis `node --test`, sur les pushs et PR vers `main` et `develop`.
-- Règle cible : `main` exige une **PR** et le check **`test` strict** avant fusion.
+- `.github/workflows/ci.yml` exécute les jobs `test` sur Ubuntu et `test-windows`
+  sur Windows : `node scripts/version.mjs check` puis `node --test`, sur les pushs
+  et PR vers `main` et `develop`.
+- Sous Windows, les sous-tests de modes POSIX sont explicitement ignorés et le test
+  de symlink l'est seulement si l'OS refuse sa création ; les autres tests restent actifs.
+- Règle cible : `main` exige une **PR** et les checks **`test` et `test-windows`
+  stricts** avant fusion.
 - Les force-pushs et suppressions de `main` seront interdits une fois la protection
   effectivement appliquée.
 - Ne pas contourner une CI rouge ou absente : corriger la cause ou demander une
