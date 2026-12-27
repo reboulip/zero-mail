@@ -48,11 +48,17 @@ des arguments CLI `--source` et `--target`, désormais couverte par `install.tes
 Revue visuelle effectuée sur les PNG générés : à 256 pixels, l'enveloppe ouverte vide
 et l'étincelle sont distinctes ; à 32 pixels, l'enveloppe et sa marque restent lisibles.
 
+## Résultat CI
+
+Le [run CI #52077577112](https://github.com/reboulip/zero-mail/actions/runs/52077577112)
+est vert sur Ubuntu et Windows. Le job Windows compte **193 tests, 188 réussites,
+0 échec et 5 ignorés** correspondant aux modes POSIX. Le test de bootstrap a compilé
+le launcher C# et créé le raccourci dans un dossier jetable. Le premier échec Windows,
+causé par les CRLF du SVG, a été corrigé dans `59ebfb4` en normalisant uniquement la
+comparaison du fichier texte.
+
 ## Limites et validations restantes
 
-- Le sandbox Linux ne dispose ni de PowerShell ni du compilateur C# Windows. Le test
-  `bootstrap Windows compile le launcher et crée son raccourci` devra être exécuté par
-  le job `test-windows`.
 - Aucune installation sur le profil Windows réel n'a été faite depuis ce sprint.
   Les étapes de `docs/test-plan.md` restent à exécuter avec une copie jetable des
   données avant la première release.

@@ -2,8 +2,9 @@
 
 **Version du référentiel :** lot 8, schéma SQLite v5, SemVer `0.1.0`.
 **Dernière exécution locale du lot 8 :** **193 tests, 192 réussites, 0 échec, 1 test
-Windows ignoré sur Ubuntu**. Le résultat du hotfix de portabilité (**176 tests réussis**)
-et l'historique du lot 7 restent consignés en section 5.
+Windows ignoré sur Ubuntu**. **CI #52077577112 verte sur Ubuntu et Windows** ; le job
+Windows compte 188 réussites et 5 ignorés POSIX. Le résultat du hotfix de portabilité
+(**176 tests réussis**) et l'historique du lot 7 restent consignés en section 5.
 
 ## 1. Environnement et limites
 

@@ -143,7 +143,7 @@ fonctionnel ; le lot 8, validé séparément, couvre l'installation et le launch
 
 ## Lot 8 — Installation Windows, launcher et identité
 
-**Statut : périmètre validé utilisateur ; implémentation terminée avec 193 tests locaux, 192 réussites et 1 test Windows ignoré sous Linux. Preuves dans `docs/preuves-lot-8.md` ; validation Windows CI et sur la machine réelle restantes.**
+**Statut : périmètre validé utilisateur ; implémentation terminée et CI Ubuntu/Windows verte. Preuves dans `docs/preuves-lot-8.md` ; validation sur la machine Windows réelle restante.**
 
 - **Objectif** : installer ou mettre à jour zero-mail depuis un tag sur `main`, sans
   dépender d'un clone, en séparant strictement code, données réelles et tests.
