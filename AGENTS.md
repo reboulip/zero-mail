@@ -1,7 +1,7 @@
 # AGENTS.md — zero-mail
 
 Ce fichier s'applique à tous les agents Vibe travaillant dans ce dépôt.
-Les décisions d'architecture D1–D7 dans `docs/architecture.md` et le découpage
+Les décisions d'architecture D1–D8 dans `docs/architecture.md` et le découpage
 en lots dans `docs/plan-lots.md` font partie de ces règles.
 
 ## 1. Langue et communication
@@ -28,14 +28,16 @@ clé, token ou identifiant OAuth ne doit être commité.
   framework, sans build et sans dépendance npm.
 - Serveur et scripts : Node.js récent avec `node:sqlite` natif, module `http`,
   port 4319 par défaut.
-- Stockage : base SQLite locale `app/data/zero-mail.db`, mode WAL et
-  `busy_timeout`.
-- Scripts attendus : `scripts/db.mjs`, `scripts/serve.mjs`, `scripts/ingest.mjs`
-  et `scripts/version.mjs`.
-- Staging JSON jetable dans `app/data/`, préfixe `export-`, jamais commité.
+- Stockage : base SQLite locale `%APPDATA%\zero-mail\zero-mail.db` sous Windows,
+  `$XDG_DATA_HOME/zero-mail/zero-mail.db` sinon, avec repli développement dans
+  `app/data/`, mode WAL et `busy_timeout`.
+- Scripts attendus : `scripts/db.mjs`, `scripts/serve.mjs`, `scripts/ingest.mjs`,
+  `scripts/version.mjs`, `scripts/install.mjs` et `scripts/install.ps1`.
+- Staging JSON jetable dans le dossier de données utilisateur, préfixe `export-`,
+  jamais commité.
 - Logs techniques dans un fichier avec purge/rotation (D3), pas en base.
 
-## 4. Architecture et sécurité — rappels D1–D7
+## 4. Architecture et sécurité — rappels D1–D8
 
 - **D1 — local d'abord** : l'app lit la base SQLite locale et n'appelle **aucun
   service externe**. Le skill Vibe ingère les données réelles dans cette base.
@@ -65,21 +67,24 @@ clé, token ou identifiant OAuth ne doit être commité.
   versionnée avec sauvegarde locale, sans `reset` et sans invention de données.
 - **D7 — serveur HTTP local** : écoute sur `127.0.0.1:4319` uniquement, `Host`
   et `Origin` en allowlist, écritures JSON, statique limité à `app/public/` et
-  `app/src/`, `app/data/` jamais servi et CSP restrictive (SF-104).
+  `app/src/`, aucun dossier de données servi et CSP restrictive (SF-104).
+- **D8 — installation versionnée** : release issue d'un tag sur `main`, données hors
+  dépôt, migrations avec sauvegarde, skill user-level Vibe et launcher loopback.
 
 ## 5. Structure du projet
 
 ```text
 zero-mail/
-├── .github/workflows/       # CI GitHub Actions
+├── .github/workflows/       # CI et release GitHub Actions
 ├── .vibe/skills/            # skills Vibe propres à ce projet
 ├── app/
-│   ├── public/              # frontend et prototypes (statut dans docs/design.md)
+│   ├── public/              # frontend, prototypes et assets du logo
 │   ├── src/                 # modules JavaScript de l'app
-│   └── data/                # SQLite et staging local, jamais commités
+│   └── data/                # repli développement, jamais commité
 ├── docs/                    # architecture, lots, specs, design et versionnement
-├── scripts/                 # base, serveur, ingestion et version
-├── tests/                   # tests node:test
+├── launcher/                # source du launcher Windows
+├── scripts/                 # base, serveur, ingestion, installation et version
+├── tests/                   # tests node:test et fixture jouet générée
 ├── AGENTS.md                # présentes règles
 ├── LICENSE                  # Apache License 2.0
 ├── VERSION                  # version SemVer courante
@@ -109,8 +114,10 @@ zero-mail/
 - Utiliser le skill de projet `.vibe/skills/mail-assistant/` pour Gmail et
   Calendar ; ne pas présumer de skills, hooks ou commandes propres à Claude.
 - Ne rien déployer. Ne modifier **aucun réglage de Vibe** (config, connecteurs,
-  skills globaux). Le seul dossier `.vibe/` autorisé est `.vibe/skills/` **de ce
-  projet**.
+  skills globaux). Le seul dossier `.vibe/` autorisé en développement est
+  `.vibe/skills/` **de ce projet**. Sur la machine utilisateur, seul l'installateur
+  explicitement lancé peut copier ou remplacer `skills/mail-assistant` dans
+  `VIBE_HOME`, sans toucher à la configuration, aux connecteurs ni aux autres skills.
 - Pour les opérations GitHub, utiliser **le connecteur GitHub de Vibe en priorité**
   lorsqu'il expose une fonction équivalente. Réserver `gh` et les commandes Git au
   local, à l'historique et aux réglages non couverts par le connecteur.
@@ -160,7 +167,7 @@ zero-mail/
 ## 11. Documentation et licence
 
 - `README.md` : présentation, état d'avancement et commandes.
-- `docs/architecture.md` : décisions D1–D7 ; toute évolution y est documentée.
+- `docs/architecture.md` : décisions D1–D8 ; toute évolution y est documentée.
 - `docs/plan-lots.md` : périmètre et critères d'acceptation des lots.
 - `docs/specs-fonctionnelles.md` : critères cochables et preuves.
 - `docs/design.md` : décisions graphiques et prototypes validés.

@@ -16,9 +16,11 @@ décision documentée ici.
 
 ## D1 — Stockage local : SQLite
 
-- Source de vérité de l'app : base SQLite `app/data/zero-mail.db`.
+- Source de vérité de l'app : base SQLite `%APPDATA%\zero-mail\zero-mail.db` sous
+  Windows, `$XDG_DATA_HOME/zero-mail/zero-mail.db` sinon, avec repli développement
+  dans `app/data/zero-mail.db`. Les données réelles ne sont jamais versionnées.
 - Driver : module natif `node:sqlite` (Node.js récent, validé sur v26). **Zéro
-  dépendance npm**, la règle « pas de build, pas d'install » est conservée.
+  dépendance npm** pour l'app et ses scripts.
 - Réglage : mode **WAL** + `busy_timeout`, car deux processus écrivent (le skill
   via l'agent, le serveur de l'app).
 - Les fichiers JSON ne sont plus la source de vérité. Des exports JSON peuvent
@@ -243,9 +245,39 @@ Calendar, propositions de thèmes et écarts de synchronisation. Les données im
 `scripts/serve.mjs` établit une frontière explicite contre les pages web ouvertes
 dans le navigateur et le DNS rebinding : écoute IPv4 loopback seule, allowlist
 stricte de `Host`, `Origin` et `Content-Type` sur les écritures, racines statiques
-résolues dans `app/public/` et `app/src/` uniquement, et CSP restrictive. `app/data/`
-n'est jamais une racine servie. Les critères HTTP et le traitement des scripts inline
+résolues dans `app/public/` et `app/src/` uniquement, et CSP restrictive. Aucun
+dossier de données, y compris le repli `app/data/`, n'est une racine servie. Les critères HTTP et le traitement des scripts inline
 sont détaillés dans SF-104 ; le lot 4 les implémente en TDD avec des tests HTTP réels.
+
+## D8 — Installation locale versionnée (lot 8)
+
+- Une release est construite uniquement depuis un tag SemVer dont le commit est
+  ancêtre de `main`. Le workflow exécute toute la suite avant de publier l'archive
+  Windows, son empreinte SHA-256 et le bootstrap PowerShell. Aucun tag ni release
+  n'est créé par la CI des branches.
+- Le bootstrap vérifie le tag, le dépôt et l'empreinte avant extraction. Il contrôle
+  Node.js >= 22.23.3 et peut utiliser `winget` après lancement explicite par
+  l'utilisateur. `-SkipNodeInstall` désactive cette installation de dépendance.
+- L'application, les scripts et la documentation sont installés dans
+  `%APPDATA%\zero-mail`, indépendamment du dépôt. La base, les sauvegardes, les
+  exports et les logs restent dans ce dossier utilisateur et ne sont jamais inclus
+  dans l'archive. `app/data/` ne sert que de repli pour le développement sans
+  variable d'environnement.
+- Le skill est copié dans `%USERPROFILE%\.vibe\skills\mail-assistant`, ou dans
+  `$VIBE_HOME/skills/mail-assistant` si `VIBE_HOME` est défini. L'installateur ne
+  modifie ni `config.toml`, ni les connecteurs, ni les autres skills.
+- Chaque installation sauvegarde les fichiers remplacés et la base. Une base
+  ancienne passe par `migrateDb`, jamais par `reset`. Le manifeste est écrit en
+  dernier et les fichiers comme la base sont restaurés en cas d'échec. Trois
+  sauvegardes d'installation sont conservées.
+- Le bootstrap arrête une instance créée par le launcher avant une mise à jour et
+  refuse de migrer si une instance hors launcher répond sur le health check. Le
+  launcher natif x64 est compilé avec le .NET Framework de Windows, sans dépendance
+  npm. Il écoute uniquement via le serveur `127.0.0.1:4319`, ouvre le navigateur et
+  peut arrêter uniquement le Node qu'il a lancé après vérification du PID, de son
+  heure de démarrage et de son nom de processus.
+- Le raccourci est créé dans le menu Démarrer de l'utilisateur. L'épinglage à la
+  barre des tâches reste une action manuelle Windows, jamais silencieuse.
 
 ## Vision long terme (documentée, non implémentée)
 

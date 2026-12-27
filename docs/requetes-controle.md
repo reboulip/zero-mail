@@ -6,13 +6,15 @@ requêtes ci-dessous s'appliquent à `schema_version = 1` avant migration. La ci
 le mapping de migration sont dans `docs/architecture.md` et l'annexe A de
 `docs/specs-fonctionnelles.md`.
 
-Vérification de la base `app/data/zero-mail.db` après `node scripts/db.mjs init --demo`.
+Vérification de la base après `node scripts/db.mjs init --demo`. Sans `--db`, son
+chemin est `%APPDATA%\zero-mail\zero-mail.db` sous Windows,
+`$XDG_DATA_HOME/zero-mail/zero-mail.db` sinon, avec repli `app/data/zero-mail.db`.
 Deux façons de les exécuter :
 
 - **Sans client SQL** : `node scripts/db.mjs check` (exécute exactement les
   requêtes ci-dessous via `node:sqlite`, zéro dépendance) ;
 - **En SQL pur** : avec n'importe quel client SQLite (CLI `sqlite3`, DB Browser…)
-  en ouvrant `app/data/zero-mail.db`.
+  en ouvrant le chemin de base affiché par la commande ou passé via `--db`.
 
 Les résultats attendus ci-dessous correspondent à une base **neuve avec démo**
 (`init --demo` ou `reset --yes --demo`, qui crée une sauvegarde horodatée préalable). Les dates de démo sont relatives à l'horloge du seed : elles diffèrent à
@@ -108,7 +110,7 @@ Attendu : `schema_version` = 1, `sync_requested` = 0, `seeded_at` = date du seed
 `node --test` couvre le schéma physique initial du lot 1, le seed (volumes, priorités, threads,
 JSON des labels, cohérence des dates), l'idempotence de `init`, le `reset`, les
 contraintes CHECK et la CLI bout en bout. Les tests utilisent des bases
-jetables dans le dossier temporaire : ils ne touchent jamais `app/data/`.
+jetables dans le dossier temporaire : ils ne touchent jamais la base utilisateur.
 
 
 ---

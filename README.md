@@ -5,7 +5,7 @@ tableau de bord de priorisation, résumés IA, préparation de réponses et prop
 de créneaux de rendez-vous. Développé dans Mistral Vibe Desktop, avec une cible
 d'hébergement sur VPS Docker à plus long terme (non implémentée à ce stade).
 
-Les décisions d'architecture sont dans `docs/architecture.md` (D1 à D7) et le
+Les décisions d'architecture sont dans `docs/architecture.md` (D1 à D8) et le
 découpage en lots dans `docs/plan-lots.md`. Les spécifications fonctionnelles
 co-construites, avec leur statut de validation et leurs critères vérifiables, sont
 dans `docs/specs-fonctionnelles.md` (lot 2).
@@ -14,9 +14,9 @@ dans `docs/specs-fonctionnelles.md` (lot 2).
 
 | Couche | Choix | Justification |
 |---|---|---|
-| App web locale | HTML/CSS/JS vanilla, **sans build ni dépendances npm** | Prototype : zéro installation, zéro surface de sécurité |
+| App web locale | HTML/CSS/JS vanilla, **sans build ni dépendances npm** | Prototype : sans build, surface de sécurité minimale |
 | Serveur local | Petit serveur Node.js **sans dépendances** (`scripts/serve.mjs`) | Une commande `node scripts/serve.mjs` |
-| Stockage local | **SQLite** via `node:sqlite` natif (`app/data/zero-mail.db`), mode WAL | Décision D1 : deux writers (skill + app), transactions, registre traçable, zéro dépendance |
+| Stockage local | **SQLite** via `node:sqlite` natif (`%APPDATA%\zero-mail\zero-mail.db` sous Windows), mode WAL | Décision D1 : deux writers (skill + app), transactions, registre traçable, zéro dépendance npm |
 | Accès aux données réelles | **Via l'agent/le skill Vibe** (connecteurs Gmail et Google Calendar), qui ingère en base | Décision D1/D6 : l'app ne se connecte à aucun service externe |
 | IA (résumés, tri, brouillons) | Réalisée par l'agent Vibe (plan Pro), pas par l'app | Aucune clé API Mistral à gérer dans le prototype |
 | Validation des actions | Action dashboard tracée dans le registre `decisions` (outbox), par niveau de risque | Décision D2 : validation explicite et auditable |
@@ -26,7 +26,8 @@ dans `docs/specs-fonctionnelles.md` (lot 2).
 ## Décision d'architecture n°1 — comment l'app web accède aux données
 
 **Choix retenu (D1/D6) : l'app web locale ne se connecte à rien. Elle lit une base
-SQLite locale (`app/data/zero-mail.db`). Le skill Vibe ingère les données réelles
+SQLite locale (`%APPDATA%\zero-mail\zero-mail.db` sous Windows, dossier XDG sinon,
+`app/data/` en repli développement). Le skill Vibe ingère les données réelles
 (Gmail/Calendar, résumés, priorités, créneaux) dans cette base ; l'app y écrit les
 décisions de l'utilisateur, tracées dans `decisions` et exécutées côté Gmail par le
 skill sur demande explicite. Calendar reste en lecture seule dans le MVP.**
@@ -56,7 +57,8 @@ zero-mail/
 ├── AGENTS.md                  # règles du projet pour les agents
 ├── .github/
 │   └── workflows/
-│       └── ci.yml             # jobs test Ubuntu et Windows : node --test
+│       ├── ci.yml             # jobs test Ubuntu et Windows : node --test
+│       └── release.yml        # artefacts vérifiés depuis un tag sur main
 ├── .vibe/
 │   └── skills/
 │       └── mail-assistant/    # skill Vibe : mails/calendar (lots 5 à 7)
@@ -64,13 +66,15 @@ zero-mail/
 │           └── export-format.md
 ├── app/                       # mini app web locale
 │   ├── public/                # fichiers statiques servis
+│   │   ├── assets/            # logo SVG, PNG et ICO générés
 │   │   ├── proto/             # prototypes 00→08 validés (v7 + compléments)
 │   │   ├── index.html         # application locale (lots 4 à 7)
 │   │   └── app.css            # styles de l’application (lot 4)
 │   ├── src/                   # code source de l'app (modules JS)
-│   └── data/                  # zero-mail.db (SQLite) + staging JSON jetable
+│   └── data/                  # repli développement, jamais commité
+├── launcher/                  # source C# du launcher Windows x64
 ├── docs/
-│   ├── architecture.md        # décisions D1–D7 (référence)
+│   ├── architecture.md        # décisions D1–D8 (référence)
 │   ├── plan-lots.md           # lots de développement et critères d'acceptation
 │   ├── requetes-controle.md   # requêtes SQL de contrôle du socle (lot 1)
 │   ├── specs-fonctionnelles.md # specs co-construites à cocher (lot 2)
@@ -79,11 +83,15 @@ zero-mail/
 │   ├── preuves-lot-5.md       # preuves et limites du lot 5
 │   ├── preuves-lot-6.md       # preuves et limites du lot 6
 │   ├── preuves-lot-7.md       # preuves, 102/104 critères et limites du lot 7
+│   ├── preuves-lot-8.md       # installation, launcher et assets
 │   ├── test-plan.md           # matrice de tests et validations externes
 │   └── versioning.md          # règles SemVer et processus de release
-├── tests/                     # tests automatisés node:test
+├── tests/                     # tests node:test et fixture jouet générée
 ├── logs/                      # logs techniques avec purge/rotation (D3)
 └── scripts/
+    ├── install.mjs            # installation, migration et rollback
+    ├── install.ps1            # bootstrap Windows avec contrôle SHA-256
+    ├── generate-assets.mjs    # génération SVG, PNG et ICO sans dépendance
     ├── version.mjs            # lecture, contrôle et bump SemVer
     ├── serve.mjs              # serveur local sans dépendances, port 4319 (lot 4)
     ├── db.mjs                 # init/schéma/seed/migration SQLite (lots 1 et 4)
@@ -104,9 +112,10 @@ adaptateurs injectés, les thèmes validés, les écarts de synchronisation, les
 la rotation des logs. **170 tests sont verts** et **102/104 critères SF sont cochés avec
 preuve**. SF-055 et SF-056 restent explicitement ouvertes pour validation avec le
 connecteur Gmail réel ; la revue visuelle et le presse-papiers réel restent manuels.
-Les détails sont dans `docs/preuves-lot-7.md` et `docs/test-plan.md`. **Le lot 7 est le
-dernier lot de développement planifié.** Les cases ne sont cochées qu’avec une preuve :
-**un prototype ne coche aucun critère fonctionnel** (annexe B des specs).
+Les détails sont dans `docs/preuves-lot-7.md` et `docs/test-plan.md`. **Le lot 7 clôt
+le socle fonctionnel.** Le lot 8 ajoute l'installation versionnée, le launcher Windows
+et le logo ; ses preuves sont dans `docs/preuves-lot-8.md`. Les cases ne sont cochées
+qu’avec une preuve : **un prototype ne coche aucun critère fonctionnel** (annexe B des specs).
 
 **Portabilité Windows :** la CI exécute la suite sur Ubuntu (`test`) et Windows
 (`test-windows`). Les tests fonctionnels restent actifs sous Windows ; cinq sous-tests
@@ -125,6 +134,49 @@ porte le référentiel à 104 cases, dont 102 sont cochées avec preuve à la fi
 navigateur (fonctionne hors ligne). À partir du lot 4, `node scripts/serve.mjs`
 les servira sur `http://localhost:4319/proto/`. **Aucun déploiement**, règle du
 projet : « en ligne » signifie ici **localhost** uniquement.
+
+## Installation Windows depuis un tag
+
+Après la publication d'une release par `release.yml`, ouvrir PowerShell et remplacer
+`vX.Y.Z` par le tag publié :
+
+```powershell
+$tag = 'vX.Y.Z'
+$installer = "$env:TEMP\zero-mail-install.ps1"
+Invoke-WebRequest -Uri "https://github.com/reboulip/zero-mail/releases/download/$tag/install.ps1" -OutFile $installer
+& $installer -Version $tag
+```
+
+Le bootstrap télécharge `zero-mail-win-x64.zip` et son empreinte SHA-256, refuse toute
+archive dont le hash diffère, puis lance `scripts/install.mjs`. Node.js >= 22.23.3 est
+requis ; s'il est absent ou trop ancien, `winget` propose son installation ou sa mise
+à jour. `-SkipNodeInstall` désactive cette étape. La compilation du launcher utilise
+le compilateur C# du .NET Framework 4.8 déjà présent sous Windows. Si la politique
+d'exécution bloque le bootstrap, le relire puis débloquer uniquement ce fichier avec
+`Unblock-File $installer` avant de le relancer.
+
+L'installation et les mises à jour :
+
+- copient l'application dans `%APPDATA%\zero-mail`, sans clone ni dépendance au dépôt ;
+- créent ou migrent `%APPDATA%\zero-mail\zero-mail.db` avec sauvegarde, jamais de
+  `reset`, et conservent trois sauvegardes des fichiers remplacés ;
+- installent le skill dans `%USERPROFILE%\.vibe\skills\mail-assistant`, ou dans
+  `$VIBE_HOME/skills/mail-assistant`, sans modifier la configuration Vibe ni les
+  autres skills ;
+- compilent `launcher\ZeroMailLauncher.exe` avec le logo intégré et créent le
+  raccourci `zero-mail` dans le menu Démarrer ;
+- arrêtent d'abord une instance lancée par le launcher et refusent de migrer une
+  instance hors launcher encore active.
+
+Pour épingler l'application, faire un clic droit sur **zero-mail** dans le menu
+Démarrer puis **Épingler à la barre des tâches**. Le launcher démarre le serveur
+loopback si nécessaire et ouvre `http://127.0.0.1:4319`. Le serveur reste disponible
+après l'ouverture du navigateur ; pour arrêter uniquement celui qui a été lancé par
+le launcher :
+
+```powershell
+& "$env:APPDATA\zero-mail\launcher\ZeroMailLauncher.exe" --stop
+```
 
 ## Commandes de lancement
 
@@ -155,15 +207,15 @@ node scripts/version.mjs check
 node --test
 npm test
 
-# Lister les demandes D4 sans les exécuter
-node scripts/ingest.mjs --db app/data/zero-mail.db --list-requests
+# Lister les demandes D4 sans les exécuter (base utilisateur par défaut)
+node scripts/ingest.mjs --list-requests
 
 # Traiter une demande confirmée avec un staging jetable produit par le skill
-node scripts/ingest.mjs --db app/data/zero-mail.db --request ID --input app/data/export-ID.json
+node scripts/ingest.mjs --request ID --input /chemin/vers/export-ID.json
 
 # Évaluer les rétentions ou purger une catégorie avec confirmation explicite
-node scripts/retention.mjs --db app/data/zero-mail.db evaluate
-node scripts/retention.mjs --db app/data/zero-mail.db purge --category cache --confirm
+node scripts/retention.mjs evaluate
+node scripts/retention.mjs purge --category cache --confirm
 
 # Tourner les logs techniques sans journaliser les charges ou secrets
 node scripts/security-log.mjs rotate --dir logs
@@ -172,15 +224,22 @@ node scripts/security-log.mjs rotate --dir logs
 node scripts/serve.mjs
 ```
 
+Sans option `--db`, les scripts utilisent `%APPDATA%\zero-mail\zero-mail.db` sous
+Windows, `$XDG_DATA_HOME/zero-mail/zero-mail.db` si cette variable est définie, puis
+`app/data/zero-mail.db` en repli. Les tests passent toujours des chemins temporaires
+explicites. La seule fixture jouet est générée par `tests/fixtures/toy-db.mjs` ; aucune
+base SQLite n'est versionnée.
+
 La démo n’est ajoutée que sur demande explicite avec `--demo`. Les bases neuves sont
 créées directement en version 5. Une base v1 à v4 existante doit être migrée avec `migrate`,
-qui crée une sauvegarde horodatée et un rapport JSON dans `app/data/`, sans `reset` ni
-appel distant. L’initialisation et la migration sont atomiques.
+qui crée une sauvegarde horodatée et un rapport JSON dans le dossier de la base, sans
+`reset` ni appel distant. L’initialisation et la migration sont atomiques.
 `check` ouvre la base en lecture seule et ne crée aucun fichier si le chemin n’existe pas.
 
 Sans `--yes`, `reset` affiche les volumes présents, ne modifie rien et sort en erreur.
-Avec `--yes`, une sauvegarde horodatée est créée par `VACUUM INTO` dans `app/data/`
-avant suppression. Tout le dossier `app/data/` est exclu du commit, sauf `.gitkeep` ;
+Avec `--yes`, une sauvegarde horodatée est créée par `VACUUM INTO` dans le dossier de
+la base avant suppression. Les bases, sauvegardes et exports sont exclus du commit par
+`.gitignore`, tout comme le contenu du repli `app/data/` sauf `.gitkeep` ;
 sur POSIX, les bases et sauvegardes sont créées avec des permissions restreintes
 (`600`, dossier `700`). Sous Windows, ces modes ne constituent pas une ACL privée :
 voir la limite documentée dans `docs/test-plan.md`.
@@ -203,6 +262,9 @@ n’est déployé.
   `node --test` sur Ubuntu (`test`) et Windows (`test-windows`). La règle cible pour
   `main` est une PR avec ces deux checks stricts ; force-pushs et suppressions seront
   interdits une fois la protection appliquée.
+- La release (`.github/workflows/release.yml`) ne part que d'un tag `vX.Y.Z` dont le
+  commit est ancêtre de `main`. Elle rejoue les tests et publie l'archive Windows, son
+  SHA-256 et le bootstrap ; elle ne déploie aucun service.
 - Versionnement **SemVer** strict `X.Y.Z` : `VERSION` est la source unique, les tags
   sont `vX.Y.Z` sur `main`, et les bumps sont manuels sur `develop`. Détails :
   `docs/versioning.md`.

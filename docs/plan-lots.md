@@ -127,9 +127,8 @@ phishing manqué — retour local » lève l'ambiguïté avec un signalement Gma
 
 **Statut : implémentation locale terminée — 170 tests verts, schéma v5 et preuves dans
 `docs/preuves-lot-7.md`. 102/104 critères sont cochés ; SF-055 et SF-056 restent
-ouvertes pour validation avec le connecteur Gmail réel. Le lot 7 est le dernier lot de
-développement planifié ; la revue utilisateur et ces validations externes ne constituent
-pas un lot 8.**
+ouvertes pour validation avec le connecteur Gmail réel. Le lot 7 clôt le socle
+fonctionnel ; le lot 8, validé séparément, couvre l'installation et le launcher.**
 
 - **Objectif** : robustesse, sécurité et documentation finale.
 - Livrables : `docs/test-plan.md`, tests d'idempotence, reprise après crash et
@@ -141,6 +140,25 @@ pas un lot 8.**
 - Critère d'acceptation : tous les tests du plan passent ; les rotations et purges
   produisent les rapports attendus ; aucune donnée personnelle n'est commitable ;
   les 104 cases sont cochées avec une preuve automatisée ou manuelle documentée.
+
+## Lot 8 — Installation Windows, launcher et identité
+
+**Statut : périmètre validé utilisateur ; implémentation terminée avec 193 tests locaux, 192 réussites et 1 test Windows ignoré sous Linux. Preuves dans `docs/preuves-lot-8.md` ; validation Windows CI et sur la machine réelle restantes.**
+
+- **Objectif** : installer ou mettre à jour zero-mail depuis un tag sur `main`, sans
+  dépender d'un clone, en séparant strictement code, données réelles et tests.
+- Livrables : chemin SQLite utilisateur, bootstrap PowerShell avec contrôle SHA-256,
+  installateur Node idempotent avec migrations et rollback, workflow de release,
+  installation du skill dans `VIBE_HOME`, launcher natif x64 avec raccourci du menu
+  Démarrer, fixture jouet minimale et logo décliné en SVG/PNG/ICO.
+- Dépendances : lots 1 à 7 et charte D-01 à D-15 ; choix utilisateur du launcher
+  Windows et du logo D-16.
+- Critères d'acceptation : installation neuve et réinstallation sans perte ; migration
+  avec sauvegarde ; skill mis à jour sans toucher aux autres ; aucune base SQLite
+  versionnée ; archive vérifiée avant extraction ; launcher loopback capable de
+  démarrer et d'arrêter uniquement son propre Node ; assets reproductibles. La
+  compilation et le raccourci sont testés sous Windows CI, puis validés manuellement
+  sur la machine cible avant la première release.
 
 La répartition détaillée des preuves est donnée en annexe B des spécifications. Un
 prototype du lot 3 ne coche à lui seul aucun critère fonctionnel.

@@ -6,7 +6,9 @@ description: "Load this skill for zero-mail tasks involving Gmail or Google Cale
 # Mail Assistant (zero-mail)
 
 Skill projet pour les accès Gmail et Google Calendar de zero-mail. Lire `AGENTS.md`,
-`docs/architecture.md`, `docs/specs-fonctionnelles.md` et `export-format.md`.
+`docs/architecture.md`, `docs/specs-fonctionnelles.md` dans la racine zero-mail et
+`export-format.md` dans ce skill. Sous Windows, la racine installée est
+`%APPDATA%\zero-mail` ; en développement, c'est la racine du dépôt.
 L'application web lit uniquement SQLite et n'appelle aucun service externe.
 
 ## Règles absolues
@@ -31,9 +33,9 @@ L'app enregistre la demande dans `requests` avant tout accès connecteur. Le ski
 liste les demandes et ne consomme que celles dont le statut est `confirmed`, une par
 une, pendant une session active :
 
-```bash
-node scripts/ingest.mjs --db app/data/zero-mail.db --list-requests
-node scripts/ingest.mjs --db app/data/zero-mail.db --request ID --input app/data/export-ID.json
+```powershell
+node "$env:APPDATA\zero-mail\scripts\ingest.mjs" --db "$env:APPDATA\zero-mail\zero-mail.db" --list-requests
+node "$env:APPDATA\zero-mail\scripts\ingest.mjs" --db "$env:APPDATA\zero-mail\zero-mail.db" --request ID --input "$env:APPDATA\zero-mail\export-ID.json"
 ```
 
 Le fichier d'entrée est un staging jetable au format `export-format.md`, jamais une

@@ -1,8 +1,10 @@
 # Format de staging pour `scripts/ingest.mjs`
 
-Ce format décrit les fichiers transitoires `app/data/export-*.json` produits par le
-skill après une demande D4 confirmée. **L'app ne lit pas ces fichiers** : elle lit
-SQLite. Le skill supprime le staging après traitement et ne le commit jamais.
+Ce format décrit les fichiers transitoires `export-*.json` produits par le skill après
+une demande D4 confirmée dans le dossier de données zero-mail (`%APPDATA%\zero-mail`
+sous Windows, `$XDG_DATA_HOME/zero-mail` sinon, `app/data/` en repli développement).
+**L'app ne lit pas ces fichiers** : elle lit SQLite. Le skill supprime le staging après
+traitement et ne le commit jamais.
 
 Règles communes :
 

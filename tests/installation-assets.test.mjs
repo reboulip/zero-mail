@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+
+function read(relative) {
+  return readFileSync(join(ROOT, relative));
+}
+
+test('le launcher reste loopback et ne peut arrêter que son propre Node', () => {
+  const source = read('launcher/ZeroMailLauncher.cs').toString('utf8');
+  assert.match(source, /http:\/\/127\.0\.0\.1:4319\/api\/health/);
+  assert.match(source, /CreateNoWindow = true/);
+  assert.match(source, /server\.StartTime\.Ticks != startedTicks/);
+  assert.match(source, /server\.ProcessName, "node"/);
+  assert.match(source, /--stop/);
+  assert.match(source, /IdentityPath = Path\.Combine\(RootDir, "server\.process"\)/);
+  assert.doesNotMatch(source, /0\.0\.0\.0|https?:\/\/(?!127\.0\.0\.1:4319)/);
+  const installer = read('scripts/install.mjs').toString('utf8');
+  assert.match(installer, /-win32icon:/);
+  assert.match(installer, /System\.Windows\.Forms\.dll/);
+});
+
+test('le bootstrap vérifie la release et le workflow la construit depuis un tag de main', () => {
+  const bootstrap = read('scripts/install.ps1').toString('utf8');
+  assert.match(bootstrap, /Get-FileHash -Algorithm SHA256/);
+  assert.match(bootstrap, /L’empreinte de l’archive ne correspond pas/);
+  assert.match(bootstrap, /-PackageDir/);
+  assert.match(bootstrap, /\$StartMenuDir/);
+  assert.match(bootstrap, /Stop-ExistingZeroMail/);
+  assert.match(bootstrap, /& \$launcher --stop/);
+  assert.doesNotMatch(bootstrap, /Invoke-Expression|ExecutionPolicy\s+Bypass/i);
+
+  const workflow = read('.github/workflows/release.yml').toString('utf8');
+  assert.match(workflow, /tags:\s*\n\s*- 'v\*\.\*\.\*'/);
+  assert.match(workflow, /git merge-base --is-ancestor "\$GITHUB_SHA" origin\/main/);
+  assert.match(workflow, /node --test/);
+  assert.match(workflow, /sha256sum zero-mail-win-x64\.zip/);
+  assert.match(workflow, /gh release create/);
+  assert.match(workflow, /-x 'app\/data\/\*'/);
+});
