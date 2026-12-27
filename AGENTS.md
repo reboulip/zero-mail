@@ -163,6 +163,10 @@ zero-mail/
   effectivement appliquée.
 - Ne pas contourner une CI rouge ou absente : corriger la cause ou demander une
   décision explicite à l'utilisateur.
+- Après chaque ouverture ou mise à jour de PR, surveiller systématiquement les checks
+  sans attendre une nouvelle instruction. Inspecter les logs en échec, reproduire le
+  problème si possible, pousser un correctif focalisé et revérifier jusqu'au vert ou
+  jusqu'à un blocker explicite à signaler à l'utilisateur.
 
 ## 11. Documentation et licence
 
