@@ -45,6 +45,14 @@ test('tous les fichiers dérivés de la base sont ignorés sauf .gitkeep', () =>
   assert.equal(keep.status, 1, '.gitkeep doit rester commitable');
 });
 
+test('aucune base SQLite n’est versionnée et la fixture jouet reste du code jetable', () => {
+  const result = spawnSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const databases = result.stdout.trim().split('\n').filter(file => /\.(?:db|sqlite|sqlite3)(?:-[a-z]+)?$/i.test(file));
+  assert.deepEqual(databases, []);
+  assert.ok(existsSync(join(ROOT, 'tests', 'fixtures', 'toy-db.mjs')));
+});
+
 test('reset sans --yes refuse la suppression et affiche les volumes', (t) => {
   const dbPath = join(tempDir(t), 'test.db');
   initDb(dbPath, { now: NOW, demo: true });
