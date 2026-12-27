@@ -145,8 +145,8 @@ zero-mail/
 - Parcours attendu : branche de travail → PR vers `develop` → validation du lot →
   PR de `develop` vers `main`.
 - Avant une PR de release, incrémenter `VERSION` manuellement sur `develop` selon
-  `docs/versioning.md`. Les tags `vX.Y.Z` sont posés sur `main` après fusion,
-  jamais sur `develop` ou une branche de travail.
+  `docs/versioning.md`. Les tags `vX.Y.Z` ou `vX.Y.Z-alpha` sont posés sur `main`
+  après fusion, jamais sur `develop` ou une branche de travail.
 - Commits en français, courts, focalisés et décrivant le « pourquoi ». Ne pas
   réécrire l'historique publié.
 

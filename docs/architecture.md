@@ -251,10 +251,11 @@ sont détaillés dans SF-104 ; le lot 4 les implémente en TDD avec des tests HT
 
 ## D8 — Installation locale versionnée (lot 8)
 
-- Une release est construite uniquement depuis un tag SemVer dont le commit est
-  ancêtre de `main`. Le workflow exécute toute la suite avant de publier l'archive
-  Windows, son empreinte SHA-256 et le bootstrap PowerShell. Aucun tag ni release
-  n'est créé par la CI des branches.
+- Une release est construite uniquement depuis un tag SemVer stable `vX.Y.Z` ou alpha
+  `vX.Y.Z-alpha` dont le commit est ancêtre de `main`. Le workflow exécute toute la
+  suite avant de publier l'archive Windows, son empreinte SHA-256 et le bootstrap
+  PowerShell. Une alpha est marquée comme pré-release. Aucun tag ni release n'est créé
+  par la CI des branches.
 - Le bootstrap vérifie le tag, le dépôt et l'empreinte avant extraction. Il contrôle
   Node.js >= 22.23.3 et peut utiliser `winget` après lancement explicite par
   l'utilisateur. `-SkipNodeInstall` désactive cette installation de dépendance.
