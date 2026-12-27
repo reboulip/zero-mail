@@ -16,6 +16,12 @@ test('la page utilise des modules locaux sans script inline ni ressource externe
   assert.match(index, /href="\/app\.css"/);
 });
 
+test('le logo local est présent dans la navigation et le favicon', () => {
+  assert.match(index, /<link rel="icon" href="\/assets\/zero-mail\.svg" type="image\/svg\+xml">/);
+  assert.match(index, /<img class="logo-mark" src="\/assets\/zero-mail\.svg" alt="" width="28" height="28">/);
+  assert.match(styles, /\.logo-mark\s*\{/);
+});
+
 test('le frontend rend les données comme du texte et ne charge aucun contenu actif', () => {
   for (const pattern of [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\.write/, /\beval\s*\(/, /window\.open/, /new Image/, /XMLHttpRequest/]) {
     assert.doesNotMatch(script, pattern);

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>zero-mail — boîte vide</title>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#111214" stroke="#292B30"/>
+  <path d="M14 27 32 11 50 27" fill="none" stroke="#B3A2E0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 27h40v25H12z" fill="#111214" stroke="#E8E9EB" stroke-width="3" stroke-linejoin="round"/>
+  <path d="m13 29 19 14 19-14" fill="none" stroke="#82B1E6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M49 3 50.5 7.5 55 9 50.5 10.5 49 15 47.5 10.5 43 9 47.5 7.5Z" fill="#E8E9EB"/>
+</svg>
