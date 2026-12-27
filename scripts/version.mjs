@@ -1,5 +1,5 @@
 // scripts/version.mjs — version SemVer du prototype zero-mail.
-// Source unique : fichier VERSION à la racine, au format strict X.Y.Z.
+// Source unique : fichier VERSION à la racine, au format X.Y.Z ou X.Y.Z-alpha.
 // Zéro dépendance : modules Node.js natifs uniquement.
 //
 // Usage :
@@ -16,24 +16,27 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_VERSION_PATH = join(SCRIPT_DIR, '..', 'VERSION');
 
-const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-alpha)?$/;
 const BUMP_PARTS = new Set(['major', 'minor', 'patch']);
 
 export function parseVersion(value) {
   const text = String(value).trim();
   const match = SEMVER_RE.exec(text);
   if (!match) {
-    throw new Error(`Version SemVer invalide : ${JSON.stringify(text)} (attendu X.Y.Z).`);
+    throw new Error(`Version SemVer invalide : ${JSON.stringify(text)} (attendu X.Y.Z ou X.Y.Z-alpha).`);
   }
-  const [major, minor, patch] = match.slice(1).map(Number);
+  const [major, minor, patch] = match.slice(1, 4).map(Number);
   if (![major, minor, patch].every(Number.isSafeInteger)) {
     throw new Error('Version SemVer invalide : composant numérique trop grand.');
   }
-  return { major, minor, patch };
+  const version = { major, minor, patch };
+  if (match[4]) version.prerelease = match[4].slice(1);
+  return version;
 }
 
 export function formatVersion(version) {
-  const normalized = `${version.major}.${version.minor}.${version.patch}`;
+  const suffix = version.prerelease ? `-${version.prerelease}` : '';
+  const normalized = `${version.major}.${version.minor}.${version.patch}${suffix}`;
   parseVersion(normalized);
   return normalized;
 }
@@ -45,7 +48,11 @@ export function readVersion(filePath = DEFAULT_VERSION_PATH) {
 }
 
 export function bumpVersion(value, part) {
-  const { major, minor, patch } = parseVersion(value);
+  const version = parseVersion(value);
+  if (version.prerelease) {
+    throw new Error('Bump automatique refusé pour une pré-release : stabilisez ou modifiez VERSION manuellement.');
+  }
+  const { major, minor, patch } = version;
   switch (part) {
     case 'major':
       return `${major + 1}.0.0`;

@@ -85,11 +85,11 @@ function New-LauncherShortcut {
 if ($Repository -notmatch "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$") {
     throw "Dépôt GitHub invalide."
 }
-if ($Version -and $Version -notmatch "^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$") {
-    throw "Le tag doit être au format vX.Y.Z."
+if ($Version -and $Version -notmatch "^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-alpha)?$") {
+    throw "Le tag doit être au format vX.Y.Z ou vX.Y.Z-alpha."
 }
 if (-not $PackageDir -and -not $Version) {
-    throw "Spécifiez -Version vX.Y.Z ou -PackageDir."
+    throw "Spécifiez -Version vX.Y.Z, vX.Y.Z-alpha ou -PackageDir."
 }
 
 $node = Get-Node

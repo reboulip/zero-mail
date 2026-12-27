@@ -32,6 +32,7 @@ test('le bootstrap vérifie la release et le workflow la construit depuis un tag
   assert.match(bootstrap, /\$StartMenuDir/);
   assert.match(bootstrap, /Stop-ExistingZeroMail/);
   assert.match(bootstrap, /& \$launcher --stop/);
+  assert.match(bootstrap, /vX\.Y\.Z-alpha/);
   assert.doesNotMatch(bootstrap, /Invoke-Expression|ExecutionPolicy\s+Bypass/i);
 
   const workflow = read('.github/workflows/release.yml').toString('utf8');
@@ -40,5 +41,6 @@ test('le bootstrap vérifie la release et le workflow la construit depuis un tag
   assert.match(workflow, /node --test/);
   assert.match(workflow, /sha256sum zero-mail-win-x64\.zip/);
   assert.match(workflow, /gh release create/);
+  assert.match(workflow, /args\+=\(--prerelease\)/);
   assert.match(workflow, /-x 'app\/data\/\*'/);
 });
