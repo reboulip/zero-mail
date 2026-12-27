@@ -18,7 +18,13 @@ test('les assets versionnés correspondent au générateur sans dépendance', (t
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   generateAssets(dir);
   for (const name of ['zero-mail.svg', 'zero-mail.png', 'zero-mail-32.png', 'zero-mail.ico']) {
-    assert.deepEqual(readFileSync(join(dir, name)), read(join('app/public/assets', name)), name);
+    const actual = readFileSync(join(dir, name));
+    const expected = read(join('app/public/assets', name));
+    if (name.endsWith('.svg')) {
+      assert.equal(actual.toString('utf8').replace(/\r\n/g, '\n'), expected.toString('utf8').replace(/\r\n/g, '\n'), name);
+    } else {
+      assert.deepEqual(actual, expected, name);
+    }
   }
 });
 
