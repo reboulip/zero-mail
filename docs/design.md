@@ -334,6 +334,20 @@ place des emojis et glyphes Unicode dont le rendu change selon l'OS. Toujours av
 Ce sont des masques CSS en `data:` : la CSP du lot 4 (SF-070) devra autoriser `img-src 'self' data:`,
 ou servir ces tracés en fichiers.
 
+### 4.12 Logo zero-mail (D-16)
+Le logo est une enveloppe ouverte et vide, sans message ni croisement, avec une
+étincelle à quatre branches pour évoquer le retour à zéro. Le fond `#111214`, le
+contour `#E8E9EB`, le séparateur `#292B30`, le rabat violet `#B3A2E0` et la poche
+bleue `#82B1E6` reprennent uniquement la palette v7. Le rose reste réservé aux
+signaux critiques et n'apparaît pas dans le logo.
+
+Les fichiers `app/public/assets/zero-mail.svg`, `zero-mail.png`, `zero-mail-32.png`
+et `zero-mail.ico` sont générés par `node scripts/generate-assets.mjs`, sans
+dépendance. L'ICO contient les tailles 16, 32, 48, 64, 128 et 256 pixels. Le SVG
+sert de favicon et de marque dans la navigation ; l'ICO est intégré au launcher
+Windows. Toute modification graphique passe par le générateur puis par la revue du
+diff, jamais par une retouche isolée d'un binaire.
+
 ---
 
 ## 5. Principes ergonomiques
@@ -487,6 +501,9 @@ filtres préservée via `dispatchEvent('change')` et `dzRefresh` au reset),
   échec d'actualisation avec nouvel essai ; âge estimé ; filtres expéditeur et date
   dans l'historique — *validé utilisateur le 2026-12-24, ticket #9 ; libellé « Marquer
   comme phishing manqué — retour local » ajusté*
+- [x] **D-16** : Logo de l'enveloppe ouverte et vide avec étincelle, limité à la
+  palette v7 et décliné en SVG, PNG et ICO pour le web et le launcher Windows —
+  *validé utilisateur dans le cadrage du lot 8*
 
 **Clôture du lot 3** : D-01 → D-13 validées le 2026-12-23, D-14 et D-15 le 2026-12-24. Réutilisation lot 4 :
 variables CSS `--bg-*`/`--text-*`/`--rose`/`--violet`/`--bleu`, composants §4

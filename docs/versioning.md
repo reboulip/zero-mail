@@ -47,8 +47,9 @@ elle ne doit pas servir à contourner la source unique en production.
   tout changement incompatible doit malgré tout être documenté et accompagné d'un
   bump major.
 
-Le bump est un acte manuel, relu dans le diff. La CI ne modifie jamais `VERSION`,
-ne crée aucun tag et ne publie aucune release automatiquement à ce stade.
+Le bump est un acte manuel, relu dans le diff. La CI des branches ne modifie jamais
+`VERSION`, ne crée aucun tag et ne publie aucune release. Seul le workflow `release.yml`,
+déclenché par la pousse explicite d'un tag validé, publie les artefacts.
 
 ## Processus de release
 
@@ -58,11 +59,11 @@ ne crée aucun tag et ne publie aucune release automatiquement à ce stade.
    Relire `VERSION`, puis committer ce changement seul avec un message court du
    type `Version X.Y.Z — préparer la release`.
 3. Ouvrir la PR `develop` → `main` et attendre les validations requises.
-4. Après fusion dans `main`, poser le tag `vX.Y.Z` **sur le commit de `main`**,
-   uniquement lors d'une demande de release explicite.
-5. Utiliser les notes auto-générées de la GitHub Release comme changelog, comme
-   dans les autres projets. Aucun artefact n'est publié et rien n'est déployé
-   pour ce prototype local.
-
-La création automatisée d'une GitHub Release par workflow pourra être ajoutée
-lors du premier release ; elle n'est pas activée par cette première brique.
+4. Après fusion dans `main`, poser le tag `vX.Y.Z` **sur un commit de `main`**,
+   uniquement lors d'une demande de release explicite, puis pousser ce tag.
+5. `release.yml` vérifie que le tag correspond à `VERSION` et que son commit est
+   ancêtre de `main`, exécute `node --test`, puis publie `zero-mail-win-x64.zip`,
+   son SHA-256 et `install.ps1`. Les notes auto-générées servent de changelog.
+6. Installer ou mettre à jour avec le bootstrap documenté dans `README.md`. La
+   publication d'artefacts ne déploie aucun service et ne modifie aucune machine
+   sans exécution explicite du bootstrap par l'utilisateur.

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { createSchema, initDb, openDb, SCHEMA_VERSION } from '../scripts/db.mjs';
+import { createSchema, initDb, openDb, resolveDataDir, SCHEMA_VERSION } from '../scripts/db.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/db.mjs', import.meta.url));
 const NOW = Date.parse('2025-01-15T09:30:00.000Z');
@@ -16,6 +16,28 @@ function tempPath(t) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return join(dir, 'test.db');
 }
+
+test('la base par défaut suit le dossier de données utilisateur hors du dépôt', () => {
+  assert.equal(resolveDataDir({ APPDATA: 'C:\\Users\\test\\AppData\\Roaming' }), join('C:\\Users\\test\\AppData\\Roaming', 'zero-mail'));
+  assert.equal(resolveDataDir({ XDG_DATA_HOME: '/tmp/data' }), join('/tmp/data', 'zero-mail'));
+  assert.match(resolveDataDir({}), /app[\\/]data$/);
+});
+
+test('DEFAULT_DB_PATH est résolu avec APPDATA au chargement du module', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'zero-mail-default-path-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const moduleUrl = new URL('../scripts/db.mjs', import.meta.url).href;
+  const result = spawnSync(process.execPath, [
+    '--input-type=module',
+    '--eval',
+    `import { DEFAULT_DB_PATH } from ${JSON.stringify(moduleUrl)}; console.log(DEFAULT_DB_PATH);`,
+  ], {
+    encoding: 'utf8',
+    env: { ...process.env, APPDATA: dir, XDG_DATA_HOME: '' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), join(dir, 'zero-mail', 'zero-mail.db'));
+});
 
 test('createSchema écrit la version même sans démo', (t) => {
   const dbPath = tempPath(t);

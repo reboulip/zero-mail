@@ -1,3 +1,15 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo-mark {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+}
+
 .skip-link {
   position: fixed;
   top: -100px;

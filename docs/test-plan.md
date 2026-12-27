@@ -1,8 +1,10 @@
 # Plan de tests — zero-mail
 
-**Version du référentiel :** lot 7, schéma SQLite v5, SemVer `0.1.0`.
-**Dernière exécution locale du hotfix de portabilité :** **176 tests réussis, 0 échec,
-0 test ignoré sur Ubuntu**. Le résultat historique du lot 7 reste consigné en section 5.
+**Version du référentiel :** lot 8, schéma SQLite v5, SemVer `0.1.0`.
+**Dernière exécution locale du lot 8 :** **193 tests, 192 réussites, 0 échec, 1 test
+Windows ignoré sur Ubuntu**. **CI #52077577112 verte sur Ubuntu et Windows** ; le job
+Windows compte 188 réussites et 5 ignorés POSIX. Le résultat du hotfix de portabilité
+(**176 tests réussis**) et l'historique du lot 7 restent consignés en section 5.
 
 ## 1. Environnement et limites
 
@@ -46,6 +48,7 @@ node --test tests/decisions.test.mjs tests/apply.test.mjs
 node --test tests/conversations.test.mjs tests/links.test.mjs tests/security-log.test.mjs tests/security-spec.test.mjs tests/server.test.mjs
 node --test tests/retention.test.mjs tests/rex.test.mjs tests/skill.test.mjs
 node --test tests/themes.test.mjs tests/drafts.test.mjs tests/frontend.test.mjs tests/app-smoke.test.mjs
+node --test tests/install.test.mjs tests/installation-assets.test.mjs tests/assets.test.mjs tests/data-protection.test.mjs
 ```
 
 ## 3. Matrice de couverture
@@ -72,6 +75,11 @@ node --test tests/themes.test.mjs tests/drafts.test.mjs tests/frontend.test.mjs 
 | Insertion d'un créneau dans un brouillon local idempotent | `drafts.test.mjs`, `server.test.mjs` |
 | Contrats skill et absence d'appels connecteur dans l'app | `skill.test.mjs`, `frontend.test.mjs` |
 | SemVer strict et absence de bump implicite | `version.test.mjs`, `scripts/version.mjs check` |
+| Chemins utilisateur, installation neuve, update, migration et rollback | `db-init.test.mjs`, `install.test.mjs` |
+| Bootstrap Windows, compilation C# et raccourci jetable | `install.test.mjs` sur `test-windows` |
+| SHA-256, tag ancêtre de `main` et absence de données dans la release | `installation-assets.test.mjs`, `data-protection.test.mjs`, `release.yml` |
+| Launcher loopback et arrêt limité à son propre Node | `installation-assets.test.mjs`, revue Windows réelle |
+| Logo reproductible, palette v7 et formats SVG/PNG/ICO | `assets.test.mjs`, `frontend.test.mjs`, `app-smoke.test.mjs` |
 
 ## 4. Validations externes restant à faire
 
@@ -92,6 +100,23 @@ sans donnée personnelle :
 Tant que ces étapes ne sont pas exécutées et consignées, SF-055 et SF-056 ne sont pas
 cochées. Les tests `skill.test.mjs` prouvent le contrat écrit, pas le comportement du
 connecteur réel.
+
+### Installation Windows réelle
+
+Avant la première release, sur le profil cible et avec une copie jetable de la base :
+
+1. Exécuter le bootstrap depuis le tag, vérifier le hash, l'installation hors dépôt,
+   la migration et le skill dans `VIBE_HOME`.
+2. Relancer le même bootstrap puis un tag supérieur ; vérifier l'idempotence, les
+   sauvegardes et la conservation des conversations.
+3. Épingler le raccourci du menu Démarrer, lancer le serveur puis l'arrêter avec
+   `--stop`. Vérifier qu'aucun listener n'est accessible hors de `127.0.0.1`.
+4. Contrôler le logo dans la navigation, le favicon, le raccourci et la barre des
+   tâches aux tailles 16 et 32 pixels.
+
+Ces étapes manuelles restent ouvertes tant qu'elles ne sont pas consignées dans
+`docs/preuves-lot-8.md`. La CI Windows prouve la compilation et le raccourci dans un
+dossier jetable, pas le comportement sur le profil réel.
 
 ### Revue utilisateur
 

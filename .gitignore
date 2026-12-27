@@ -1,6 +1,14 @@
 # Données locales, bases, sauvegardes et staging : jamais commités
 app/data/*
 !app/data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+export-*.json
+zero-mail-migration-*.json
 
 # Logs techniques
 logs/

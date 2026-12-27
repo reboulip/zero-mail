@@ -68,6 +68,13 @@ test('l’application réelle et son API sont servies en loopback sur une base j
   assert.equal(styles.status, 200);
   assert.match(styles.text, /@media \(max-width: 900px\)/);
 
+  const logo = await request('/assets/zero-mail.svg');
+  assert.equal(logo.status, 200);
+  assert.match(logo.headers['content-type'], /image\/svg\+xml/);
+  const icon = await request('/assets/zero-mail.ico');
+  assert.equal(icon.status, 200);
+  assert.match(icon.headers['content-type'], /image\/x-icon/);
+
   const prototype = await request('/proto/00-palette.html');
   assert.equal(prototype.status, 200);
 

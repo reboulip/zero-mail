@@ -28,7 +28,15 @@ export { INITIAL_SCHEMA_VERSION, createInitialSchema, toUtcIso } from './migrati
 export { SCHEMA_VERSION } from './migration-v5.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-export const DEFAULT_DB_PATH = join(SCRIPT_DIR, '..', 'app', 'data', 'zero-mail.db');
+
+export function resolveDataDir(env = process.env) {
+  if (env.APPDATA) return join(env.APPDATA, 'zero-mail');
+  if (env.XDG_DATA_HOME) return join(env.XDG_DATA_HOME, 'zero-mail');
+  return join(SCRIPT_DIR, '..', 'app', 'data');
+}
+
+export const DEFAULT_DATA_DIR = resolveDataDir();
+export const DEFAULT_DB_PATH = join(DEFAULT_DATA_DIR, 'zero-mail.db');
 
 const H = 3600 * 1000;
 const J = 24 * H;

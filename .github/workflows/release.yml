@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Verify tag and main ancestry
+        run: |
+          node scripts/version.mjs check
+          test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Run tests
+        run: node --test
+      - name: Package Windows release
+        run: |
+          cp scripts/install.ps1 install.ps1
+          zip -q -r zero-mail-win-x64.zip app scripts docs .vibe launcher AGENTS.md README.md LICENSE VERSION package.json install.ps1 -x 'app/data/*' 'logs/*' '*.db' '*.db-wal' '*.db-shm' '*.sqlite' '*.sqlite3'
+          sha256sum zero-mail-win-x64.zip > zero-mail-win-x64.zip.sha256
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" zero-mail-win-x64.zip zero-mail-win-x64.zip.sha256 install.ps1 --title "zero-mail $GITHUB_REF_NAME" --generate-notes --verify-tag
