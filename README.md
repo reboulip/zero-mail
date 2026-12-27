@@ -56,7 +56,7 @@ zero-mail/
 ├── AGENTS.md                  # règles du projet pour les agents
 ├── .github/
 │   └── workflows/
-│       └── ci.yml             # job test : node --test
+│       └── ci.yml             # jobs test Ubuntu et Windows : node --test
 ├── .vibe/
 │   └── skills/
 │       └── mail-assistant/    # skill Vibe : mails/calendar (lots 5 à 7)
@@ -108,6 +108,14 @@ Les détails sont dans `docs/preuves-lot-7.md` et `docs/test-plan.md`. **Le lot 
 dernier lot de développement planifié.** Les cases ne sont cochées qu’avec une preuve :
 **un prototype ne coche aucun critère fonctionnel** (annexe B des specs).
 
+**Portabilité Windows :** la CI exécute la suite sur Ubuntu (`test`) et Windows
+(`test-windows`). Les tests fonctionnels restent actifs sous Windows ; cinq sous-tests
+de modes POSIX sont explicitement ignorés et le test de symlink l'est seulement si
+Windows refuse sa création. `chmodSync` ne configure pas des ACL Windows équivalentes :
+la confidentialité contre les autres comptes Windows n'est pas garantie. Utiliser un
+dossier du profil utilisateur déjà restreint ; ce renforcement reste à implémenter.
+Ces limites sont détaillées dans `docs/test-plan.md` et ne cochent aucun critère SF.
+
 **SF-104/D7 et l'amendement SF-066 sont validés utilisateur le 2026-12-24.** Le serveur
 local restreint (loopback, `Host`/`Origin`, JSON, racines statiques et CSP) et la
 migration avec timestamps UTC normalisés sont implémentés et testés. Leur validation
@@ -120,8 +128,8 @@ projet : « en ligne » signifie ici **localhost** uniquement.
 
 ## Commandes de lancement
 
-Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI sur v26). Aucune
-dépendance à installer. Les bases neuves sont en v5 ; une base v1 à v4 existante se
+Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI Ubuntu et Windows sur v26).
+Aucune dépendance à installer. Les bases neuves sont en v5 ; une base v1 à v4 existante se
 migre avec `node scripts/db.mjs migrate` avant de lancer le serveur.
 
 ```bash
@@ -173,7 +181,9 @@ appel distant. L’initialisation et la migration sont atomiques.
 Sans `--yes`, `reset` affiche les volumes présents, ne modifie rien et sort en erreur.
 Avec `--yes`, une sauvegarde horodatée est créée par `VACUUM INTO` dans `app/data/`
 avant suppression. Tout le dossier `app/data/` est exclu du commit, sauf `.gitkeep` ;
-les bases et sauvegardes sont créées avec des permissions restreintes (`600`, dossier `700`).
+sur POSIX, les bases et sauvegardes sont créées avec des permissions restreintes
+(`600`, dossier `700`). Sous Windows, ces modes ne constituent pas une ACL privée :
+voir la limite documentée dans `docs/test-plan.md`.
 
 L’application est disponible sur http://localhost:4319 et les prototypes sur
 http://localhost:4319/proto/. Le serveur écoute uniquement sur `127.0.0.1` ; rien
@@ -190,8 +200,9 @@ n’est déployé.
   de `develop`. Les changements passent par une PR vers `develop`, puis par une PR de
   `develop` vers `main` après validation.
 - La CI (`.github/workflows/ci.yml`) exécute `node scripts/version.mjs check` puis
-  `node --test`. La règle cible pour `main` est une PR avec le check `test`
-  strict ; force-pushs et suppressions seront interdits une fois la protection appliquée.
+  `node --test` sur Ubuntu (`test`) et Windows (`test-windows`). La règle cible pour
+  `main` est une PR avec ces deux checks stricts ; force-pushs et suppressions seront
+  interdits une fois la protection appliquée.
 - Versionnement **SemVer** strict `X.Y.Z` : `VERSION` est la source unique, les tags
   sont `vX.Y.Z` sur `main`, et les bumps sont manuels sur `develop`. Détails :
   `docs/versioning.md`.
