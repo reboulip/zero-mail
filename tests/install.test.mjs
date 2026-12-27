@@ -204,9 +204,11 @@ test('le bootstrap Windows compile le launcher et crée son raccourci dans un do
   const vibeHome = join(dir, 'vibe');
   const startMenu = join(dir, 'start-menu');
   const script = join(ROOT, 'scripts', 'install.ps1');
+  const tag = `v${readFileSync(join(ROOT, 'VERSION'), 'utf8').trim()}`;
   const result = spawnSync('powershell.exe', [
     '-NoProfile',
     '-File', script,
+    '-Version', tag,
     '-PackageDir', ROOT,
     '-InstallDir', target,
     '-VibeHome', vibeHome,

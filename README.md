@@ -52,7 +52,7 @@ Détail complet : `docs/architecture.md`.
 zero-mail/
 ├── README.md                  # ce fichier
 ├── LICENSE                    # licence Apache 2.0
-├── VERSION                    # version SemVer courante (0.1.0)
+├── VERSION                    # version SemVer courante (0.1.0-alpha)
 ├── package.json               # script de test, privé et sans dépendances
 ├── AGENTS.md                  # règles du projet pour les agents
 ├── .github/
@@ -138,7 +138,7 @@ projet : « en ligne » signifie ici **localhost** uniquement.
 ## Installation Windows depuis un tag
 
 Après la publication d'une release par `release.yml`, ouvrir PowerShell et remplacer
-`vX.Y.Z` par le tag publié :
+`vX.Y.Z` par le tag publié (`vX.Y.Z-alpha` pour une alpha) :
 
 ```powershell
 $tag = 'vX.Y.Z'
@@ -262,12 +262,13 @@ n’est déployé.
   `node --test` sur Ubuntu (`test`) et Windows (`test-windows`). La règle cible pour
   `main` est une PR avec ces deux checks stricts ; force-pushs et suppressions seront
   interdits une fois la protection appliquée.
-- La release (`.github/workflows/release.yml`) ne part que d'un tag `vX.Y.Z` dont le
-  commit est ancêtre de `main`. Elle rejoue les tests et publie l'archive Windows, son
-  SHA-256 et le bootstrap ; elle ne déploie aucun service.
-- Versionnement **SemVer** strict `X.Y.Z` : `VERSION` est la source unique, les tags
-  sont `vX.Y.Z` sur `main`, et les bumps sont manuels sur `develop`. Détails :
-  `docs/versioning.md`.
+- La release (`.github/workflows/release.yml`) ne part que d'un tag `vX.Y.Z` ou
+  `vX.Y.Z-alpha` dont le commit est ancêtre de `main`. Elle rejoue les tests et publie
+  l'archive Windows, son SHA-256 et le bootstrap ; une alpha est marquée **pré-release**
+  et aucun service n'est déployé.
+- Versionnement **SemVer** stable `X.Y.Z` ou alpha `X.Y.Z-alpha` : `VERSION` est la
+  source unique, les tags correspondent sur `main`, et les bumps stables sont manuels
+  sur `develop`. Détails : `docs/versioning.md`.
 - Le détail des règles pour les agents Vibe est dans `AGENTS.md`.
 
 ## Cas d'usage prioritaires (prototype)

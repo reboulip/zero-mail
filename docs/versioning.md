@@ -2,19 +2,20 @@
 
 ## Principe
 
-- Le prototype suit **SemVer** au format strict `X.Y.Z` (`MAJOR.MINOR.PATCH`).
+- Le prototype suit **SemVer** au format stable `X.Y.Z` (`MAJOR.MINOR.PATCH`) ou
+  alpha `X.Y.Z-alpha`.
 - Le fichier racine `VERSION` est la **source unique de vérité**. Il ne contient
-  que la version, par exemple `0.1.0`.
-- Le tag Git correspondant est `vX.Y.Z`, par exemple `v0.1.0`.
+  que la version, par exemple `0.1.0` ou `0.1.0-alpha`.
+- Le tag Git correspondant est `vX.Y.Z` ou `vX.Y.Z-alpha`, par exemple `v0.1.0-alpha`.
 - La version initiale est **0.1.0** : socle SQLite, spécifications et design sont
   présents, mais l'application reste un prototype en développement.
 - `SCHEMA_VERSION` dans `scripts/db.mjs` versionne le **schéma SQLite** ; il est
   indépendant de la version de l'application. Une migration ne impose donc pas,
   à elle seule, un bump de `VERSION`.
 
-Les pré-releases (`-beta`, `-rc`) et métadonnées de build ne sont pas acceptées
-par la première version du script. Les ajouter demandera une extension explicite
-du parseur et de ses tests.
+Seule la pré-release `-alpha` est acceptée. Les suffixes `-beta`, `-rc`, les autres
+identifiants de pré-release et les métadonnées de build restent refusés par le
+parseur et ses tests.
 
 ## Commandes
 
@@ -28,7 +29,7 @@ node scripts/version.mjs check
 # Afficher le nom du tag correspondant
 node scripts/version.mjs tag
 
-# Incrémenter VERSION sur develop, après choix explicite du niveau
+# Incrémenter une version stable sur develop, après choix explicite du niveau
 node scripts/version.mjs bump patch
 node scripts/version.mjs bump minor
 node scripts/version.mjs bump major
@@ -46,6 +47,9 @@ elle ne doit pas servir à contourner la source unique en production.
 - Tant que la version est en `0.x`, le prototype peut encore évoluer rapidement ;
   tout changement incompatible doit malgré tout être documenté et accompagné d'un
   bump major.
+- `bump` refuse une version alpha. Pour stabiliser `0.1.0-alpha`, écrire
+  manuellement `0.1.0` dans `VERSION` et relire ce changement dans un commit dédié ;
+  ne pas utiliser `bump patch`, qui viserait `0.1.1`.
 
 Le bump est un acte manuel, relu dans le diff. La CI des branches ne modifie jamais
 `VERSION`, ne crée aucun tag et ne publie aucune release. Seul le workflow `release.yml`,
@@ -55,15 +59,17 @@ déclenché par la pousse explicite d'un tag validé, publie les artefacts.
 
 1. Travailler sur une branche préfixée depuis `develop`, puis ouvrir une PR vers
    `develop` avec la CI verte.
-2. Sur `develop`, choisir le niveau de bump et exécuter la commande appropriée.
-   Relire `VERSION`, puis committer ce changement seul avec un message court du
-   type `Version X.Y.Z — préparer la release`.
+2. Sur `develop`, choisir le niveau de bump et exécuter la commande appropriée sur
+   une version stable. Relire `VERSION`, puis committer ce changement seul avec un
+   message court du type `Version X.Y.Z — préparer la release`.
 3. Ouvrir la PR `develop` → `main` et attendre les validations requises.
-4. Après fusion dans `main`, poser le tag `vX.Y.Z` **sur un commit de `main`**,
-   uniquement lors d'une demande de release explicite, puis pousser ce tag.
+4. Après fusion dans `main`, vérifier que `VERSION` correspond exactement à la
+   version souhaitée, poser le tag `vX.Y.Z` ou `vX.Y.Z-alpha` **sur un commit de
+   `main`**, uniquement lors d'une demande de release explicite, puis pousser ce tag.
 5. `release.yml` vérifie que le tag correspond à `VERSION` et que son commit est
    ancêtre de `main`, exécute `node --test`, puis publie `zero-mail-win-x64.zip`,
-   son SHA-256 et `install.ps1`. Les notes auto-générées servent de changelog.
+   son SHA-256 et `install.ps1`. Un tag `-alpha` crée une GitHub Release marquée
+   **pré-release** avec `--prerelease`. Les notes auto-générées servent de changelog.
 6. Installer ou mettre à jour avec le bootstrap documenté dans `README.md`. La
    publication d'artefacts ne déploie aucun service et ne modifie aucune machine
    sans exécution explicite du bootstrap par l'utilisateur.

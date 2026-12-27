@@ -38,4 +38,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" zero-mail-win-x64.zip zero-mail-win-x64.zip.sha256 install.ps1 --title "zero-mail $GITHUB_REF_NAME" --generate-notes --verify-tag
+          args=(zero-mail-win-x64.zip zero-mail-win-x64.zip.sha256 install.ps1 --title "zero-mail $GITHUB_REF_NAME" --generate-notes --verify-tag)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "${args[@]}"
