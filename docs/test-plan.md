@@ -3,8 +3,8 @@
 **Version du référentiel :** lot 8, schéma SQLite v5, SemVer `0.1.0-alpha`.
 **Dernière exécution alpha :** **194 tests, 193 réussites, 0 échec, 1 test Windows
 ignoré sur Ubuntu**, avec `0.1.0-alpha` et le tag `v0.1.0-alpha` validés.
-**Dernière exécution correctif port 4319 :** **195 tests, 194 réussites, 0 échec,
-1 test Windows ignoré sur Ubuntu**.
+**Dernière exécution correctif port 4319 :** **196 tests, 195 réussites, 0 échec,
+1 test Windows ignoré sur Ubuntu**, procédure d’installation du README incluse.
 **Dernière exécution locale du lot 8 :** **193 tests, 192 réussites, 0 échec, 1 test
 Windows ignoré sur Ubuntu**. **CI #52077577112 verte sur Ubuntu et Windows** ; le job
 Windows compte 188 réussites et 5 ignorés POSIX. Le résultat du hotfix de portabilité
