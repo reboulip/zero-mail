@@ -1,5 +1,5 @@
-# Lance scripts/ingest.mjs en localisant Node.js sans supposer qu'il est sur le
-# PATH du shell appelant (cas d'un shell bash au PATH réduit sous Windows).
+# Lance scripts/ingest.mjs dans un shell qui autorise l'exécution de programmes.
+# Ils compensent seulement un PATH réduit, pas une interdiction de politique d'exécution.
 # La base par défaut est celle de la racine d'installation ; un --db explicite
 # passé après reste prioritaire (ingest.mjs retient la dernière occurrence).
 # Usage : & "<racine>\scripts\run-ingest.ps1" --list-requests

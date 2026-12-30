@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { correctAnalysis } from '../app/src/rex.mjs';
 import { writeSettings } from '../app/src/settings.mjs';
@@ -13,7 +13,9 @@ import {
   createRequest,
   getRequest,
   ingestCalendarEvents,
+  listRequests,
   processRequest,
+  processRequestWithStaging,
 } from '../scripts/ingest.mjs';
 
 const NOW = Date.parse('2026-03-17T12:00:00.000Z');
@@ -349,19 +351,92 @@ test('Calendar signale un événement multi-jours sur une proposition de journé
   db.close();
 });
 
-test('la CLI liste les demandes sans les exécuter', (t) => {
+test('la CLI liste les demandes sans les exécuter ni exposer leur charge', (t) => {
   const dbPath = tempDb(t);
   const db = openDb(dbPath);
-  createRequest(db, 'ingestion', { full: true }, { now: NOW, confirm: false });
+  const request = createRequest(db, 'ingestion', { full: true }, { now: NOW, confirm: false });
+  const privateContent = 'CONTENU_PRIVE_NE_JAMAIS_AFFICHER';
+  db.prepare('UPDATE requests SET payload_json = ?, result_json = ? WHERE id = ?').run(
+    JSON.stringify({ conversations: [{ messages: [{ contentText: privateContent }] }] }),
+    JSON.stringify({ received: 1 }),
+    request.id,
+  );
+  const summary = listRequests(db)[0];
+  const expectedKeys = ['id', 'type', 'scope', 'status', 'created_at', 'updated_at', 'confirmed_at', 'result'];
+  assert.deepEqual(Object.keys(summary).sort(), [...expectedKeys].sort());
+  assert.deepEqual(summary.result, { received: 1 });
+  assert.equal(listRequests(db, { includePayload: true })[0].payload.conversations[0].messages[0].contentText, privateContent);
   db.close();
+
   const script = fileURLToPath(new URL('../scripts/ingest.mjs', import.meta.url));
   const result = spawnSync(process.execPath, [script, '--db', dbPath, '--list-requests'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /CONTENU_PRIVE|payload_json|contentText/);
   const output = JSON.parse(result.stdout);
   assert.equal(output.requests.length, 1);
   assert.equal(output.requests[0].status, 'pending');
+  assert.deepEqual(Object.keys(output.requests[0]).sort(), [...expectedKeys].sort());
   const check = openDb(dbPath, { readOnly: true });
   assert.equal(check.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
   assert.equal(check.prepare('SELECT status FROM requests').get().status, 'pending');
   check.close();
+});
+
+test('la CLI supprime le staging après traitement et trace le nettoyage', (t) => {
+  const dbPath = tempDb(t);
+  const input = join(dirname(dbPath), 'export-1.json');
+  const db = openDb(dbPath);
+  const request = createRequest(db, 'ingestion', { full: true }, { now: NOW, confirm: true });
+  db.close();
+  writeFileSync(input, JSON.stringify(mailPayload()));
+
+  const script = fileURLToPath(new URL('../scripts/ingest.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [
+    script, '--db', dbPath, '--request', String(request.id), '--input', input,
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).staging.deleted, true);
+  assert.equal(existsSync(input), false);
+  const check = openDb(dbPath, { readOnly: true });
+  assert.equal(getRequest(check, request.id).result.staging.deleted, true);
+  check.close();
+});
+
+test('le staging est supprimé même lorsque le traitement échoue', async (t) => {
+  const dbPath = tempDb(t);
+  const input = join(dirname(dbPath), 'export-2.json');
+  const payload = mailPayload({ conversations: 'invalide' });
+  writeFileSync(input, JSON.stringify(payload));
+  const db = openDb(dbPath);
+  const request = await confirmedRequest(db, 'ingestion', { full: true });
+  await assert.rejects(
+    processRequestWithStaging(db, request.id, input, { now: NOW }),
+    /conversations|liste/i,
+  );
+  assert.equal(existsSync(input), false);
+  const stored = getRequest(db, request.id);
+  assert.equal(stored.status, 'failed');
+  assert.equal(stored.result.staging.deleted, true);
+  db.close();
+});
+
+test('un échec de suppression du staging est explicite et conservé dans le rapport', async (t) => {
+  const dbPath = tempDb(t);
+  const input = join(dirname(dbPath), 'export-3.json');
+  writeFileSync(input, JSON.stringify(mailPayload()));
+  const db = openDb(dbPath);
+  const request = await confirmedRequest(db, 'ingestion', { full: true });
+  await assert.rejects(
+    processRequestWithStaging(db, request.id, input, {
+      now: NOW,
+      removeStaging: () => { throw new Error('verrou de test'); },
+    }),
+    /Suppression du staging impossible.*verrou de test/,
+  );
+  const stored = getRequest(db, request.id);
+  assert.equal(stored.status, 'done');
+  assert.equal(stored.result.staging.deleted, false);
+  assert.match(stored.result.staging.error, /verrou de test/);
+  assert.equal(listRequests(db)[0].result.staging.deleted, false);
+  db.close();
 });

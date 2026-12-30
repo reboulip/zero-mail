@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
-rem Lance scripts\ingest.mjs en localisant Node.js sans supposer qu'il est sur le
-rem PATH du shell appelant (cas d'un shell bash au PATH reduit sous Windows).
+rem Lance scripts\ingest.mjs dans un shell qui autorise l'exécution de programmes.
+rem Ils compensent seulement un PATH reduit, pas une interdiction de politique d'exécution.
 rem La base par defaut est celle de la racine d'installation ; un --db explicite
 rem passe apres reste prioritaire (ingest.mjs retient la derniere occurrence).
 rem Usage : run-ingest.cmd --list-requests
