@@ -119,7 +119,10 @@ et timestamps. Une demande d'application est enregistrée **avant** sa revue et 
 devient exécutable qu'après confirmation du lot. À partir de la v4, `scope_json` et
 `payload_json` conservent le périmètre et la charge confirmée ; `result_json`
 stocke séparément les rapports d'exécution. Une reprise ne peut pas modifier la
-charge scellée et toute charge différente exige une nouvelle demande.
+charge scellée et toute charge différente exige une nouvelle demande. La CLI
+`--list-requests` expose uniquement un résumé sans `payload` ni `payload_json`.
+Après traitement d'un `--input`, le staging est supprimé même en cas d'erreur et le
+rapport `staging` rend le nettoyage ou son échec visible.
 
 La bascule du trigger sortant est explicite et étagée :
 - **Lot 4** : la migration D6 préserve `meta.sync_requested` sans activer de demande
@@ -133,6 +136,13 @@ La bascule du trigger sortant est explicite et étagée :
   et exclue des nouvelles revues, ce qui empêche deux lots actifs de la consommer.
 
 Limites documentées :
+- **Vibe Work Desktop** expose des opérations fichiers uniquement et n'exécute pas
+  les programmes installés : le parcours D4 y est incompatible tant qu'un runtime
+  autorisé n'est pas disponible. Une erreur `node: command not found` ne prouve pas
+  à elle seule un simple `PATH` réduit. Les lanceurs `.ps1` et `.cmd` ne compensent
+  que le `PATH` dans un shell qui autorise leur exécution. L'architecture cible
+  retenue est un connecteur local d'ingestion dans un runtime autorisé sur le PC,
+  sans nouveau lanceur ni loop background implicite.
 - La **loop planifiée** ne consomme que des demandes explicites en attente et ne
   tourne que **session active**.
 - Les demandes manquées ne sont pas rattrapées automatiquement : elles restent en

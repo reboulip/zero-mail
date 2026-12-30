@@ -455,7 +455,7 @@ async function routeApi(req, res, rawPath, dbPath, now, query) {
     return true;
   }
   if (rawPath === '/api/requests' && req.method === 'GET') {
-    send(res, 200, { requests: withDb(dbPath, true, db => listRequests(db)) });
+    send(res, 200, { requests: withDb(dbPath, true, db => listRequests(db, { includePayload: true })) });
     return true;
   }
   if (rawPath === '/api/requests' && req.method === 'POST') {

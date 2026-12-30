@@ -1,6 +1,6 @@
 import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -696,14 +696,22 @@ export function getRequest(db, id) {
   };
 }
 
-export function listRequests(db, { limit = 100 } = {}) {
+export function listRequests(db, { limit = 100, includePayload = false } = {}) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) throw fail('Limite de demandes invalide');
-  return db.prepare('SELECT * FROM requests ORDER BY id DESC LIMIT ?').all(limit).map(row => ({
-    ...row,
-    scope: parseJson(row.scope_json, {}),
-    payload: parseJson(row.payload_json, {}),
-    result: parseJson(row.result_json, {}),
-  }));
+  return db.prepare('SELECT * FROM requests ORDER BY id DESC LIMIT ?').all(limit).map(row => {
+    const summary = {
+      id: row.id,
+      type: row.type,
+      scope: parseJson(row.scope_json, {}),
+      status: row.status,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      confirmed_at: row.confirmed_at,
+      result: parseJson(row.result_json, {}),
+    };
+    if (!includePayload) return summary;
+    return { ...row, ...summary, payload: parseJson(row.payload_json, {}) };
+  });
 }
 
 function assertProcessable(request) {
@@ -769,6 +777,48 @@ export async function processRequest(db, id, { payload = {}, now: nowValue = Dat
     updateRequest(db, id, 'failed', { error: cleanError(error) }, now);
     throw error;
   }
+}
+
+export async function processRequestWithStaging(db, id, inputPath, {
+  now: nowValue = Date.now(),
+  readStaging = path => JSON.parse(readFileSync(path, 'utf8')),
+  removeStaging = path => rmSync(path, { force: true }),
+} = {}) {
+  let result;
+  let processingError = null;
+  try {
+    const payload = inputPath ? readStaging(inputPath) : {};
+    result = await processRequest(db, id, { payload, now: nowValue });
+  } catch (error) {
+    processingError = error;
+  }
+
+  const staging = inputPath ? { deleted: false } : null;
+  if (staging) {
+    try {
+      removeStaging(inputPath);
+      staging.deleted = true;
+    } catch (error) {
+      staging.error = cleanError(error);
+    }
+    try {
+      const request = getRequest(db, id);
+      updateRequest(db, id, request.status, { ...request.result, staging }, utcNow(nowValue));
+    } catch (error) {
+      if (!processingError && !staging.error) throw error;
+    }
+  }
+
+  if (processingError || staging?.error) {
+    const messages = [];
+    if (processingError) messages.push(cleanError(processingError));
+    if (staging?.error) messages.push(`Suppression du staging impossible : ${staging.error}`);
+    throw fail(messages.join(' ; '), processingError?.statusCode ?? 500);
+  }
+  const output = { ...result, ...(staging ? { staging } : {}) };
+  delete output.content;
+  delete output.contentBase64;
+  return output;
 }
 
 function decodeBase64(value) {
@@ -1006,9 +1056,8 @@ async function main(argv) {
       const request = createRequest(db, args.type, JSON.parse(args.scope), { confirm: args.confirm });
       console.log(JSON.stringify(request, null, 2));
     } else if (args.request) {
-      const payload = args.input ? JSON.parse(readFileSync(resolve(args.input), 'utf8')) : {};
-      const result = await processRequest(db, Number(args.request), { payload });
-      if (result.content) delete result.content;
+      const inputPath = args.input ? resolve(args.input) : null;
+      const result = await processRequestWithStaging(db, Number(args.request), inputPath);
       console.log(JSON.stringify(result, null, 2));
     } else {
       throw fail('Indiquer --list-requests, --type pour créer une demande ou --request pour la traiter');

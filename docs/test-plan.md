@@ -81,6 +81,8 @@ node --test tests/install.test.mjs tests/installation-assets.test.mjs tests/asse
 | Calendar déterministe, chevauchements et confidentialité | `ingest.test.mjs` |
 | Insertion d'un créneau dans un brouillon local idempotent | `drafts.test.mjs`, `server.test.mjs` |
 | Contrats skill et absence d'appels connecteur dans l'app | `skill.test.mjs`, `frontend.test.mjs` |
+| Listing D4 sans charge et suppression tracée du staging, y compris sur erreur | `ingest.test.mjs` |
+| Exécution réelle des lanceurs PowerShell et cmd | `run-ingest.test.mjs` sur `test-windows` |
 | SemVer stable/alpha, tag correspondant et refus de bump depuis une pré-release | `version.test.mjs`, `scripts/version.mjs check` |
 | Chemins utilisateur, installation neuve, update, migration et rollback | `db-init.test.mjs`, `install.test.mjs` |
 | Bootstrap Windows, compilation C# et raccourci jetable | `install.test.mjs` sur `test-windows` |
@@ -107,6 +109,21 @@ sans donnée personnelle :
 Tant que ces étapes ne sont pas exécutées et consignées, SF-055 et SF-056 ne sont pas
 cochées. Les tests `skill.test.mjs` prouvent le contrat écrit, pas le comportement du
 connecteur réel.
+
+### Acceptation Vibe Work Desktop — runtime actuel incompatible
+
+Le shell de Vibe Work Desktop est limité aux opérations fichiers et refuse
+l'exécution des programmes installés. Les tests `run-ingest.test.mjs` exécutent
+réellement les deux lanceurs dans PowerShell et cmd sous Windows, mais ne prouvent
+pas la chaîne **Vibe Work → shell → lanceur → Node → SQLite** et ne doivent pas être
+présentés comme cette preuve.
+
+L'architecture cible retenue est un connecteur local d'ingestion exécuté sur le PC
+dans un runtime autorisé, avec les mêmes demandes D4 et validations D5. Tant que ce
+runtime n'est pas disponible, l'acceptation Vibe Work reste explicitement ouverte et
+le skill doit signaler l'incompatibilité sans contournement manuel. Sa validation
+future utilisera uniquement des données fictives : liste sans charge, ingestion
+d'une demande confirmée, suppression du staging et erreur de nettoyage visible.
 
 ### Installation Windows réelle
 

@@ -242,15 +242,22 @@ Get-Process -Id $pidPort
 Vérifier l’identité du processus avant de l’arrêter. Le CLI affiche également une erreur
 courte en cas de collision survenant pendant le démarrage.
 
-### Si l'agent du skill ne trouve pas `node`
+### Si l'agent du skill ne peut pas exécuter l'ingestion
 
-L'erreur `bash: node: command not found` dans le shell de l'agent indique un shell
-au PATH réduit, pas une absence de Node (le launcher le trouve par ses emplacements
-connus). Les lanceurs `scripts\run-ingest.ps1` (PowerShell) et
-`scripts\run-ingest.cmd` (bash ou cmd, via `cmd.exe /c`) localisent Node eux-mêmes
-et utilisent par défaut la base de la racine d'installation ; la procédure complète
-est dans la section D4 du skill. Ne pas arrêter `node.exe` : la coexistence avec
-l'app est gérée par WAL et `busy_timeout`.
+L'erreur `bash: node: command not found` ne suffit pas à distinguer un `PATH`
+réduit d'une interdiction de politique d'exécution ; `Permission denied` (code 126)
+et l'impossibilité de lancer `cmd.exe` peuvent révéler ce blocage. Le shell de
+**Vibe Work Desktop est limité aux opérations fichiers** : il ne peut pas exécuter
+Node, PowerShell ou `cmd.exe`, et le parcours D4 y est donc incompatible tant qu'un
+runtime autorisé n'est pas disponible.
+
+Les lanceurs `scripts\run-ingest.ps1` et `scripts\run-ingest.cmd` compensent
+uniquement un `PATH` réduit dans un shell qui autorise leur exécution. Ils ne sont
+pas un contournement de Vibe Work Desktop. L'architecture cible retenue est un
+connecteur local d'ingestion exécuté sur le PC dans un runtime autorisé, avec les
+mêmes garde-fous D4/D5. En attendant, le skill doit s'arrêter explicitement sans
+demander de commande manuelle, de base, d'archive ou de mails à joindre. Ne pas
+arrêter `node.exe` : la coexistence avec l'app est gérée par WAL et `busy_timeout`.
 
 ## Commandes de lancement
 
@@ -281,10 +288,10 @@ node scripts/version.mjs check
 node --test
 npm test
 
-# Lister les demandes D4 sans les exécuter (base utilisateur par défaut)
+# Lister les demandes D4 sans les exécuter ni afficher leur charge
 node scripts/ingest.mjs --list-requests
 
-# Traiter une demande confirmée avec un staging jetable produit par le skill
+# Traiter une demande confirmée puis supprimer le staging avec un rapport de nettoyage
 node scripts/ingest.mjs --request ID --input /chemin/vers/export-ID.json
 
 # Évaluer les rétentions ou purger une catégorie avec confirmation explicite
@@ -298,6 +305,11 @@ node scripts/security-log.mjs rotate --dir /chemin/vers/logs
 # Lancer le serveur local sur http://localhost:4319 (loopback uniquement)
 node scripts/serve.mjs
 ```
+
+`--list-requests` limite la sortie aux identifiants, type, scope, statut, dates et
+rapport, sans `payload` ni `payload_json`. Après `--request ... --input ...`, le
+staging est supprimé même si le traitement échoue ; `staging.deleted` est conservé
+dans le rapport et toute erreur `Suppression du staging impossible` est affichée.
 
 Sans option `--db`, les scripts utilisent `%APPDATA%\zero-mail\zero-mail.db` sous
 Windows, `$XDG_DATA_HOME/zero-mail/zero-mail.db` si cette variable est définie, puis

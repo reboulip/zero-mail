@@ -47,12 +47,30 @@ test('le contrat documente envoi constaté, labels observés et suggestions sans
   assert.match(skill, /N'effectuer aucun appel Calendar avant la[\s\S]*confirmation/);
 });
 
-test('le skill D4 exécute l’ingestion quel que soit le shell, sans supposer le PATH', () => {
+test('le skill D4 distingue PATH et politique sans prétendre à une compatibilité Vibe Work', () => {
   assert.match(skill, /run-ingest\.ps1/);
   assert.match(skill, /run-ingest\.cmd/);
   assert.match(skill, /bash: node: command not found/);
-  assert.match(skill, /pas une absence de Node/);
+  assert.match(skill, /ne suffit pas à distinguer/);
+  assert.match(skill, /Vibe Work Desktop/);
+  assert.match(skill, /opérations fichiers/);
+  assert.match(skill, /connecteur\s+local/);
   assert.match(skill, /busy_timeout/);
-  assert.match(skill, /ne jamais demander à l'utilisateur d'arrêter `node\.exe`/);
-  assert.match(skill, /ne jamais demander à l'utilisateur de joindre la base/);
+  assert.match(skill, /ne jamais\s+demander à l'utilisateur d'arrêter `node\.exe`/i);
+  assert.match(skill, /ne pas demander de commande manuelle, de base, d'archive/);
+  assert.doesNotMatch(skill, /indique un shell bash au PATH réduit/);
+  assert.doesNotMatch(skill, /cmd\.exe \/c[^\n]*fonctionne/);
+});
+
+test('le skill et le README documentent le listing sobre et le nettoyage du staging', () => {
+  assert.match(skill, /sans `payload`, `payload_json`/);
+  assert.match(skill, /staging\.deleted/);
+  assert.match(skill, /Suppression du staging impossible/);
+  const format = readFileSync(new URL('../.vibe/skills/mail-assistant/export-format.md', import.meta.url), 'utf8');
+  assert.match(format, /même en cas d'erreur/);
+  assert.match(format, /Suppression du staging impossible/);
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.match(readme, /Vibe Work Desktop/);
+  assert.match(readme, /ne sont\s+pas un contournement de Vibe Work Desktop/);
+  assert.match(readme, /sans `payload` ni `payload_json`/);
 });
