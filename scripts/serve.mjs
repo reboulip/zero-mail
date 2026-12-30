@@ -641,4 +641,14 @@ export function startServer(options = {}) {
 
 const invokedAsScript = process.argv[1]
   && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-if (invokedAsScript) startServer();
+if (invokedAsScript) {
+  const server = startServer();
+  server.on('error', error => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`Le port ${PORT} est déjà utilisé sur ${HOST}. Arrêtez l’instance existante ou l’application qui utilise ce port, puis relancez zero-mail.`);
+    } else {
+      console.error(`Le serveur local n’a pas pu démarrer : ${error.message}`);
+    }
+    process.exitCode = 1;
+  });
+}

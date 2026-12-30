@@ -4,6 +4,8 @@ import http from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { platform, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import { SCHEMA_VERSION, createInitialSchema, initDb, openDb } from '../scripts/db.mjs';
 import { HOST, PORT, createAppServer } from '../scripts/serve.mjs';
@@ -126,6 +128,43 @@ test('le serveur écoute en loopback et sert les racines autorisées avec une CS
   const health = await request('/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.json.schemaVersion, SCHEMA_VERSION);
+});
+
+test('le CLI signale un port occupé sans stack trace non gérée', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'zero-mail-port-'));
+  initDb(join(dir, 'zero-mail', 'zero-mail.db'), { now: NOW, demo: false });
+  const blocker = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{"status":"ok"}');
+  });
+  await new Promise((resolve, reject) => {
+    blocker.once('error', reject);
+    blocker.listen(PORT, HOST, resolve);
+  });
+  t.after(async () => {
+    await new Promise(resolve => blocker.close(resolve));
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const script = fileURLToPath(new URL('../scripts/serve.mjs', import.meta.url));
+  const child = spawn(process.execPath, [script], {
+    env: { ...process.env, APPDATA: dir },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  let stderr = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  const code = await new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', resolve);
+    setTimeout(() => {
+      child.kill();
+      reject(new Error('Le CLI ne s’est pas arrêté après le conflit de port.'));
+    }, 10_000).unref();
+  });
+  assert.equal(code, 1, stderr);
+  assert.match(stderr, /Le port 4319 est déjà utilisé sur 127\.0\.0\.1/);
+  assert.doesNotMatch(stderr, /Unhandled 'error' event|node:events/);
 });
 
 test('tout Host étranger est refusé avant le service des fichiers', async (t) => {

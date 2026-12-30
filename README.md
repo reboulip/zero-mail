@@ -178,6 +178,19 @@ le launcher :
 & "$env:APPDATA\zero-mail\launcher\ZeroMailLauncher.exe" --stop
 ```
 
+Si `127.0.0.1:4319` est déjà occupé, le launcher rouvre une instance zero-mail saine
+au lieu de lancer un second Node. Si le port appartient à un service qui ne répond pas
+correctement, il affiche un conflit sans arrêter ce processus. Pour identifier son PID :
+
+```powershell
+$pidPort = Get-NetTCPConnection -LocalPort 4319 -State Listen |
+  Select-Object -First 1 -ExpandProperty OwningProcess
+Get-Process -Id $pidPort
+```
+
+Vérifier l’identité du processus avant de l’arrêter. Le CLI affiche également une erreur
+courte en cas de collision survenant pendant le démarrage.
+
 ## Commandes de lancement
 
 Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI Ubuntu et Windows sur v26).

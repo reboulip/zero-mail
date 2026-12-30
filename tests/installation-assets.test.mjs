@@ -18,6 +18,11 @@ test('le launcher reste loopback et ne peut arrêter que son propre Node', () =>
   assert.match(source, /server\.ProcessName, "node"/);
   assert.match(source, /--stop/);
   assert.match(source, /IdentityPath = Path\.Combine\(RootDir, "server\.process"\)/);
+  assert.match(source, /IsPortOpen\(\)/);
+  assert.match(source, /WaitUntilHealthy\(null, 12\)/);
+  assert.match(source, /Regex\.IsMatch/);
+  assert.match(source, /schemaVersion/);
+  assert.match(source, /aucun processus n’a été arrêté automatiquement/);
   assert.doesNotMatch(source, /0\.0\.0\.0|https?:\/\/(?!127\.0\.0\.1:4319)/);
   const installer = read('scripts/install.mjs').toString('utf8');
   assert.match(installer, /-win32icon:/);

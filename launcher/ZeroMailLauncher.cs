@@ -2,7 +2,9 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -43,10 +45,16 @@ internal static class ZeroMailLauncher
                         throw new InvalidOperationException("Une autre instance de zero-mail ne répond pas.");
                     }
                     if (owner && !IsHealthy()) {
-                        startedServer = StartServer();
-                        RecordServer(startedServer);
-                        if (!WaitUntilHealthy(startedServer)) {
-                            throw new InvalidOperationException("Le serveur local n’a pas démarré. Consultez logs/launcher.log.");
+                        if (IsPortOpen()) {
+                            if (!WaitUntilHealthy(null, 12)) {
+                                throw new InvalidOperationException("Le port 4319 est déjà utilisé par une instance zero-mail qui ne répond pas ou par un autre processus. Arrêtez ce processus puis relancez zero-mail ; aucun processus n’a été arrêté automatiquement.");
+                            }
+                        } else {
+                            startedServer = StartServer();
+                            RecordServer(startedServer);
+                            if (!WaitUntilHealthy(startedServer)) {
+                                throw new InvalidOperationException("Le serveur local n’a pas démarré. Consultez logs/launcher.log.");
+                            }
                         }
                     }
                     OpenBrowser();
@@ -72,18 +80,47 @@ internal static class ZeroMailLauncher
             request.ReadWriteTimeout = 1000;
             request.Proxy = null;
             using (HttpWebResponse response = (HttpWebResponse)request.GetResponse()) {
-                return response.StatusCode == HttpStatusCode.OK;
+                if (response.StatusCode != HttpStatusCode.OK) return false;
+                using (StreamReader reader = new StreamReader(response.GetResponseStream())) {
+                    char[] buffer = new char[4096];
+                    int count = reader.Read(buffer, 0, buffer.Length);
+                    string body = new string(buffer, 0, count);
+                    return Regex.IsMatch(body, "\"status\"\\s*:\\s*\"ok\"")
+                        && Regex.IsMatch(body, "\"schemaVersion\"\\s*:\\s*[0-9]+");
+                }
             }
         } catch (WebException) {
             return false;
         } catch (ProtocolViolationException) {
             return false;
+        } catch (IOException) {
+            return false;
         }
     }
 
-    private static bool WaitUntilHealthy(Process server)
+    private static bool IsPortOpen()
     {
-        for (int attempt = 0; attempt < 60; attempt++) {
+        try {
+            using (TcpClient client = new TcpClient()) {
+                IAsyncResult attempt = client.BeginConnect("127.0.0.1", 4319, null, null);
+                try {
+                    if (!attempt.AsyncWaitHandle.WaitOne(1000)) return false;
+                    client.EndConnect(attempt);
+                    return client.Connected;
+                } finally {
+                    attempt.AsyncWaitHandle.Close();
+                }
+            }
+        } catch (SocketException) {
+            return false;
+        } catch (ObjectDisposedException) {
+            return false;
+        }
+    }
+
+    private static bool WaitUntilHealthy(Process server, int attempts = 60)
+    {
+        for (int attempt = 0; attempt < attempts; attempt++) {
             if (IsHealthy()) return true;
             if (server != null && server.HasExited) return false;
             Thread.Sleep(250);
