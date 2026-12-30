@@ -31,12 +31,48 @@ L'application web lit uniquement SQLite et n'appelle aucun service externe.
 
 L'app enregistre la demande dans `requests` avant tout accès connecteur. Le skill
 liste les demandes et ne consomme que celles dont le statut est `confirmed`, une par
-une, pendant une session active :
+une, pendant une session active.
 
-```powershell
-node "$env:APPDATA\zero-mail\scripts\ingest.mjs" --db "$env:APPDATA\zero-mail\zero-mail.db" --list-requests
-node "$env:APPDATA\zero-mail\scripts\ingest.mjs" --db "$env:APPDATA\zero-mail\zero-mail.db" --request ID --input "$env:APPDATA\zero-mail\export-ID.json"
-```
+### Exécuter l'ingestion selon le shell disponible
+
+Le shell de l'agent n'est pas nécessairement PowerShell et `node` n'y est pas
+toujours sur le `PATH`. Sous Windows, l'erreur `bash: node: command not found`
+indique un shell bash au PATH réduit, **pas une absence de Node** : le launcher de
+l'app trouve Node par ses emplacements connus. Ne jamais conclure de cette erreur
+que Node est absent, et ne jamais demander à l'utilisateur d'arrêter `node.exe` :
+la coexistence avec l'app est gérée par WAL et `busy_timeout`.
+
+1. Repérer la racine d'installation avec les outils fichiers (par défaut
+   `%APPDATA%\zero-mail` sous Windows) : elle contient `scripts\ingest.mjs` et
+   `zero-mail.db`.
+2. Utiliser le lanceur adapté au shell, qui localise Node lui-même (PATH puis
+   emplacements connus : `Program Files\nodejs`, `Programs\nodejs`, liens WinGet)
+   et utilise par défaut la base de la racine ; un `--db` explicite passé après
+   reste prioritaire :
+   - PowerShell : `& "<racine>\scripts\run-ingest.ps1" --list-requests`
+   - bash ou cmd : `cmd.exe /c "<racine>\scripts\run-ingest.cmd" --list-requests`.
+     Sous bash, `%APPDATA%` est développé par cmd lui-même, donc
+     `cmd.exe /c "%APPDATA%\zero-mail\scripts\run-ingest.cmd" --list-requests`
+     fonctionne même si bash ne connaît pas cette variable.
+3. Traiter la demande confirmée avec le même lanceur :
+   `... run-ingest.ps1 --request ID --input "<racine>\export-ID.json"` (ou son
+   équivalent `.cmd`).
+4. Si `node` est déjà sur le PATH du shell, l'appel direct reste possible, dans la
+   syntaxe de CE shell — en bash, `$env:APPDATA` ne veut rien et se développe en
+   `:APPDATA`, d'où les échecs constatés :
+
+   ```powershell
+   node "$env:APPDATA\zero-mail\scripts\ingest.mjs" --db "$env:APPDATA\zero-mail\zero-mail.db" --list-requests
+   ```
+
+   ```bash
+   node "$APPDATA/zero-mail/scripts/ingest.mjs" --db "$APPDATA/zero-mail/zero-mail.db" --list-requests
+   ```
+
+5. Si aucun moyen d'exécution locale ne fonctionne, ne rien exécuter et le dire
+   clairement (D5) : ne jamais demander à l'utilisateur de joindre la base, une
+   archive du projet ou des mails, et ne jamais contourner en lisant la base
+   binaire comme du texte.
 
 Le fichier d'entrée est un staging jetable au format `export-format.md`, jamais une
 source lue par l'app. Le skill le crée avec des permissions locales restrictives et
