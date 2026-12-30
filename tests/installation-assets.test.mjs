@@ -18,6 +18,11 @@ test('le launcher reste loopback et ne peut arrêter que son propre Node', () =>
   assert.match(source, /server\.ProcessName, "node"/);
   assert.match(source, /--stop/);
   assert.match(source, /IdentityPath = Path\.Combine\(RootDir, "server\.process"\)/);
+  assert.match(source, /IsPortOpen\(\)/);
+  assert.match(source, /WaitUntilHealthy\(null, 12\)/);
+  assert.match(source, /Regex\.IsMatch/);
+  assert.match(source, /schemaVersion/);
+  assert.match(source, /aucun processus n’a été arrêté automatiquement/);
   assert.doesNotMatch(source, /0\.0\.0\.0|https?:\/\/(?!127\.0\.0\.1:4319)/);
   const installer = read('scripts/install.mjs').toString('utf8');
   assert.match(installer, /-win32icon:/);
@@ -43,4 +48,18 @@ test('le bootstrap vérifie la release et le workflow la construit depuis un tag
   assert.match(workflow, /gh release create/);
   assert.match(workflow, /args\+=\(--prerelease\)/);
   assert.match(workflow, /-x 'app\/data\/\*'/);
+});
+
+test('le README donne une procédure d’installation Windows copiable', () => {
+  const readme = read('README.md').toString('utf8');
+  assert.match(readme, /### 1\. Vérifier les prérequis/);
+  assert.match(readme, /### 2\. Télécharger et exécuter le bootstrap/);
+  assert.match(readme, /### 3\. Contrôler le résultat/);
+  assert.match(readme, /### 4\. Lancer et arrêter zero-mail/);
+  assert.match(readme, /Node\.js >= 22\.23\.3/);
+  assert.match(readme, /\.NET Framework 4\.8/);
+  assert.match(readme, /\$tag = 'v\d+\.\d+\.\d+(?:-alpha)?'/);
+  assert.match(readme, /Invoke-WebRequest -Uri "https:\/\/github\.com\/reboulip\/zero-mail\/releases\/download\/\$tag\/install\.ps1" -OutFile \$installer/);
+  assert.match(readme, /& \$installer -Version \$tag/);
+  assert.match(readme, /ZeroMailLauncher\.exe" --stop/);
 });

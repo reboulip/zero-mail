@@ -135,25 +135,40 @@ navigateur (fonctionne hors ligne). À partir du lot 4, `node scripts/serve.mjs`
 les servira sur `http://localhost:4319/proto/`. **Aucun déploiement**, règle du
 projet : « en ligne » signifie ici **localhost** uniquement.
 
-## Installation Windows depuis un tag
+## Installation Windows depuis une release
 
-Après la publication d'une release par `release.yml`, ouvrir PowerShell et remplacer
-`vX.Y.Z` par le tag publié (`vX.Y.Z-alpha` pour une alpha) :
+### 1. Vérifier les prérequis
+
+- Windows x64, une connexion Internet et le .NET Framework 4.8 pour compiler le launcher.
+- Node.js >= 22.23.3. Si Node est absent ou trop ancien, le bootstrap propose son
+  installation ou sa mise à jour avec `winget` ; `-SkipNodeInstall` désactive cette étape.
+- Pour une mise à jour, fermer zero-mail et sauvegarder le dossier `%APPDATA%\zero-mail`.
+
+### 2. Télécharger et exécuter le bootstrap
+
+Ouvrir PowerShell. Pour installer la première alpha publiée, exécuter :
 
 ```powershell
-$tag = 'vX.Y.Z'
+$tag = 'v0.1.0-alpha'
 $installer = "$env:TEMP\zero-mail-install.ps1"
 Invoke-WebRequest -Uri "https://github.com/reboulip/zero-mail/releases/download/$tag/install.ps1" -OutFile $installer
 & $installer -Version $tag
 ```
 
-Le bootstrap télécharge `zero-mail-win-x64.zip` et son empreinte SHA-256, refuse toute
-archive dont le hash diffère, puis lance `scripts/install.mjs`. Node.js >= 22.23.3 est
-requis ; s'il est absent ou trop ancien, `winget` propose son installation ou sa mise
-à jour. `-SkipNodeInstall` désactive cette étape. La compilation du launcher utilise
-le compilateur C# du .NET Framework 4.8 déjà présent sous Windows. Si la politique
-d'exécution bloque le bootstrap, le relire puis débloquer uniquement ce fichier avec
-`Unblock-File $installer` avant de le relancer.
+Pour une autre release, remplacer uniquement `$tag` par son nom, par exemple
+`v0.1.1-alpha` ou `v1.0.0`. Le bootstrap télécharge `zero-mail-win-x64.zip` et son
+empreinte SHA-256, refuse toute archive dont le hash diffère, puis lance
+`scripts/install.mjs`.
+
+Si la politique d'exécution bloque le bootstrap, le relire puis débloquer uniquement
+ce fichier avant de le relancer :
+
+```powershell
+Unblock-File $installer
+& $installer -Version $tag
+```
+
+### 3. Contrôler le résultat
 
 L'installation et les mises à jour :
 
@@ -168,6 +183,8 @@ L'installation et les mises à jour :
 - arrêtent d'abord une instance lancée par le launcher et refusent de migrer une
   instance hors launcher encore active.
 
+### 4. Lancer et arrêter zero-mail
+
 Pour épingler l'application, faire un clic droit sur **zero-mail** dans le menu
 Démarrer puis **Épingler à la barre des tâches**. Le launcher démarre le serveur
 loopback si nécessaire et ouvre `http://127.0.0.1:4319`. Le serveur reste disponible
@@ -177,6 +194,21 @@ le launcher :
 ```powershell
 & "$env:APPDATA\zero-mail\launcher\ZeroMailLauncher.exe" --stop
 ```
+
+### Si le port 4319 est déjà occupé
+
+Si `127.0.0.1:4319` est déjà occupé, le launcher rouvre une instance zero-mail saine
+au lieu de lancer un second Node. Si le port appartient à un service qui ne répond pas
+correctement, il affiche un conflit sans arrêter ce processus. Pour identifier son PID :
+
+```powershell
+$pidPort = Get-NetTCPConnection -LocalPort 4319 -State Listen |
+  Select-Object -First 1 -ExpandProperty OwningProcess
+Get-Process -Id $pidPort
+```
+
+Vérifier l’identité du processus avant de l’arrêter. Le CLI affiche également une erreur
+courte en cas de collision survenant pendant le démarrage.
 
 ## Commandes de lancement
 

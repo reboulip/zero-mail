@@ -3,6 +3,8 @@
 **Version du référentiel :** lot 8, schéma SQLite v5, SemVer `0.1.0-alpha`.
 **Dernière exécution alpha :** **194 tests, 193 réussites, 0 échec, 1 test Windows
 ignoré sur Ubuntu**, avec `0.1.0-alpha` et le tag `v0.1.0-alpha` validés.
+**Dernière exécution correctif port 4319 :** **196 tests, 195 réussites, 0 échec,
+1 test Windows ignoré sur Ubuntu**, procédure d’installation du README incluse.
 **Dernière exécution locale du lot 8 :** **193 tests, 192 réussites, 0 échec, 1 test
 Windows ignoré sur Ubuntu**. **CI #52077577112 verte sur Ubuntu et Windows** ; le job
 Windows compte 188 réussites et 5 ignorés POSIX. Le résultat du hotfix de portabilité
@@ -68,6 +70,7 @@ node --test tests/install.test.mjs tests/installation-assets.test.mjs tests/asse
 | Injection, prototype pollution, XSS et contenus actifs | `ingest.test.mjs`, `conversations.test.mjs`, `links.test.mjs`, `frontend.test.mjs`, `lot7-workflows.test.mjs` |
 | Pièces jointes : option, MIME, magie, taille et PDF sûr | `ingest.test.mjs` |
 | HTTP loopback, Host/Origin, JSON, CSP et traversal | `server.test.mjs`, `security-spec.test.mjs`, `app-smoke.test.mjs` |
+| Collision du port 4319 sans second Node ni stack trace non gérée | `server.test.mjs`, `installation-assets.test.mjs` |
 | Logs sans secrets, rotation par taille/âge et rapports | `security-log.test.mjs`, `server.test.mjs` |
 | Purge cache/REX, décisions manuelles et reset sauvegardé | `retention.test.mjs`, `server.test.mjs` |
 | Annulation des rapports et absence de modification du skill | `rex.test.mjs`, `skill.test.mjs` |
