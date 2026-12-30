@@ -9,10 +9,25 @@ import {
   rmSync,
   statSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join, posix, resolve, win32 } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { toUtcIso } from './migration.mjs';
+
+const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+export function resolveLogDir(env = process.env, {
+  platform = process.platform,
+  rootDir = ROOT_DIR,
+} = {}) {
+  const pathApi = platform === 'win32' ? win32 : posix;
+  if (platform === 'win32') {
+    const localAppData = env.LOCALAPPDATA
+      || (env.USERPROFILE ? pathApi.join(env.USERPROFILE, 'AppData', 'Local') : null);
+    if (localAppData) return pathApi.join(localAppData, 'zero-mail', 'logs');
+  }
+  return pathApi.join(rootDir, 'logs');
+}
 
 function timestamp(value) {
   return toUtcIso(new Date(value));
@@ -121,7 +136,7 @@ export function writeSecurityLog(directory, event, metadata = {}, {
 }
 
 function main(argv) {
-  const args = { directory: resolve('logs'), maxBytes: 64 * 1024, maxFiles: 5, olderThanDays: null };
+  const args = { directory: resolveLogDir(), maxBytes: 64 * 1024, maxFiles: 5, olderThanDays: null };
   for (let index = 2; index < argv.length; index++) {
     const key = argv[index];
     if (key === 'rotate' && index === 2) continue;
