@@ -46,3 +46,13 @@ test('le contrat documente envoi constaté, labels observés et suggestions sans
   assert.match(format, /aucune[\s\S]*lecture Calendar avant confirmation/);
   assert.match(skill, /N'effectuer aucun appel Calendar avant la[\s\S]*confirmation/);
 });
+
+test('le skill D4 exécute l’ingestion quel que soit le shell, sans supposer le PATH', () => {
+  assert.match(skill, /run-ingest\.ps1/);
+  assert.match(skill, /run-ingest\.cmd/);
+  assert.match(skill, /bash: node: command not found/);
+  assert.match(skill, /pas une absence de Node/);
+  assert.match(skill, /busy_timeout/);
+  assert.match(skill, /ne jamais demander à l'utilisateur d'arrêter `node\.exe`/);
+  assert.match(skill, /ne jamais demander à l'utilisateur de joindre la base/);
+});

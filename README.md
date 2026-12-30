@@ -210,6 +210,16 @@ Get-Process -Id $pidPort
 Vérifier l’identité du processus avant de l’arrêter. Le CLI affiche également une erreur
 courte en cas de collision survenant pendant le démarrage.
 
+### Si l'agent du skill ne trouve pas `node`
+
+L'erreur `bash: node: command not found` dans le shell de l'agent indique un shell
+au PATH réduit, pas une absence de Node (le launcher le trouve par ses emplacements
+connus). Les lanceurs `scripts\run-ingest.ps1` (PowerShell) et
+`scripts\run-ingest.cmd` (bash ou cmd, via `cmd.exe /c`) localisent Node eux-mêmes
+et utilisent par défaut la base de la racine d'installation ; la procédure complète
+est dans la section D4 du skill. Ne pas arrêter `node.exe` : la coexistence avec
+l'app est gérée par WAL et `busy_timeout`.
+
 ## Commandes de lancement
 
 Prérequis : Node.js >= 22.23.3 avec `node:sqlite` natif (CI Ubuntu et Windows sur v26).
