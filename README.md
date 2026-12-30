@@ -23,6 +23,22 @@ dans `docs/specs-fonctionnelles.md` (lot 2).
 | Commandes D4 | « Actualiser les mails », « Réanalyser » et « Appliquer les décisions » après revue, sur demande explicite ; demandes ciblées surveillées par loop planifiée | Décision D4 : aucune exécution automatique sans demande |
 | Cible long terme | Worker background, OAuth propres, Docker VPS, Postgres | Vision documentée, **non codée** |
 
+## Traitement rapide des conversations
+
+- Chaque ligne de la liste expose les actions contextuelles du type de conversation :
+  traitement direct lorsque l’action est réversible, ou ouverture du formulaire adapté
+  lorsqu’une saisie est indispensable (tâche, brouillon, ventilation manuelle).
+- Le détail affiche d’abord l’objet, l’expéditeur, le résumé, le type, le thème,
+  l’importance et les échéances utiles. Sa barre d’actions reste collante pendant la
+  lecture et passe en bas de l’écran sur mobile.
+- Les justifications, versions, métadonnées, pièces jointes, liens, corrections, REX,
+  Calendar, brouillons et suivis sont repliés par défaut et se referment lors du
+  changement de conversation.
+
+Ces choix concernent uniquement la présentation : les boutons de liste et du détail
+utilisent le même catalogue d’actions et créent les mêmes décisions D2, toujours
+soumises à la revue D4. Aucun envoi ni aucune exécution distante automatique n’est ajouté.
+
 ## Décision d'architecture n°1 — comment l'app web accède aux données
 
 **Choix retenu (D1/D6) : l'app web locale ne se connecte à rien. Elle lit une base

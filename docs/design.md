@@ -20,6 +20,12 @@ maquettes du ticket #9. Le libellé « Marquer comme phishing manqué — retour
 a été ajusté pendant la validation pour exclure toute confusion avec un signalement
 Gmail. Cette validation ne constitue pas une preuve fonctionnelle.
 
+**Traitement rapide (D-17).** À la demande utilisateur du 2026-12-30, l’application
+ajoute des actions contextuelles dans les lignes et réaligne le détail sur la
+hiérarchisation validée : informations essentielles visibles, actions collantes et
+contenus secondaires repliés. Le catalogue partagé est implémenté dans
+`app/src/actions.mjs`.
+
 ---
 
 ## 1. Principes directeurs
@@ -245,19 +251,23 @@ infobulle ; la légende couleur ↔ type est affichée en permanence dans les
 onglets, et le libellé complet figure dans le détail. Voir le point de
 vigilance SF-054 en section 2.3.
 
-### 4.3 Ligne de conversation — anatomie v4
-Grille horizontale en **5 colonnes**, **deux lignes de texte** (v7 : environ 60px contre 95px), séparateur 1px `--border`,
-avec des **en-têtes de colonnes discrets** au-dessus de la liste :
+### 4.3 Ligne de conversation — anatomie v4, actions ajoutées en D-17
+Grille horizontale en **6 colonnes**, séparateur 1px `--border`, avec des
+**en-têtes de colonnes discrets** au-dessus de la liste :
 ```
-12 conversations, triées par priorité                       Traitement      Date
-[barre] [lu] [objet  expéditeur  thème                    ] [Échec       ] [il y a 2 h]
-             [signal d'échéance  one-liner                ] [En attente  ] [32 j      ]
+12 conversations, triées par priorité                 Traitement   Date       Actions
+[barre] [lu] [objet  expéditeur  thème              ] [Échec     ] [il y a 2 h] [Action faite]
+             [signal d'échéance  one-liner          ] [En attente] [32 j      ] [Ignorer et archiver]
 ```
-- **Toute la ligne est un lien** vers le détail (l'objet porte le lien, donc le nom accessible).
+- **Toute la ligne hors contrôles est cliquable** vers le détail ; l'objet porte le
+  lien et son nom accessible. Les boutons ne déclenchent jamais l'ouverture du détail.
 - **Colonne « Traitement »** (largeur fixe ~150px) : états de **tes décisions et
   de l'avancement local** — ✗ échec, ⏳ en attente, ⚠ écart ouvert, ✎ brouillon
   prêt, ☑ tâche. **Jamais des propriétés du mail** (retour utilisateur v4) ;
   sert la distinction SF-003 type / avancement local / statut des décisions.
+- **Colonne « Actions »** (D-17) : une action primaire contextuelle et, si utile,
+  des actions secondaires. Les décisions ciblent explicitement le thread de la ligne ;
+  les actions nécessitant une saisie ouvrent le formulaire approprié du détail.
 - **Non lu** : pastille pleine **neutre** + objet en poids 600 ; **lu** :
   pastille vide + objet en poids 400 (retour utilisateur v4 : plus de bleu).
 - **Ancienneté** : petit texte coloré **à droite, collé à la date**, avec la
@@ -265,6 +275,8 @@ avec des **en-têtes de colonnes discrets** au-dessus de la liste :
 - **Importance** : absente de la ligne, visible dans le détail.
 - **Hover** : fond `--bg-subtle`. **Focus clavier** : anneau `--focus-ring`.
 - **Ligne courante** : liseré gauche 2px `--link`.
+- **Responsive** : les actions passent sous le contenu sous 1200px et conservent une
+  cible tactile d’au moins 40px sous 900px.
 
 ### 4.4 Boutons
 Hiérarchie à trois niveaux, hauteur unique de 34px (40px minimum sous 900px), radius 5px :
@@ -359,22 +371,29 @@ diff, jamais par une retouche isolée d'un binaire.
 - **Fil d'Ariane** dans le détail : « À traiter / {objet tronqué} » avec retour
   à la liste en un clic. Touche `Échap` pour revenir à la liste.
 
-### 5.2 Actions sur une conversation (amendé v6)
+### 5.2 Actions sur une conversation (amendé v6 puis D-17)
+Les lignes et le détail partagent le catalogue `app/src/actions.mjs`, avec **une
+seule action primaire par contexte**. Dans la liste, les actions réversibles créent
+directement la décision du thread ; les actions nécessitant une saisie ouvrent le
+formulaire adapté. Une action « Inclassable » ne propose jamais d’archivage direct.
+
 Barre d'action contextuelle **dans le bloc du haut du détail**, en
 **position sticky** : elle reste visible pendant le défilement des messages
-(validé utilisateur v6). Ordonnée par fréquence d'usage décroissante, **une
-seule action primaire**. L'annonce des opérations tracées (SF-035) tient en
-**une ligne discrète**, le détail complet en infobulle (ⓘ) — pas de paragraphe
+(validé utilisateur v6). Sous 900px, elle est fixe au-dessus de la navigation et
+reste dans une zone défilante bornée. L'annonce des opérations tracées (SF-035) tient
+en **une ligne discrète**, le détail complet en infobulle — pas de paragraphe
 explicatif permanent.
 
-- **À lire** : [Marquer comme lu] (primaire)
-- **Action à faire** : [Créer une tâche] [Action faite] (primaire) [Ignorer et archiver] (secondaire)
-- **Réponse attendue** : [Rédiger un brouillon] (primaire) [Je réponds dans Gmail] [Envoyé et archiver]
-- **Inclassable** : [Ventiler manuellement] (primaire) [Réanalyser] (secondaire)
+- **À lire** : [Marquer comme lu] (primaire), avec archivage annoncé dans l’infobulle.
+- **Action à faire** : [Action faite] (primaire) [Créer ou modifier la tâche] [Ignorer et archiver].
+- **Réponse attendue** : [Rédiger un brouillon] (primaire dans le détail) [Je réponds dans Gmail]
+  ; après envoi constaté, [Envoyé et archiver] devient primaire.
+- **Inclassable** : [Ventiler manuellement] (primaire) et réanalyse dans les détails.
 
 Toute action outbound annonce **avant le clic** les opérations qu'elle va tracer
 (labels inclus, SF-035) : visible dans une ligne de texte sous les boutons ou
-dans une infobulle détaillée.
+dans une infobulle détaillée. Le clic dans la liste ne change pas de vue et affiche
+le statut de la décision dans la liste.
 
 ### 5.3 Feedback et confirmation
 - **Niveau 1 (réversible)** : clic unique → décision tracée, pas de modale.
@@ -393,16 +412,23 @@ dans une infobulle détaillée.
 6. **Date** en `--text-secondary`, format relatif (« il y a 2 h ») avec date
    exacte au survol, **immédiatement suivie de l'ancienneté colorée et de sa durée**.
 7. Les indicateurs secondaires (PJ 📎) en fin de ligne, discrets.
+8. **Dans le détail (D-17)** : objet, expéditeur, résumé, type, thème, importance,
+   signaux et échéance d’abord ; barre d’actions ensuite ; messages immédiatement
+   après. Les justifications, identifiants, versions et outils secondaires ne
+   sont visibles qu’à la demande.
 
 ### 5.5 Divulgation progressive — information repliable (validé utilisateur, v6)
 **L'interface reste simple et orientée décision/action : l'essentiel est visible,
 le détail se déplie à la demande.** Règle générale pour tous les écrans :
 - **Visible par défaut** : ce qui sert à décider (objet, one-liner, badges de
-  signaux, actions, dates, ancienneté).
+  signaux, actions, dates, ancienneté). Dans le détail, le type, le thème,
+  l’importance et l’échéance exacte rejoignent ce socle (D-17).
 - **Replié par défaut** (`<details>` natif, résumé explicites « Détails de
   l'analyse », « Métadonnées du message », « Payload complet »…) : justifications
   IA, versions de cache, textes sources, identifiants techniques, payloads,
-  historique détaillé.
+  historique détaillé. Les liens, pièces jointes, corrections, REX, Calendar,
+  brouillons, tâches et suivis du détail suivent la même règle et se referment
+  lors du changement de conversation (D-17).
 - **Jamais d'information essentielle uniquement dans un repli** : ce qui
   conditionne une décision reste visible. Les replis sont accessibles au clavier
   (natif) et leur résumé est un libellé explicite, pas une icône seule.
@@ -504,6 +530,10 @@ filtres préservée via `dispatchEvent('change')` et `dzRefresh` au reset),
 - [x] **D-16** : Logo de l'enveloppe ouverte et vide avec étincelle, limité à la
   palette v7 et décliné en SVG, PNG et ICO pour le web et le launcher Windows —
   *validé utilisateur dans le cadrage du lot 8*
+- [x] **D-17** : Actions contextuelles dans les lignes, catalogue commun avec le
+  détail, barre d’actions collante et divulgation progressive de toutes les
+  informations secondaires — *demandé utilisateur le 2026-12-30 ; revue visuelle
+  restante à effectuer dans un navigateur*.
 
 **Clôture du lot 3** : D-01 → D-13 validées le 2026-12-23, D-14 et D-15 le 2026-12-24. Réutilisation lot 4 :
 variables CSS `--bg-*`/`--text-*`/`--rose`/`--violet`/`--bleu`, composants §4
@@ -526,6 +556,10 @@ accessibilité documentées en section 2.3, revue SF-054/SF-015 au lot 4) → **
 (compact, divulgation progressive, actions sticky, dropdowns custom, code visuel de
 confiance) → **validation finale du lot 3 le 2026-12-23**, avec amendement des specs
 SF-098→101 (agenda personnel) → **v7** (2026-12-24, révision graphique, D-14 validée) → **planche 08** (compléments de revue, D-15 validée avec libellé phishing ajusté).*
+
+*Révision D-17 du 2026-12-30 : actions rapides dans les listes et réalignement de
+l’application sur la hiérarchie et la divulgation progressive déjà validées ; aucune
+nouvelle opération sortante.*
 
 *Accès aux prototypes : ouverture directe des fichiers `app/public/proto/*.html`
 (fonctionne hors ligne). À partir du lot 4, `node scripts/serve.mjs` les servira

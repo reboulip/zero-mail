@@ -52,6 +52,11 @@ décision documentée ici.
   tracée dans le registre, ce qui la rend auditable. Une action peut regrouper des
   opérations réversibles annoncées, par exemple marquage lu + label + archivage ;
   toutes figurent dans le payload et le résultat est suivi opération par opération.
+- **Le catalogue d’actions est commun à la liste et au détail** : les boutons d’une
+  ligne ciblant explicitement son thread créent la même décision que ceux du détail.
+  Les actions nécessitant une saisie ouvrent seulement le formulaire approprié. Cette
+  évolution de présentation ne change ni la whitelist, ni les niveaux de risque, ni la
+  revue D4.
 - La création d'un label exige une approbation dédiée du nom exact ; l'ingestion IA
   ne crée ni ne pose de label et n'archive rien. Les règles de projection et de
   cycle de vie des labels sont détaillées en section 3 des spécifications.

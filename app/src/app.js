@@ -7,6 +7,7 @@ import {
   sortConversations,
 } from './model.mjs';
 import { extractLinks, linkText } from './links.mjs';
+import { actionsForConversation } from './actions.mjs';
 import { DEFAULT_SETTINGS } from './settings.mjs';
 import { utcToZonedDateTime, zonedDateTimeToUtc } from './timezone.mjs';
 
@@ -206,6 +207,30 @@ function treatmentBadge(text, className = 'badge') {
   return make('span', className, text);
 }
 
+function renderActionButtons(container, conversation, context) {
+  const actions = actionsForConversation(conversation, context);
+  container.replaceChildren();
+  for (const action of actions) {
+    const className = action.primary ? 'btn btn-primary' : action.actionType ? 'btn' : 'btn-tertiary';
+    const button = make('button', className, action.label);
+    button.type = 'button';
+    button.dataset.threadId = conversation.thread_id;
+    button.title = action.description;
+    if (context === 'detail') button.id = action.id;
+    else button.setAttribute('aria-label', `${action.label} — ${conversation.subject || 'Objet indisponible'}`);
+    if (action.actionType) button.dataset.decisionAction = action.actionType;
+    else button.dataset.actionFocus = action.focusTarget;
+    container.append(button);
+  }
+}
+
+function conversationSummary(conversation) {
+  if (conversation.analysis_state === 'revalidate') {
+    return `Analyse à revalider — ${conversation.one_liner ?? 'candidats conservés sans gagnant automatique'}`;
+  }
+  return conversation.one_liner ?? (conversation.analysis_state === 'unavailable' ? 'Analyse indisponible' : 'Résumé indisponible');
+}
+
 function renderConversation(conversation) {
   const article = make('article', `mail ${Number(conversation.unread) === 1 ? 'unread' : 'read'}`);
   article.dataset.threadId = conversation.thread_id;
@@ -234,10 +259,7 @@ function renderConversation(conversation) {
   const attention = attentionFor(conversation, state.settings, Date.now());
   const signals = attention.signals.length > 0 ? attention.signals : [attention];
   for (const signal of signals) oneliner.append(make('span', signalClass(signal), signal.label));
-  const summary = conversation.analysis_state === 'revalidate'
-    ? `Analyse à revalider — ${conversation.one_liner ?? 'candidats conservés sans gagnant automatique'}`
-    : conversation.one_liner ?? (conversation.analysis_state === 'unavailable' ? 'Analyse indisponible' : 'Résumé indisponible');
-  oneliner.append(make('span', '', summary));
+  oneliner.append(make('span', '', conversationSummary(conversation)));
   content.append(head, oneliner);
 
   const treatment = make('div', 'treatment');
@@ -255,7 +277,11 @@ function renderConversation(conversation) {
   date.title = formatDate(conversation.last_message_at);
   right.append(date, make('span', 'hint', `${conversation.message_count} message(s)`));
   if (conversation.has_attachments) right.append(make('span', 'hint', 'Pièces jointes · métadonnées seules'));
-  article.append(bar, unread, content, treatment, right);
+  const actions = make('div', 'mail-actions');
+  actions.setAttribute('role', 'group');
+  actions.setAttribute('aria-label', `Actions pour ${conversation.subject || 'cette conversation'}`);
+  renderActionButtons(actions, conversation, 'list');
+  article.append(bar, unread, content, treatment, right, actions);
   article.addEventListener('click', event => {
     if (event.target.closest('a, button, input, select, textarea')) return;
     openDetail(conversation.thread_id);
@@ -335,6 +361,8 @@ async function loadDashboard() {
 }
 
 function showView(view) {
+  byId('main').classList.toggle('reading', view === 'detail');
+  byId('main').querySelector('.page-head').hidden = view === 'detail';
   byId('dashboard-view').hidden = view !== 'dashboard';
   byId('detail-view').hidden = view !== 'detail';
   byId('settings-view').hidden = view !== 'settings';
@@ -358,7 +386,7 @@ function addKv(container, label, value) {
 }
 
 function renderAnalysis(container, conversation, analyses) {
-  container.replaceChildren(make('h2', '', 'Analyse de la conversation'));
+  container.replaceChildren();
   const analysis = conversation.analysis;
   addKv(container, 'Type', TYPE_LABELS[conversation.type] ?? 'Indisponible');
   addKv(container, 'Importance', analysis?.importance ?? conversation.importance);
@@ -421,7 +449,12 @@ function renderMessages(container, messages, threadId) {
         item.append(preview);
         list.append(item);
       }
-      article.append(make('p', 'hint', 'Métadonnées seules par défaut. Un aperçu exige une option et une demande explicite ; aucun contenu n’est récupéré par l’app.'), list);
+      const details = make('details');
+      details.append(make('summary', '', `Pièces jointes · ${message.attachments.length}`));
+      const body = make('div', 'details-body');
+      body.append(make('p', 'hint', 'Métadonnées seules par défaut. Un aperçu exige une option et une demande explicite ; aucun contenu n’est récupéré par l’app.'), list);
+      details.append(body);
+      article.append(details);
     }
     container.append(article);
   }
@@ -605,10 +638,56 @@ function renderTracking(container, detail) {
   container.append(make('p', 'hint', 'Les actions créées restent pending jusqu’à une revue confirmée et une exécution explicite par le skill. Aucun envoi de mail n’est possible.'));
 }
 
+function renderDetailSummary(conversation) {
+  const analysis = conversation.analysis;
+  const tags = byId('detail-tags');
+  tags.replaceChildren();
+  const type = conversation.type ?? 'unknown';
+  const typeTag = make('span', 'badge b-neutre', TYPE_LABELS[conversation.type] ?? 'Type indisponible');
+  const bar = make('span', `bar-type bar-${type}`);
+  bar.setAttribute('aria-hidden', 'true');
+  typeTag.prepend(bar);
+  tags.append(typeTag, make('span', 'badge b-neutre', conversation.theme || 'Sans thème'));
+  const importance = analysis?.importance ?? conversation.importance;
+  if (importance) {
+    const labels = { haute: 'Importance haute', moyenne: 'Importance moyenne', basse: 'Importance basse' };
+    const classes = { haute: 'badge b-rose', moyenne: 'badge b-violet', basse: 'badge b-bleu' };
+    tags.append(make('span', classes[importance] ?? 'badge', labels[importance] ?? `Importance ${importance}`));
+  }
+  const attention = attentionFor(conversation, state.settings, Date.now());
+  for (const signal of attention.signals) tags.append(make('span', signalClass(signal), signal.label));
+  if (analysis?.phishing?.status === 'suspect') tags.append(make('span', 'badge b-rose-fort', 'Vigilance phishing'));
+  byId('detail-oneliner').textContent = conversationSummary(conversation);
+
+  const signals = byId('detail-signals');
+  signals.replaceChildren();
+  if (analysis?.deadline_at) {
+    const origins = { declared: 'déclarée', confirmed: 'confirmée', estimated: 'estimée · à vérifier' };
+    const origin = analysis.deadline_relative === 1 ? origins.estimated : origins[analysis.deadline_origin] ?? analysis.deadline_origin;
+    signals.append(make('span', '', `Échéance : ${formatDate(analysis.deadline_at)} · ${origin ?? 'origine indisponible'}`));
+  }
+  if (attention.signals.some(signal => ['aging_strong', 'aging_watch'].includes(signal.code)) && attention.ageDays !== null) {
+    signals.append(make('span', '', `${attention.ageEstimated ? 'Âge estimé' : 'Ancienneté'} · ${Math.floor(attention.ageDays)} j`));
+  }
+  if (conversation.analysis_state === 'revalidate' || conversation.needs_revalidation === 1) {
+    signals.append(make('span', 'proposition confirm', 'Analyse à revalider'));
+  }
+}
+
 function renderDetail(detail) {
   const { conversation } = detail;
+  for (const id of [
+    'analysis-panel', 'links-panel', 'correction-panel', 'calendar-panel',
+    'draft-panel', 'task-panel', 'candidates-panel', 'tracking-panel',
+  ]) {
+    byId(id).open = false;
+  }
   byId('detail-title').textContent = conversation.subject || 'Objet indisponible';
-  byId('detail-meta').textContent = `${conversation.sender} · ${formatDate(conversation.last_message_at)} · ${conversation.message_count} message(s)`;
+  byId('detail-meta').textContent = `${conversation.sender} · ${conversation.message_count} message(s) · dernier ${formatRelative(conversation.last_message_at)}`;
+  byId('detail-meta').title = formatDate(conversation.last_message_at);
+  renderDetailSummary(conversation);
+  renderActionButtons(byId('detail-action-buttons'), conversation, 'detail');
+  byId('decision-feedback').textContent = '';
   renderAnalysis(byId('detail-analysis'), conversation, detail.analyses);
   renderMessages(byId('detail-messages'), detail.messages, conversation.thread_id);
   renderLinks(byId('detail-links'), detail.messages);
@@ -637,7 +716,6 @@ function renderDetail(detail) {
     byId('calendar-start').value = '';
     byId('calendar-end').value = '';
   }
-  byId('sent-archive-button').hidden = !conversation.sent_archive_suggested;
   try {
     byId('correction-deadline').value = conversation.analysis?.deadline_at
       ? utcToZonedDateTime(conversation.analysis.deadline_at, state.settings.time_zone)
@@ -649,8 +727,6 @@ function renderDetail(detail) {
   byId('action-labels').textContent = proposedLabels.length > 0
     ? `Labels annoncés dans les opérations : ${proposedLabels.map(label => typeof label === 'string' ? label : label.name).join(', ')}. Les labels absents seront signalés, jamais créés silencieusement.`
     : 'Aucun label proposé. Les opérations et les labels manquants seront détaillés dans la revue.';
-  byId('action-done-button').hidden = conversation.type !== 'action';
-  byId('reply-external-button').hidden = conversation.type !== 'reponse';
   const draftSelect = byId('draft-id');
   draftSelect.replaceChildren();
   for (const draft of detail.drafts) {
@@ -660,8 +736,9 @@ function renderDetail(detail) {
   }
   byId('draft-content').value = detail.drafts.at(-1)?.content_text ?? '';
 
-  const taskForm = byId('task-form');
-  taskForm.hidden = !(conversation.type === 'action' || detail.task);
+  const taskPanel = byId('task-panel');
+  taskPanel.hidden = !(conversation.type === 'action' || detail.task);
+  if (taskPanel.hidden) taskPanel.open = false;
   byId('task-title').value = detail.task?.title ?? '';
   byId('task-status').value = detail.task?.status ?? 'todo';
   try {
@@ -680,22 +757,26 @@ async function openDetail(threadId) {
     showView('detail');
     location.hash = `conversation-${encodeURIComponent(threadId)}`;
     loadRex(threadId, true).catch(error => showToast(`REX local indisponible : ${error.message}`, true));
+    return detail;
   } catch (error) {
     showToast(`Conversation indisponible : ${error.message}`, true);
+    return null;
   }
 }
 
 function decisionFeedback(message, error = false) {
-  byId('decision-feedback').textContent = message;
+  const detailVisible = !byId('detail-view').hidden;
+  byId('decision-feedback').textContent = detailVisible ? message : '';
+  byId('list-decision-feedback').textContent = detailVisible ? '' : message;
   showToast(message, error);
 }
 
-async function createThreadAction(actionType, options = {}) {
+async function createThreadAction(actionType, options = {}, threadId = null) {
   try {
-    const threadId = selectedThreadId();
+    const targetThreadId = threadId ?? selectedThreadId();
     const data = await api('/api/decisions', {
       method: 'POST',
-      body: { threadId, actionType, ...options },
+      body: { threadId: targetThreadId, actionType, ...options },
     });
     decisionFeedback(`Décision #${data.decision.id} créée en pending. Aucun appel Gmail n’a été effectué.`);
     await loadDashboard();
@@ -1251,6 +1332,39 @@ async function requestCalendar(event) {
   }
 }
 
+function focusActionPanel(panelId) {
+  const panel = byId(panelId);
+  if (!panel) return;
+  if (panel.tagName === 'DETAILS') panel.open = true;
+  panel.scrollIntoView({ block: 'start' });
+  const target = panel.querySelector('input, select, textarea, button');
+  if (target) target.focus({ preventScroll: true });
+}
+
+async function handleFocusAction(button) {
+  const threadId = button.dataset.threadId ?? selectedThreadId();
+  if (byId('detail-view').hidden || state.selected?.conversation.thread_id !== threadId) {
+    const detail = await openDetail(threadId);
+    if (!detail) return;
+  }
+  focusActionPanel(button.dataset.actionFocus);
+}
+
+async function handleDecisionAction(button) {
+  const actionType = button.dataset.decisionAction;
+  const options = actionType === 'ignore_archive'
+    ? { reason: window.prompt('Motif optionnel pour ignorer et archiver', '') ?? '' }
+    : {};
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  try {
+    await createThreadAction(actionType, options, button.dataset.threadId ?? null);
+  } finally {
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+
 function bindEvents() {
   document.querySelectorAll('[data-type-tab]').forEach(button => {
     button.addEventListener('click', () => {
@@ -1280,14 +1394,15 @@ function bindEvents() {
   byId('reload-local').addEventListener('click', loadDashboard);
   byId('refresh-request').addEventListener('click', requestRefresh);
   byId('apply-decisions').addEventListener('click', () => createApplicationReview());
-  document.querySelectorAll('[data-decision-action]').forEach(button => {
-    button.addEventListener('click', () => {
-      const actionType = button.dataset.decisionAction;
-      const options = actionType === 'ignore_archive'
-        ? { reason: window.prompt('Motif optionnel pour ignorer et archiver', '') ?? '' }
-        : {};
-      createThreadAction(actionType, options);
-    });
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-decision-action], [data-action-focus]');
+    if (!button) return;
+    event.preventDefault();
+    if (button.dataset.actionFocus) {
+      handleFocusAction(button).catch(error => showToast(`Action impossible : ${error.message}`, true));
+    } else {
+      handleDecisionAction(button).catch(error => showToast(`Action refusée : ${error.message}`, true));
+    }
   });
   byId('draft-decision-form').addEventListener('submit', submitDraftDecision);
   byId('label-decision-form').addEventListener('submit', submitLabelDecision);
