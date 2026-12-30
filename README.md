@@ -103,7 +103,7 @@ zero-mail/
 │   ├── test-plan.md           # matrice de tests et validations externes
 │   └── versioning.md          # règles SemVer et processus de release
 ├── tests/                     # tests node:test et fixture jouet générée
-├── logs/                      # logs techniques avec purge/rotation (D3)
+├── logs/                      # repli développement des logs techniques (D3)
 └── scripts/
     ├── install.mjs            # installation, migration et rollback
     ├── install.ps1            # bootstrap Windows avec contrôle SHA-256
@@ -199,6 +199,22 @@ L'installation et les mises à jour :
 - arrêtent d'abord une instance lancée par le launcher et refusent de migrer une
   instance hors launcher encore active.
 
+#### Emplacement et récupération des logs
+
+Sous Windows, le launcher et le serveur écrivent `launcher.log`, `security.jsonl` et
+les archives de rotation dans `%LOCALAPPDATA%\zero-mail\logs`, hors du profil
+itinérant. Si `LOCALAPPDATA` est absent, le repli est
+`%USERPROFILE%\AppData\Local\zero-mail\logs` ; si `USERPROFILE` est absent aussi,
+le dossier `logs` de l'installation est utilisé. Hors Windows, le défaut reste
+`logs/` à la racine du projet. Les surcharges `securityLogDir` et `--dir` restent
+prioritaires. La base, les sauvegardes et les exports restent dans
+`%APPDATA%\zero-mail`.
+
+Les anciens logs de `%APPDATA%\zero-mail\logs` ne sont ni déplacés ni supprimés
+automatiquement. Après avoir arrêté zero-mail, les copier manuellement vers le
+nouvel emplacement pour les récupérer, ou les supprimer manuellement après
+sauvegarde. La rotation sans `--dir` ne touche pas à cet ancien dossier.
+
 ### 4. Lancer et arrêter zero-mail
 
 Pour épingler l'application, faire un clic droit sur **zero-mail** dans le menu
@@ -276,7 +292,8 @@ node scripts/retention.mjs evaluate
 node scripts/retention.mjs purge --category cache --confirm
 
 # Tourner les logs techniques sans journaliser les charges ou secrets
-node scripts/security-log.mjs rotate --dir logs
+node scripts/security-log.mjs rotate
+node scripts/security-log.mjs rotate --dir /chemin/vers/logs
 
 # Lancer le serveur local sur http://localhost:4319 (loopback uniquement)
 node scripts/serve.mjs

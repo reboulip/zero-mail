@@ -63,3 +63,19 @@ test('le README donne une procédure d’installation Windows copiable', () => {
   assert.match(readme, /& \$installer -Version \$tag/);
   assert.match(readme, /ZeroMailLauncher\.exe" --stop/);
 });
+
+test('le launcher, le serveur et la rotation partagent le dossier de logs local Windows', () => {
+  const launcher = read('launcher/ZeroMailLauncher.cs').toString('utf8');
+  assert.match(launcher, /LogDir = ResolveLogDir\(\)/);
+  assert.match(launcher, /GetEnvironmentVariable\("LOCALAPPDATA"\)/);
+  assert.match(launcher, /GetEnvironmentVariable\("USERPROFILE"\)/);
+  assert.match(launcher, /Path\.Combine\(userProfile, "AppData", "Local"\)/);
+  assert.match(launcher, /return Path\.Combine\(RootDir, "logs"\);/);
+  assert.doesNotMatch(launcher, /LogDir = Path\.Combine\(RootDir, "logs"\)/);
+
+  const server = read('scripts/serve.mjs').toString('utf8');
+  assert.match(server, /securityLogDir: resolveLogDir\(\), \.\.\.options/);
+  const rotation = read('scripts/security-log.mjs').toString('utf8');
+  assert.match(rotation, /directory: resolveLogDir\(\)/);
+  assert.match(rotation, /if \(key === '--dir'\) args\.directory = resolve\(value\);/);
+});

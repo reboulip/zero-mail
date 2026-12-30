@@ -14,7 +14,7 @@ internal static class ZeroMailLauncher
     private const string HealthUrl = "http://127.0.0.1:4319/api/health";
     private const int MaxLogBytes = 65536;
     private static readonly string RootDir = Directory.GetParent(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)).FullName;
-    private static readonly string LogDir = Path.Combine(RootDir, "logs");
+    private static readonly string LogDir = ResolveLogDir();
     private static readonly string LogPath = Path.Combine(LogDir, "launcher.log");
     private static readonly string IdentityPath = Path.Combine(RootDir, "server.process");
     private static readonly object LogLock = new object();
@@ -53,7 +53,7 @@ internal static class ZeroMailLauncher
                             startedServer = StartServer();
                             RecordServer(startedServer);
                             if (!WaitUntilHealthy(startedServer)) {
-                                throw new InvalidOperationException("Le serveur local n’a pas démarré. Consultez logs/launcher.log.");
+                                throw new InvalidOperationException("Le serveur local n’a pas démarré. Consultez " + LogPath + ".");
                             }
                         }
                     }
@@ -233,6 +233,21 @@ internal static class ZeroMailLauncher
             if (stopped && File.Exists(IdentityPath)) File.Delete(IdentityPath);
             server.Dispose();
         }
+    }
+
+    private static string ResolveLogDir()
+    {
+        string localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        if (string.IsNullOrEmpty(localAppData)) {
+            string userProfile = Environment.GetEnvironmentVariable("USERPROFILE");
+            if (!string.IsNullOrEmpty(userProfile)) {
+                localAppData = Path.Combine(userProfile, "AppData", "Local");
+            }
+        }
+        if (!string.IsNullOrEmpty(localAppData)) {
+            return Path.Combine(localAppData, "zero-mail", "logs");
+        }
+        return Path.Combine(RootDir, "logs");
     }
 
     private static void Log(string message)
