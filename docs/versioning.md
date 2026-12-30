@@ -47,9 +47,11 @@ elle ne doit pas servir à contourner la source unique en production.
 - Tant que la version est en `0.x`, le prototype peut encore évoluer rapidement ;
   tout changement incompatible doit malgré tout être documenté et accompagné d'un
   bump major.
-- `bump` refuse une version alpha. Pour stabiliser `0.1.0-alpha`, écrire
-  manuellement `0.1.0` dans `VERSION` et relire ce changement dans un commit dédié ;
-  ne pas utiliser `bump patch`, qui viserait `0.1.1`.
+- `bump` refuse une version alpha. Pour une alpha corrective, incrémenter manuellement
+  la partie appropriée dans `VERSION`, par exemple `0.1.0-alpha` vers `0.1.1-alpha`
+  pour un correctif patch, et relire ce changement dans un commit dédié.
+- Pour stabiliser `0.1.0-alpha`, écrire manuellement `0.1.0` dans `VERSION` et relire
+  ce changement dans un commit dédié ; ne pas utiliser `bump patch`, qui viserait `0.1.1`.
 
 Le bump est un acte manuel, relu dans le diff. La CI des branches ne modifie jamais
 `VERSION`, ne crée aucun tag et ne publie aucune release. Seul le workflow `release.yml`,

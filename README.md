@@ -52,7 +52,7 @@ Détail complet : `docs/architecture.md`.
 zero-mail/
 ├── README.md                  # ce fichier
 ├── LICENSE                    # licence Apache 2.0
-├── VERSION                    # version SemVer courante (0.1.0-alpha)
+├── VERSION                    # version SemVer courante (0.1.1-alpha)
 ├── package.json               # script de test, privé et sans dépendances
 ├── AGENTS.md                  # règles du projet pour les agents
 ├── .github/
@@ -146,17 +146,17 @@ projet : « en ligne » signifie ici **localhost** uniquement.
 
 ### 2. Télécharger et exécuter le bootstrap
 
-Ouvrir PowerShell. Pour installer la première alpha publiée, exécuter :
+Ouvrir PowerShell. Pour installer l’alpha corrective publiée, exécuter :
 
 ```powershell
-$tag = 'v0.1.0-alpha'
+$tag = 'v0.1.1-alpha'
 $installer = "$env:TEMP\zero-mail-install.ps1"
 Invoke-WebRequest -Uri "https://github.com/reboulip/zero-mail/releases/download/$tag/install.ps1" -OutFile $installer
 & $installer -Version $tag
 ```
 
 Pour une autre release, remplacer uniquement `$tag` par son nom, par exemple
-`v0.1.1-alpha` ou `v1.0.0`. Le bootstrap télécharge `zero-mail-win-x64.zip` et son
+`v0.1.2-alpha` ou `v1.0.0`. Le bootstrap télécharge `zero-mail-win-x64.zip` et son
 empreinte SHA-256, refuse toute archive dont le hash diffère, puis lance
 `scripts/install.mjs`.
 
