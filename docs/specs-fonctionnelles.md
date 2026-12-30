@@ -340,6 +340,12 @@ approbation de création.
 
 ### 4.1 Règle commune de projection lors du traitement
 
+Depuis D-17, les lignes et le détail présentent le même catalogue contextuel. Un
+bouton de ligne cible explicitement son thread sans ouvrir la conversation ; une
+action nécessitant une saisie ouvre le formulaire approprié. Cette présentation ne
+crée aucun type d’opération supplémentaire et conserve les validations SF-035 à
+SF-043 ainsi que la revue D4.
+
 - [x] **SF-035 — Labels inclus dans les actions de traitement.** Les actions
   **« Marquer comme lu »**, **« Action faite »**, **« Ignorer et archiver »** et
   **« Envoyé et archiver »** affichent les labels de type et de thème principal

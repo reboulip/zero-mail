@@ -64,6 +64,10 @@ test('l’application réelle et son API sont servies en loopback sur une base j
   assert.equal(module.status, 200);
   assert.match(module.text, /initialize\(\)/);
 
+  const actions = await request('/src/actions.mjs');
+  assert.equal(actions.status, 200);
+  assert.match(actions.text, /export function actionsForConversation/);
+
   const styles = await request('/app.css');
   assert.equal(styles.status, 200);
   assert.match(styles.text, /@media \(max-width: 900px\)/);

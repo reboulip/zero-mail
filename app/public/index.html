@@ -119,228 +119,262 @@
         <div><strong id="result-count" role="status">0 conversation</strong></div>
         <span aria-hidden="true">Traitement</span>
         <span aria-hidden="true">Date</span>
+        <span aria-hidden="true">Actions</span>
       </div>
+      <p id="list-decision-feedback" class="hint" role="status" aria-live="polite"></p>
       <div id="empty-state" class="empty-state" role="status" hidden></div>
       <div id="conversation-list" class="conversation-list" role="tabpanel"></div>
     </section>
 
     <section id="detail-view" aria-labelledby="detail-title" hidden>
-      <button id="back-to-list" class="btn-tertiary" type="button">← Retour à la liste</button>
-      <h1 id="detail-title"></h1>
-      <p id="detail-meta" class="lead"></p>
-      <div id="detail-analysis" class="panel"></div>
+      <div class="breadcrumb">
+        <button id="back-to-list" class="btn-tertiary" type="button">← Retour à la liste</button>
+        <span class="esc"><kbd>Échap</kbd> retour à la liste</span>
+      </div>
 
-      <section class="panel" aria-labelledby="rex-title">
-        <h2 id="rex-title">Validation et REX local</h2>
-        <p class="hint">Ces signaux restent dans SQLite. Ils ne modifient ni Gmail, ni Calendar, ni les fichiers du skill.</p>
-        <div class="row">
-          <button id="reanalysis-request" class="btn-tertiary" type="button">Demander une réanalyse</button>
-        </div>
-        <form id="correction-form">
-          <div class="grid-2">
-            <div class="field">
-              <label for="correction-type">Type corrigé</label>
-              <select id="correction-type">
-                <option value="alire">À lire</option>
-                <option value="action">Action à faire</option>
-                <option value="reponse">Réponse attendue</option>
-                <option value="inclassable">Inclassable</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="correction-theme">Thème corrigé</label>
-              <input id="correction-theme" type="text" required maxlength="255">
+      <header class="detail-header" aria-label="Informations essentielles">
+        <h1 id="detail-title"></h1>
+        <p id="detail-meta" class="participants"></p>
+        <div id="detail-tags" class="tags"></div>
+        <p id="detail-oneliner" class="one-liner"></p>
+        <div id="detail-signals" class="signals"></div>
+        <details id="analysis-panel">
+          <summary>Détails de l’analyse</summary>
+          <div class="details-body">
+            <div id="detail-analysis"></div>
+            <div class="row">
+              <button id="reanalysis-request" class="btn-tertiary" type="button">Demander une réanalyse</button>
+              <button class="btn-tertiary" type="button" data-action-focus="correction-panel">Corriger le classement</button>
             </div>
           </div>
-          <div class="grid-2">
-            <div class="field">
-              <label for="correction-importance">Importance corrigée</label>
-              <select id="correction-importance">
-                <option value="haute">Haute</option>
-                <option value="moyenne">Moyenne</option>
-                <option value="basse">Basse</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="correction-origin">Origine de l’échéance</label>
-              <select id="correction-origin">
-                <option value="declared">Déclarée</option>
-                <option value="estimated">Estimée — à vérifier</option>
-                <option value="confirmed">Confirmée</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="correction-deadline">Échéance corrigée</label>
-              <input id="correction-deadline" type="datetime-local">
-            </div>
-            <div class="field">
-              <label for="correction-timezone">Fuseau de l’échéance</label>
-              <input id="correction-timezone" type="text" maxlength="100" required>
-            </div>
-          </div>
-          <div class="field">
-            <label for="correction-comment">Commentaire de correction</label>
-            <textarea id="correction-comment" maxlength="2000"></textarea>
-          </div>
-          <button class="btn" type="submit">Enregistrer la correction manuelle</button>
-        </form>
-        <form id="feedback-form" class="row">
-          <label for="feedback-value">Retour explicite</label>
-          <select id="feedback-value">
-            <option value="utile">Utile</option>
-            <option value="inutile">Inutile</option>
-            <option value="a_corriger">À corriger</option>
-            <option value="pas_pertinent">Pas pertinent</option>
-            <option value="phishing_suspect">Suspicion de phishing — retour local</option>
-            <option value="phishing_manque">Marquer comme phishing manqué — retour local</option>
-            <option value="conteste_phishing">Contester une suspicion — retour local</option>
-          </select>
-          <button class="btn-tertiary" type="submit">Enregistrer le retour</button>
-        </form>
-        <div id="rex-status" role="status"></div>
-        <div id="rex-events"></div>
-        <form id="rex-report-form">
-          <div class="field">
-            <label for="rex-reason">Motif du rapport proposé</label>
-            <input id="rex-reason" type="text" maxlength="2000" required>
-          </div>
-          <div class="field">
-            <label for="rex-mappings">IDs de mappings à activer, séparés par des virgules</label>
-            <input id="rex-mappings" type="text" inputmode="numeric" pattern="[0-9, ]*">
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label for="rex-change-target">Cible du changement proposé</label>
-              <select id="rex-change-target">
-                <option value="skill_rule">Règle du skill</option>
-                <option value="skill_prompt">Prompt du skill</option>
-                <option value="local_setting">Réglage local</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="rex-change-key">Clé du changement</label>
-              <input id="rex-change-key" type="text" maxlength="200">
-            </div>
-          </div>
-          <div class="field">
-            <label for="rex-change-value">Valeur exacte proposée, facultative</label>
-            <textarea id="rex-change-value" maxlength="5000"></textarea>
-          </div>
-          <button class="btn-tertiary" type="submit">Proposer un rapport REX</button>
-        </form>
-        <div id="rex-reports"></div>
+        </details>
+      </header>
+
+      <section id="detail-actions" class="actionbar" aria-label="Actions sur la conversation">
+        <div id="detail-action-buttons" class="inner"></div>
+        <p id="action-labels" class="ops-line"></p>
+        <div id="decision-feedback" role="status" aria-live="polite"></div>
       </section>
 
-      <section class="panel" aria-labelledby="calendar-title">
-        <h2 id="calendar-title">Disponibilités locales</h2>
-        <p class="hint">La suggestion est modifiable. Aucun appel Calendar n’a lieu avant confirmation de ces paramètres ; l’app ne crée aucun événement.</p>
-        <p id="calendar-suggestion-justification" class="hint"></p>
-        <form id="calendar-form">
-          <div class="grid-2">
-            <div class="field">
-              <label for="calendar-start">Début de fenêtre</label>
-              <input id="calendar-start" type="datetime-local" required>
-            </div>
-            <div class="field">
-              <label for="calendar-end">Fin de fenêtre</label>
-              <input id="calendar-end" type="datetime-local" required>
-            </div>
-            <div class="field">
-              <label for="calendar-duration">Durée en minutes</label>
-              <input id="calendar-duration" type="number" min="30" max="10080" value="60" required>
-            </div>
-            <div class="field">
-              <label for="calendar-location">Lieu</label>
-              <input id="calendar-location" type="text" maxlength="200" value="Visio" required>
-            </div>
-            <div class="field">
-              <label for="calendar-timezone">Fuseau IANA de la demande</label>
-              <input id="calendar-timezone" type="text" maxlength="100" required>
-            </div>
-          </div>
-          <button class="btn" type="submit">Confirmer les paramètres et demander des créneaux</button>
-        </form>
-        <div id="detail-slots"></div>
-      </section>
-
-      <section class="panel" aria-labelledby="actions-title">
-        <h2 id="actions-title">Actions tracées, sans effet distant immédiat</h2>
-        <p id="action-labels" class="hint"></p>
-        <div class="row">
-          <button class="btn" type="button" data-decision-action="mark_read_archive">Marquer comme lu</button>
-          <button class="btn" type="button" data-decision-action="action_done" id="action-done-button">Action faite</button>
-          <button class="btn-tertiary" type="button" data-decision-action="ignore_archive">Ignorer et archiver</button>
-          <button class="btn-tertiary" type="button" data-decision-action="reply_external" id="reply-external-button">Je réponds dans Gmail</button>
-          <button class="btn-tertiary" type="button" data-decision-action="sent_archive" id="sent-archive-button" hidden>Envoyé et archiver</button>
-        </div>
-        <form id="draft-decision-form">
-          <div class="field">
-            <label for="draft-action">Action de brouillon</label>
-            <select id="draft-action">
-              <option value="create_draft">Créer un brouillon</option>
-              <option value="update_draft">Mettre à jour le brouillon</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="draft-id">Brouillon local à mettre à jour</label>
-            <select id="draft-id"></select>
-          </div>
-          <div class="field">
-            <label for="draft-content">Contenu exact relu</label>
-            <textarea id="draft-content" maxlength="100000" required></textarea>
-          </div>
-          <button class="btn" type="submit">Tracer le brouillon après relecture</button>
-        </form>
-        <form id="label-decision-form" class="row">
-          <label for="label-name">Nom exact du nouveau label ZeroMail/</label>
-          <input id="label-name" type="text" maxlength="255" required>
-          <button class="btn-tertiary" type="submit">Approuver et tracer le label</button>
-        </form>
-        <div id="decision-feedback" role="status"></div>
-      </section>
-
-      <form id="task-form" class="panel" hidden>
-        <h2>Tâche locale</h2>
-        <p class="hint">Une seule tâche par conversation. Cette action ne modifie pas Gmail et ne crée aucune décision sortante.</p>
-        <div class="grid-2">
-          <div class="field">
-            <label for="task-title">Intitulé</label>
-            <input id="task-title" name="title" type="text" required maxlength="200">
-          </div>
-          <div class="field">
-            <label for="task-due">Échéance locale</label>
-            <input id="task-due" type="datetime-local">
-          </div>
-        </div>
-        <div class="field">
-          <label for="task-status">Statut</label>
-          <select id="task-status">
-            <option value="todo">À faire</option>
-            <option value="done">Terminée</option>
-            <option value="cancelled">Annulée</option>
-          </select>
-        </div>
-        <p id="task-timezone" class="hint"></p>
-        <button class="btn btn-primary" type="submit">Enregistrer la tâche locale</button>
-      </form>
-
-      <section class="panel">
-        <h2>Messages</h2>
+      <section class="panel" aria-labelledby="messages-title">
+        <h2 id="messages-title">Messages</h2>
         <div id="detail-messages"></div>
       </section>
-      <section class="panel">
-        <h2>Liens détectés</h2>
-        <p class="hint">Les URL réelles sont affichées. Aucun lien n’est ouvert ou préchargé automatiquement.</p>
-        <div id="detail-links"></div>
-      </section>
-      <section class="panel">
-        <h2>Analyses et brouillons</h2>
-        <div id="detail-candidates"></div>
-      </section>
-      <section class="panel">
-        <h2>Suivi local</h2>
-        <div id="detail-tracking"></div>
-      </section>
+
+      <details class="panel form" id="links-panel">
+        <summary id="links-title">Liens détectés</summary>
+        <div class="details-body">
+          <p class="hint">Les URL réelles sont affichées. Aucun lien n’est ouvert ou préchargé automatiquement.</p>
+          <div id="detail-links"></div>
+        </div>
+      </details>
+
+      <details class="panel form" id="correction-panel">
+        <summary id="rex-title">Validation, correction et REX local</summary>
+        <div class="details-body">
+          <p class="hint">Ces signaux restent dans SQLite. Ils ne modifient ni Gmail, ni Calendar, ni les fichiers du skill.</p>
+          <form id="correction-form">
+            <div class="grid-2">
+              <div class="field">
+                <label for="correction-type">Type corrigé</label>
+                <select id="correction-type">
+                  <option value="alire">À lire</option>
+                  <option value="action">Action à faire</option>
+                  <option value="reponse">Réponse attendue</option>
+                  <option value="inclassable">Inclassable</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="correction-theme">Thème corrigé</label>
+                <input id="correction-theme" type="text" required maxlength="255">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="correction-importance">Importance corrigée</label>
+                <select id="correction-importance">
+                  <option value="haute">Haute</option>
+                  <option value="moyenne">Moyenne</option>
+                  <option value="basse">Basse</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="correction-origin">Origine de l’échéance</label>
+                <select id="correction-origin">
+                  <option value="declared">Déclarée</option>
+                  <option value="estimated">Estimée — à vérifier</option>
+                  <option value="confirmed">Confirmée</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="correction-deadline">Échéance corrigée</label>
+                <input id="correction-deadline" type="datetime-local">
+              </div>
+              <div class="field">
+                <label for="correction-timezone">Fuseau de l’échéance</label>
+                <input id="correction-timezone" type="text" maxlength="100" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="correction-comment">Commentaire de correction</label>
+              <textarea id="correction-comment" maxlength="2000"></textarea>
+            </div>
+            <button class="btn" type="submit">Enregistrer la correction manuelle</button>
+          </form>
+          <form id="feedback-form" class="row">
+            <label for="feedback-value">Retour explicite</label>
+            <select id="feedback-value">
+              <option value="utile">Utile</option>
+              <option value="inutile">Inutile</option>
+              <option value="a_corriger">À corriger</option>
+              <option value="pas_pertinent">Pas pertinent</option>
+              <option value="phishing_suspect">Suspicion de phishing — retour local</option>
+              <option value="phishing_manque">Marquer comme phishing manqué — retour local</option>
+              <option value="conteste_phishing">Contester une suspicion — retour local</option>
+            </select>
+            <button class="btn-tertiary" type="submit">Enregistrer le retour</button>
+          </form>
+          <div id="rex-status" role="status"></div>
+          <div id="rex-events"></div>
+          <form id="rex-report-form">
+            <div class="field">
+              <label for="rex-reason">Motif du rapport proposé</label>
+              <input id="rex-reason" type="text" maxlength="2000" required>
+            </div>
+            <div class="field">
+              <label for="rex-mappings">IDs de mappings à activer, séparés par des virgules</label>
+              <input id="rex-mappings" type="text" inputmode="numeric" pattern="[0-9, ]*">
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="rex-change-target">Cible du changement proposé</label>
+                <select id="rex-change-target">
+                  <option value="skill_rule">Règle du skill</option>
+                  <option value="skill_prompt">Prompt du skill</option>
+                  <option value="local_setting">Réglage local</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="rex-change-key">Clé du changement</label>
+                <input id="rex-change-key" type="text" maxlength="200">
+              </div>
+            </div>
+            <div class="field">
+              <label for="rex-change-value">Valeur exacte proposée, facultative</label>
+              <textarea id="rex-change-value" maxlength="5000"></textarea>
+            </div>
+            <button class="btn-tertiary" type="submit">Proposer un rapport REX</button>
+          </form>
+          <div id="rex-reports"></div>
+        </div>
+      </details>
+
+      <details class="panel form" id="calendar-panel">
+        <summary id="calendar-title">Disponibilités locales</summary>
+        <div class="details-body">
+          <p class="hint">La suggestion est modifiable. Aucun appel Calendar n’a lieu avant confirmation de ces paramètres ; l’app ne crée aucun événement.</p>
+          <p id="calendar-suggestion-justification" class="hint"></p>
+          <form id="calendar-form">
+            <div class="grid-2">
+              <div class="field">
+                <label for="calendar-start">Début de fenêtre</label>
+                <input id="calendar-start" type="datetime-local" required>
+              </div>
+              <div class="field">
+                <label for="calendar-end">Fin de fenêtre</label>
+                <input id="calendar-end" type="datetime-local" required>
+              </div>
+              <div class="field">
+                <label for="calendar-duration">Durée en minutes</label>
+                <input id="calendar-duration" type="number" min="30" max="10080" value="60" required>
+              </div>
+              <div class="field">
+                <label for="calendar-location">Lieu</label>
+                <input id="calendar-location" type="text" maxlength="200" value="Visio" required>
+              </div>
+              <div class="field">
+                <label for="calendar-timezone">Fuseau IANA de la demande</label>
+                <input id="calendar-timezone" type="text" maxlength="100" required>
+              </div>
+            </div>
+            <button class="btn" type="submit">Confirmer les paramètres et demander des créneaux</button>
+          </form>
+          <div id="detail-slots"></div>
+        </div>
+      </details>
+
+      <details class="panel form" id="draft-panel">
+        <summary id="drafts-title">Brouillons et labels</summary>
+        <div class="details-body">
+          <p class="hint">Le contenu exact du brouillon et le nom exact d’un label sont relus avant toute décision tracée. Aucun envoi n’est possible.</p>
+          <form id="draft-decision-form">
+            <div class="field">
+              <label for="draft-action">Action de brouillon</label>
+              <select id="draft-action">
+                <option value="create_draft">Créer un brouillon</option>
+                <option value="update_draft">Mettre à jour le brouillon</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="draft-id">Brouillon local à mettre à jour</label>
+              <select id="draft-id"></select>
+            </div>
+            <div class="field">
+              <label for="draft-content">Contenu exact relu</label>
+              <textarea id="draft-content" maxlength="100000" required></textarea>
+            </div>
+            <button class="btn" type="submit">Tracer le brouillon après relecture</button>
+          </form>
+          <form id="label-decision-form" class="row">
+            <label for="label-name">Nom exact du nouveau label ZeroMail/</label>
+            <input id="label-name" type="text" maxlength="255" required>
+            <button class="btn-tertiary" type="submit">Approuver et tracer le label</button>
+          </form>
+        </div>
+      </details>
+
+      <details id="task-panel" class="panel form" hidden>
+        <summary>Tâche locale</summary>
+        <div class="details-body">
+          <p class="hint">Une seule tâche par conversation. Cette action ne modifie pas Gmail et ne crée aucune décision sortante.</p>
+          <form id="task-form">
+            <div class="grid-2">
+              <div class="field">
+                <label for="task-title">Intitulé</label>
+                <input id="task-title" name="title" type="text" required maxlength="200">
+              </div>
+              <div class="field">
+                <label for="task-due">Échéance locale</label>
+                <input id="task-due" type="datetime-local">
+              </div>
+            </div>
+            <div class="field">
+              <label for="task-status">Statut</label>
+              <select id="task-status">
+                <option value="todo">À faire</option>
+                <option value="done">Terminée</option>
+                <option value="cancelled">Annulée</option>
+              </select>
+            </div>
+            <p id="task-timezone" class="hint"></p>
+            <button class="btn btn-primary" type="submit">Enregistrer la tâche locale</button>
+          </form>
+        </div>
+      </details>
+
+      <details class="panel form" id="candidates-panel">
+        <summary>Analyses et brouillons conservés</summary>
+        <div class="details-body">
+          <div id="detail-candidates"></div>
+        </div>
+      </details>
+
+      <details class="panel form" id="tracking-panel">
+        <summary>Suivi local et opérations tracées</summary>
+        <div class="details-body">
+          <div id="detail-tracking"></div>
+        </div>
+      </details>
     </section>
 
     <section id="decisions-view" aria-labelledby="decisions-title" hidden>
