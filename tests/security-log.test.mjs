@@ -1,16 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
   utimesSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { platform, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  resolveLogDir,
   rotateSecurityLogs,
   sanitizeSecurityMetadata,
   writeSecurityLog,
@@ -87,4 +90,43 @@ test('la rotation par âge supprime les anciens fichiers et produit un rapport d
   assert.equal(report.removed, 1);
   assert.equal(report.files, 0);
   assert.equal(readdirSync(dir).length, 0);
+});
+
+test('la résolution Windows sépare les logs du profil itinérant et définit ses replis', () => {
+  const options = { platform: 'win32', rootDir: 'C:\\Roaming\\zero-mail' };
+  assert.equal(resolveLogDir({
+    APPDATA: 'C:\\Roaming',
+    LOCALAPPDATA: 'C:\\Local',
+    USERPROFILE: 'C:\\Users\\Alice',
+  }, options), 'C:\\Local\\zero-mail\\logs');
+  assert.equal(resolveLogDir({
+    APPDATA: 'C:\\Roaming',
+    USERPROFILE: 'C:\\Users\\Alice',
+  }, options), 'C:\\Users\\Alice\\AppData\\Local\\zero-mail\\logs');
+  assert.equal(resolveLogDir({ APPDATA: 'C:\\Roaming' }, options), 'C:\\Roaming\\zero-mail\\logs');
+});
+
+test('la résolution hors Windows conserve le dossier logs du projet', () => {
+  assert.equal(resolveLogDir({
+    APPDATA: '/roaming',
+    LOCALAPPDATA: '/local',
+  }, { platform: 'linux', rootDir: '/srv/zero-mail' }), '/srv/zero-mail/logs');
+});
+
+test('sous Windows, les nouveaux logs de sécurité ne sont pas créés dans Roaming', {
+  skip: platform() === 'win32' ? false : 'Validation fonctionnelle Windows uniquement',
+}, (t) => {
+  const dir = tempDir(t);
+  const roaming = join(dir, 'roaming');
+  const rootDir = join(roaming, 'zero-mail');
+  const local = join(dir, 'local');
+  mkdirSync(rootDir, { recursive: true });
+  const logDir = resolveLogDir({
+    APPDATA: roaming,
+    LOCALAPPDATA: local,
+    USERPROFILE: join(dir, 'profile'),
+  }, { platform: 'win32', rootDir });
+  writeSecurityLog(logDir, 'http_error', { status: 500 }, { now: NOW });
+  assert.equal(existsSync(join(logDir, 'security.jsonl')), true);
+  assert.equal(existsSync(join(rootDir, 'logs')), false);
 });

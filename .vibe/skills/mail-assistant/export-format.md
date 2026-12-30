@@ -3,8 +3,10 @@
 Ce format décrit les fichiers transitoires `export-*.json` produits par le skill après
 une demande D4 confirmée dans le dossier de données zero-mail (`%APPDATA%\zero-mail`
 sous Windows, `$XDG_DATA_HOME/zero-mail` sinon, `app/data/` en repli développement).
-**L'app ne lit pas ces fichiers** : elle lit SQLite. Le skill supprime le staging après
-traitement et ne le commit jamais.
+**L'app ne lit pas ces fichiers** : elle lit SQLite. La CLI supprime le staging après
+traitement, même en cas d'erreur, et trace `staging.deleted` dans le rapport de la
+demande. Toute erreur `Suppression du staging impossible` doit rester visible ; le
+staging n'est jamais commité.
 
 Règles communes :
 

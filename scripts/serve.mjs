@@ -21,7 +21,7 @@ import {
   recordFeedback,
 } from '../app/src/rex.mjs';
 import { createRequest, getRequest, listProposedSlots, listRequests } from './ingest.mjs';
-import { writeSecurityLog } from './security-log.mjs';
+import { resolveLogDir, writeSecurityLog } from './security-log.mjs';
 import {
   maintenanceVolumes,
   purgeCache,
@@ -455,7 +455,7 @@ async function routeApi(req, res, rawPath, dbPath, now, query) {
     return true;
   }
   if (rawPath === '/api/requests' && req.method === 'GET') {
-    send(res, 200, { requests: withDb(dbPath, true, db => listRequests(db)) });
+    send(res, 200, { requests: withDb(dbPath, true, db => listRequests(db, { includePayload: true })) });
     return true;
   }
   if (rawPath === '/api/requests' && req.method === 'POST') {
@@ -632,7 +632,7 @@ export function createAppServer({
 }
 
 export function startServer(options = {}) {
-  const server = createAppServer({ securityLogDir: join(ROOT_DIR, 'logs'), ...options });
+  const server = createAppServer({ securityLogDir: resolveLogDir(), ...options });
   server.listen(PORT, HOST, () => {
     console.log(`zero-mail disponible sur http://localhost:${PORT} (loopback uniquement)`);
   });

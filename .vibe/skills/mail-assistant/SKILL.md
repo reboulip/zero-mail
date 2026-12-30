@@ -33,54 +33,54 @@ L'app enregistre la demande dans `requests` avant tout accès connecteur. Le ski
 liste les demandes et ne consomme que celles dont le statut est `confirmed`, une par
 une, pendant une session active.
 
-### Exécuter l'ingestion selon le shell disponible
+### Exécuter l'ingestion dans un runtime local autorisé
 
-Le shell de l'agent n'est pas nécessairement PowerShell et `node` n'y est pas
-toujours sur le `PATH`. Sous Windows, l'erreur `bash: node: command not found`
-indique un shell bash au PATH réduit, **pas une absence de Node** : le launcher de
-l'app trouve Node par ses emplacements connus. Ne jamais conclure de cette erreur
-que Node est absent, et ne jamais demander à l'utilisateur d'arrêter `node.exe` :
-la coexistence avec l'app est gérée par WAL et `busy_timeout`.
+Un skill fournit des instructions et des fichiers, pas son propre runtime. Le shell
+de **Vibe Work Desktop est limité aux opérations fichiers et n'exécute pas les
+programmes installés** : le parcours D4 y est donc incompatible tant qu'un runtime
+autorisé n'est pas disponible. L'architecture cible retenue est un **connecteur
+local d'ingestion exécuté sur le PC dans un runtime autorisé**, avec les mêmes
+garde-fous D4/D5, pas un nouveau lanceur ni une loop background implicite.
 
-1. Repérer la racine d'installation avec les outils fichiers (par défaut
-   `%APPDATA%\zero-mail` sous Windows) : elle contient `scripts\ingest.mjs` et
-   `zero-mail.db`.
-2. Utiliser le lanceur adapté au shell, qui localise Node lui-même (PATH puis
-   emplacements connus : `Program Files\nodejs`, `Programs\nodejs`, liens WinGet)
-   et utilise par défaut la base de la racine ; un `--db` explicite passé après
-   reste prioritaire :
-   - PowerShell : `& "<racine>\scripts\run-ingest.ps1" --list-requests`
-   - bash ou cmd : `cmd.exe /c "<racine>\scripts\run-ingest.cmd" --list-requests`.
-     Sous bash, `%APPDATA%` est développé par cmd lui-même, donc
-     `cmd.exe /c "%APPDATA%\zero-mail\scripts\run-ingest.cmd" --list-requests`
-     fonctionne même si bash ne connaît pas cette variable.
-3. Traiter la demande confirmée avec le même lanceur :
-   `... run-ingest.ps1 --request ID --input "<racine>\export-ID.json"` (ou son
-   équivalent `.cmd`).
-4. Si `node` est déjà sur le PATH du shell, l'appel direct reste possible, dans la
-   syntaxe de CE shell — en bash, `$env:APPDATA` ne veut rien et se développe en
-   `:APPDATA`, d'où les échecs constatés :
+L'erreur `bash: node: command not found` ne suffit pas à distinguer un `PATH`
+réduit d'une interdiction de politique d'exécution. `Permission denied` (code 126)
+et l'impossibilité de lancer `cmd.exe` dans un shell restreint peuvent indiquer ce
+blocage. Ne jamais conclure de ces erreurs que Node est absent, et ne jamais
+demander à l'utilisateur d'arrêter `node.exe` : la coexistence avec l'app est gérée
+par WAL et `busy_timeout`.
 
-   ```powershell
-   node "$env:APPDATA\zero-mail\scripts\ingest.mjs" --db "$env:APPDATA\zero-mail\zero-mail.db" --list-requests
-   ```
-
-   ```bash
-   node "$APPDATA/zero-mail/scripts/ingest.mjs" --db "$APPDATA/zero-mail/zero-mail.db" --list-requests
-   ```
-
-5. Si aucun moyen d'exécution locale ne fonctionne, ne rien exécuter et le dire
-   clairement (D5) : ne jamais demander à l'utilisateur de joindre la base, une
-   archive du projet ou des mails, et ne jamais contourner en lisant la base
-   binaire comme du texte.
+1. Vérifier d'abord que l'hôte autorise l'exécution de programmes. Dans un shell
+   fichiers uniquement comme Vibe Work Desktop, ne rien exécuter, laisser la demande
+   confirmée en attente et expliquer l'incompatibilité. Ne pas essayer les lanceurs
+   comme contournement et ne pas demander de commande manuelle, de base, d'archive
+   ou de mails à joindre.
+2. Seulement dans un runtime qui autorise l'exécution, repérer la racine avec les
+   outils fichiers (par défaut `%APPDATA%\zero-mail` sous Windows), qui contient
+   `scripts\ingest.mjs` et `zero-mail.db`.
+3. Lister les demandes avec `node "<racine>/scripts/ingest.mjs" --db
+   "<racine>/zero-mail.db" --list-requests`, dans la syntaxe de ce shell. Les
+   lanceurs existants compensent seulement un `PATH` réduit dans un shell qui
+   autorise leur exécution : `& "<racine>\scripts\run-ingest.ps1" --list-requests`
+   sous PowerShell autorisé, ou `"<racine>\scripts\run-ingest.cmd" --list-requests`
+   dans cmd autorisé. Ils ne prouvent pas la compatibilité avec Vibe Work Desktop.
+4. Traiter uniquement la demande confirmée avec le même runtime :
+   `... --request ID --input "<racine>/export-ID.json"`.
+5. La sortie de `--list-requests` est sobre par défaut : identifiants, type, scope,
+   statut, dates et rapport, **sans `payload`, `payload_json` ni contenu de mail**.
+   Ne jamais afficher la charge scellée ou le staging dans la console ou les logs.
+6. Si aucun runtime local autorisé ne fonctionne, ne rien exécuter et le dire
+   clairement (D5). Ne jamais contourner en lisant la base binaire comme du texte.
 
 Le fichier d'entrée est un staging jetable au format `export-format.md`, jamais une
-source lue par l'app. Le skill le crée avec des permissions locales restrictives et
-le supprime après traitement. Une demande `pending`, `review` ou `cancelled` n'est
-jamais traitée. Une demande `done` n'est rejouée que pour une réconciliation
-explicite du même périmètre, sans changer sa charge confirmée. Au lot 6, le drapeau
-legacy `meta.sync_requested` est d'abord inclus dans la revue puis mis à `0` dans la
-même transaction que la création du `request`, qui renseigne
+source lue par l'app. Le skill le crée avec des permissions locales restrictives.
+La CLI le supprime après traitement, même en cas d'erreur, et conserve
+`staging.deleted` dans le rapport. Si le rapport contient `staging.deleted = false`
+ou `Suppression du staging impossible`, afficher cette erreur explicitement et ne
+jamais prétendre que le staging a été supprimé. Une demande `pending`, `review` ou
+`cancelled` n'est jamais traitée. Une demande `done` n'est rejouée que pour une
+réconciliation explicite du même périmètre, sans changer sa charge confirmée. Au
+lot 6, le drapeau legacy `meta.sync_requested` est d'abord inclus dans la revue puis
+mis à `0` dans la même transaction que la création du `request`, qui renseigne
 `sync_requested_review_request` ; il n'est jamais restauré pour éviter un double
 trigger.
 

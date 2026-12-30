@@ -84,6 +84,13 @@ décision documentée ici.
   les fichiers sont en `600` et les dossiers en `700`. Sous Windows, ces modes ne
   configurent pas des ACL équivalentes : utiliser un dossier du profil utilisateur
   déjà restreint ; le renforcement des ACL Windows reste à implémenter.
+- Sous Windows, le launcher et le serveur utilisent par défaut
+  `%LOCALAPPDATA%\zero-mail\logs`, puis `%USERPROFILE%\AppData\Local\zero-mail\logs`
+  si `LOCALAPPDATA` est absent, puis le dossier `logs` de l'installation si
+  `USERPROFILE` est absent aussi. Hors Windows, le défaut reste le dossier `logs` du
+  projet. Les surcharges `securityLogDir` et `--dir` restent prioritaires. Les
+  anciens logs de `%APPDATA%\zero-mail\logs` ne sont ni migrés ni supprimés
+  automatiquement ; leur récupération manuelle est documentée dans `README.md`.
 
 ## D4 — Demandes explicites et boucle planifiée
 
@@ -112,7 +119,10 @@ et timestamps. Une demande d'application est enregistrée **avant** sa revue et 
 devient exécutable qu'après confirmation du lot. À partir de la v4, `scope_json` et
 `payload_json` conservent le périmètre et la charge confirmée ; `result_json`
 stocke séparément les rapports d'exécution. Une reprise ne peut pas modifier la
-charge scellée et toute charge différente exige une nouvelle demande.
+charge scellée et toute charge différente exige une nouvelle demande. La CLI
+`--list-requests` expose uniquement un résumé sans `payload` ni `payload_json`.
+Après traitement d'un `--input`, le staging est supprimé même en cas d'erreur et le
+rapport `staging` rend le nettoyage ou son échec visible.
 
 La bascule du trigger sortant est explicite et étagée :
 - **Lot 4** : la migration D6 préserve `meta.sync_requested` sans activer de demande
@@ -126,6 +136,13 @@ La bascule du trigger sortant est explicite et étagée :
   et exclue des nouvelles revues, ce qui empêche deux lots actifs de la consommer.
 
 Limites documentées :
+- **Vibe Work Desktop** expose des opérations fichiers uniquement et n'exécute pas
+  les programmes installés : le parcours D4 y est incompatible tant qu'un runtime
+  autorisé n'est pas disponible. Une erreur `node: command not found` ne prouve pas
+  à elle seule un simple `PATH` réduit. Les lanceurs `.ps1` et `.cmd` ne compensent
+  que le `PATH` dans un shell qui autorise leur exécution. L'architecture cible
+  retenue est un connecteur local d'ingestion dans un runtime autorisé sur le PC,
+  sans nouveau lanceur ni loop background implicite.
 - La **loop planifiée** ne consomme que des demandes explicites en attente et ne
   tourne que **session active**.
 - Les demandes manquées ne sont pas rattrapées automatiquement : elles restent en
@@ -265,10 +282,11 @@ sont détaillés dans SF-104 ; le lot 4 les implémente en TDD avec des tests HT
   Node.js >= 22.23.3 et peut utiliser `winget` après lancement explicite par
   l'utilisateur. `-SkipNodeInstall` désactive cette installation de dépendance.
 - L'application, les scripts et la documentation sont installés dans
-  `%APPDATA%\zero-mail`, indépendamment du dépôt. La base, les sauvegardes, les
-  exports et les logs restent dans ce dossier utilisateur et ne sont jamais inclus
-  dans l'archive. `app/data/` ne sert que de repli pour le développement sans
-  variable d'environnement.
+  `%APPDATA%\zero-mail`, indépendamment du dépôt. La base, les sauvegardes et les
+  exports restent dans ce dossier utilisateur. Les logs techniques du launcher et
+  du serveur utilisent l'emplacement local non itinérant défini en D3. Ces données
+  et ces logs ne sont jamais inclus dans l'archive. `app/data/` ne sert que de
+  repli pour le développement sans variable d'environnement.
 - Le skill est copié dans `%USERPROFILE%\.vibe\skills\mail-assistant`, ou dans
   `$VIBE_HOME/skills/mail-assistant` si `VIBE_HOME` est défini. L'installateur ne
   modifie ni `config.toml`, ni les connecteurs, ni les autres skills.
